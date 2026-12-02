@@ -1,0 +1,84 @@
+/* Rezervace pro maturanty (maturanti.html) – navazuje na style.css */
+.mt-page { padding: 0 1.2rem; }
+.mt-head { padding: 2.4rem 0 1rem; text-align: center; }
+.mt-back { color: var(--muted); text-decoration: none; font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; }
+.mt-back:hover { color: var(--gold-mid); }
+.mt-head h1 { font-family: "Cinzel", serif; font-weight: 700; color: var(--gold-mid); font-size: clamp(1.7rem, 5vw, 2.8rem); margin: .8rem 0 .4rem; letter-spacing: .04em; }
+.mt-lead { max-width: 640px; margin: 0 auto; color: var(--text); }
+.mt-main { padding-bottom: 3rem; }
+
+.mt-card { border: 1px solid var(--line); border-radius: 4px; background: #070604; padding: 1.4rem; margin-top: 1.2rem; }
+.mt-card h2 { font-family: "Cinzel", serif; color: var(--gold-mid); font-size: 1.25rem; margin: 0 0 .8rem; display: flex; align-items: center; gap: .6rem; }
+.mt-num { display: inline-grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--gold); color: #000; font-family: "Montserrat", sans-serif; font-weight: 800; font-size: .9rem; }
+.mt-hint, .mt-msg { color: var(--muted); font-size: .9rem; margin: .4rem 0; }
+.mt-msg:empty { display: none; }
+.mt-msg.warn { color: #ffb4a0; }
+.mt-msg.ok { color: #b8f0a8; }
+
+.mt-classes { display: flex; gap: .6rem; flex-wrap: wrap; }
+.mt-classes button { font: inherit; font-weight: 800; letter-spacing: .15em; color: var(--gold); background: transparent;
+  border: 1px solid rgba(230,184,79,.45); border-radius: 2px; padding: .8rem 1.6rem; cursor: pointer; min-width: 110px; }
+.mt-classes button[aria-pressed="true"] { background: var(--gold); color: #000; }
+.mt-field { display: block; margin-top: 1rem; }
+.mt-field span { display: block; font-size: .8rem; color: var(--muted); margin-bottom: .35rem; letter-spacing: .08em; text-transform: uppercase; }
+.mt-field select { width: 100%; max-width: 420px; font: inherit; font-size: 1rem; padding: .75rem .8rem; background: #000; color: var(--text);
+  border: 1px solid rgba(230,184,79,.45); border-radius: 2px; }
+.mt-me { margin-top: .8rem; color: var(--gold-hi); font-weight: 600; }
+
+.mt-legend { margin-top: .8rem; }
+.legend .mine { background: #fff; }
+.plan .table.incart { box-shadow: 0 0 0 2px #fff, 0 0 16px rgba(255,255,255,.6); }
+
+.mt-standing { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;
+  margin-top: 1.2rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.mt-standing small { display: block; color: var(--muted); }
+.mt-stepper { display: flex; align-items: center; gap: .6rem; }
+.mt-stepper button { width: 44px; height: 44px; font-size: 1.4rem; line-height: 1; color: var(--gold); background: transparent;
+  border: 1px solid rgba(230,184,79,.45); border-radius: 2px; cursor: pointer; }
+.mt-stepper button:disabled { opacity: .35; cursor: default; }
+.mt-stepper output { min-width: 2.4rem; text-align: center; font-weight: 800; font-size: 1.2rem; }
+
+.mt-cart { position: sticky; bottom: .6rem; z-index: 5; box-shadow: 0 -10px 30px rgba(0,0,0,.7); }
+.mt-cart ul { list-style: none; padding: 0; margin: 0 0 .6rem; }
+.mt-cart li { display: flex; justify-content: space-between; gap: .8rem; padding: .3rem 0; border-bottom: 1px dashed var(--line); font-size: .92rem; }
+.mt-cart li button { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 1.1rem; }
+.mt-total { display: flex; justify-content: space-between; font-size: 1.05rem; margin: .4rem 0; }
+.mt-total b { color: var(--gold-mid); font-size: 1.3rem; }
+.mt-actions { display: flex; gap: .8rem; flex-wrap: wrap; align-items: center; margin-top: .8rem; }
+.mt-page .pill { animation: none; border: 0; cursor: pointer; font-family: inherit; }
+.mt-page .pill:disabled { opacity: .45; cursor: default; transform: none; }
+.mt-link { background: none; border: 0; color: var(--gold); text-decoration: underline; cursor: pointer; font: inherit; font-size: .88rem; padding: .4rem 0; }
+.mt-link.danger { color: #ffb4a0; }
+
+.mt-order { border: 1px solid var(--line); border-radius: 2px; padding: .8rem 1rem; margin-top: .6rem; display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; align-items: center; }
+.mt-order small { display: block; color: var(--muted); }
+.mt-badge { display: inline-block; font-size: .7rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; padding: .2rem .55rem; border-radius: 2px; margin-left: .4rem; }
+.mt-badge.zaplaceno { background: #2f6b2a; color: #e6ffe0; }
+.mt-badge.rezervace { background: var(--gold); color: #000; }
+.mt-badge.vypršelo, .mt-badge.zrušeno { background: #3a342a; color: #cfc6b2; }
+
+.mt-modal { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.78); display: grid; place-items: center; padding: 1rem; }
+.mt-modal[hidden] { display: none; }
+.mt-dialog { position: relative; width: 100%; max-width: 440px; max-height: 94vh; overflow: auto; background: #0b0905;
+  border: 1px solid rgba(230,184,79,.45); border-radius: 4px; padding: 1.6rem 1.4rem; text-align: center; }
+.mt-dialog h3 { font-family: "Cinzel", serif; color: var(--gold-mid); font-size: 1.5rem; margin: .2rem 0 .6rem; }
+.mt-kicker { color: var(--muted); font-size: .75rem; letter-spacing: .15em; text-transform: uppercase; margin: 0; }
+.mt-x { position: absolute; top: .4rem; right: .6rem; background: none; border: 0; color: var(--muted); font-size: 1.8rem; cursor: pointer; line-height: 1; }
+.mt-dialog .mt-actions { justify-content: center; }
+#mt-seats { width: 100%; max-width: 340px; }
+#mt-seats .seat circle { stroke-width: 2; transition: fill .15s; }
+#mt-seats .seat text { font: 800 12px "Montserrat", sans-serif; text-anchor: middle; pointer-events: none; }
+#mt-seats .seat.free circle { fill: var(--gold-mid); stroke: var(--gold-mid); cursor: pointer; }
+#mt-seats .seat.free text { fill: #1a1406; }
+#mt-seats .seat.sel circle { fill: #fff; stroke: var(--gold-hi); cursor: pointer; }
+#mt-seats .seat.sel text { fill: #000; }
+#mt-seats .seat.taken circle { fill: #3a342a; stroke: #6b6253; }
+#mt-seats .seat.taken text { fill: #8a8070; }
+#mt-seats .seat:focus { outline: none; }
+#mt-seats .seat:focus-visible circle { stroke: #fff; stroke-width: 3; }
+
+.mt-qr { background: #fff; padding: .6rem; border-radius: 4px; width: min(260px, 70vw); margin: .4rem auto; }
+.mt-qr:empty { display: none; }
+.mt-qr svg { display: block; width: 100%; height: auto; }
+.mt-amount { font-size: 1.6rem; font-weight: 800; color: var(--gold-mid); margin: .4rem 0; }
+.mt-details { font-size: .9rem; line-height: 1.7; }

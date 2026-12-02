@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rezervace pro maturanty – Maturitní ples 2027 | Gymnázium Pardubice, Dašická</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Montserrat:wght@300;400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=23">
+<link rel="stylesheet" href="uprava.css?v=6">
+<link rel="stylesheet" href="maturanti.css?v=1">
+</head>
+<body class="mt-page">
+
+<header class="mt-head">
+  <div class="wrap">
+    <a class="mt-back" href="./">← Back to the Future · Maturitní ples 2027</a>
+    <h1>Rezervace pro maturanty</h1>
+    <p class="mt-lead">Tady si maturanti 4. F a 4. H rezervují vstupenky pro svou rodinu a známé.
+      Vstupenka stojí <b>450 Kč</b>, u stolu i na stání. Zaplatíš QR kódem v aplikaci banky.</p>
+  </div>
+</header>
+
+<main class="wrap mt-main">
+
+  <!-- 1. kdo jsem -->
+  <section class="mt-card" id="mt-who">
+    <h2><span class="mt-num">1</span> Kdo jsi</h2>
+    <p class="mt-msg" id="mt-who-msg">Načítám seznam maturantů…</p>
+    <div class="mt-classes" id="mt-classes" role="group" aria-label="Třída"></div>
+    <label class="mt-field" id="mt-name-field" hidden>
+      <span>Vyber své jméno</span>
+      <select id="mt-name"><option value="">— vyber se ze seznamu —</option></select>
+    </label>
+    <p class="mt-me" id="mt-me" hidden></p>
+  </section>
+
+  <!-- moje rezervace -->
+  <section class="mt-card" id="mt-orders" hidden>
+    <h2>Tvoje rezervace</h2>
+    <div id="mt-orders-list"></div>
+  </section>
+
+  <!-- 2. výběr míst -->
+  <section class="mt-card" id="mt-pick" hidden>
+    <h2><span class="mt-num">2</span> Vyber místa</h2>
+    <p class="mt-hint">Klikni na stůl a vyber volná (zlatá) místa. Můžeš vybrat místa u více stolů, celé stoly i vstupenky na stání.</p>
+
+    <div class="seat-head">
+      <div class="floor-tabs" role="tablist">
+        <button role="tab" data-floor="ground" aria-selected="true">Přízemí</button>
+        <button role="tab" data-floor="gallery" aria-selected="false">Galerie</button>
+      </div>
+    </div>
+    <div class="plan-wrap">
+      <div class="plan" id="plan"></div>
+    </div>
+    <p class="swipe-hint">↔ Plánek můžeš posouvat do stran.</p>
+    <div class="legend mt-legend">
+      <span><i class="free"></i>volná místa</span>
+      <span><i class="taken"></i>obsazeno</span>
+      <span><i class="mine"></i>tvůj výběr</span>
+    </div>
+    <p class="mt-msg" id="seat-msg">Načítám aktuální obsazenost…</p>
+
+    <div class="mt-standing">
+      <div>
+        <b>Vstupenky na stání</b>
+        <small id="mt-st-free">–</small>
+      </div>
+      <div class="mt-stepper">
+        <button type="button" id="mt-st-minus" aria-label="Ubrat">−</button>
+        <output id="mt-st-count">0</output>
+        <button type="button" id="mt-st-plus" aria-label="Přidat">+</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. souhrn -->
+  <section class="mt-card mt-cart" id="mt-cart" hidden>
+    <h2><span class="mt-num">3</span> Shrnutí</h2>
+    <ul id="mt-cart-list"></ul>
+    <p class="mt-total"><span id="mt-cart-count">0 vstupenek</span> <b id="mt-cart-sum">0 Kč</b></p>
+    <p class="mt-msg warn" id="mt-cart-msg"></p>
+    <div class="mt-actions">
+      <button type="button" class="pill" id="mt-buy" disabled>Rezervovat a zobrazit QR kód</button>
+      <button type="button" class="mt-link" id="mt-clear">Vyprázdnit výběr</button>
+    </div>
+  </section>
+
+</main>
+
+<!-- okénko se stolem -->
+<div class="mt-modal" id="mt-table" hidden>
+  <div class="mt-dialog" role="dialog" aria-modal="true" aria-labelledby="mt-t-title">
+    <button type="button" class="mt-x" data-close aria-label="Zavřít">×</button>
+    <p class="mt-kicker" id="mt-t-hall"></p>
+    <h3 id="mt-t-title"></h3>
+    <svg id="mt-seats" viewBox="0 0 240 160" aria-label="Místa u stolu"></svg>
+    <p class="mt-msg" id="mt-t-note"></p>
+    <div class="mt-actions">
+      <button type="button" class="mt-link" id="mt-t-all">Vybrat všechna volná</button>
+      <button type="button" class="pill" data-close>Hotovo</button>
+    </div>
+  </div>
+</div>
+
+<!-- okénko s QR platbou -->
+<div class="mt-modal" id="mt-pay" hidden>
+  <div class="mt-dialog" role="dialog" aria-modal="true" aria-labelledby="mt-p-title">
+    <button type="button" class="mt-x" data-close aria-label="Zavřít">×</button>
+    <p class="mt-kicker" id="mt-p-kicker">Rezervace</p>
+    <h3 id="mt-p-title">Zaplať QR kódem</h3>
+    <div class="mt-qr" id="mt-qr"></div>
+    <p class="mt-amount" id="mt-p-amount"></p>
+    <p class="mt-details" id="mt-p-details"></p>
+    <p class="mt-msg" id="mt-p-note"></p>
+    <div class="mt-actions">
+      <button type="button" class="pill" data-close>Hotovo</button>
+      <button type="button" class="mt-link danger" id="mt-p-cancel" hidden>Zrušit tuto rezervaci</button>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <p class="legal">© 2027 Maturitní ples 4. F a 4. H · Gymnázium Pardubice, Dašická 1083 · Všechna práva vyhrazena</p>
+  <p class="credit">Created by AMN</p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script src="config.js?v=16"></script>
+<script src="plan.js?v=18"></script>
+<script src="maturanti.js?v=1"></script>
+</body>
+</html>
