@@ -45,7 +45,7 @@
     return new Promise(function (resolve) {
       var cb = "__mt" + Date.now() + "_" + (++apiSeq);
       var s = document.createElement("script"), settled = false;
-      var timer = setTimeout(function () { done({ ok: false, error: OFFLINE }); }, 20000);
+      var timer = setTimeout(function () { done({ ok: false, error: OFFLINE }); }, 30000);
       function done(data) {
         if (settled) return;
         settled = true; clearTimeout(timer); s.remove();
@@ -167,10 +167,11 @@
   }
   function standingFree() { return Math.max(0, standing.cap - standing.used); }
 
-  var lastState = "";
+  var lastState = "", failCount = 0, retryTimer = null;
   function refresh() {
     return api({ action: "state" }).then(function (res) {
-      if (!res.ok || !res.tables) { set("seat-msg", res.error || OFFLINE); return; }
+      if (!res.ok || !res.tables) { failCount++; set("seat-msg", failCount < 3 ? "Načítám aktuální obsazenost…" : (res.error || OFFLINE)); clearTimeout(retryTimer); retryTimer = setTimeout(refresh, failCount < 3 ? 3000 : 10000); return; }
+      failCount = 0;
       var sig = JSON.stringify(res.tables);
       if (loaded && sig === lastState) return;
       lastState = sig; loaded = true;
