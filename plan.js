@@ -45,7 +45,7 @@ window.IDEON_PLAN = (function () {
         ],
         zones: [
           { t: "Schody na galerii ↑", s: "Schody ↑", x: 2.5, y: 3, w: 15, h: 6, cls: "stairs to-gallery" },
-          { t: "Účinkující (WC + šatny)", s: "Účink.", x: 2.5, y: 11, w: 12, h: 18.5 },
+          { t: "Zázemí účinkujících", s: "Zázemí účink.", x: 2.5, y: 11, w: 12, h: 18.5 },
           { t: "Fotokoutek", s: "Foto", x: 2.5, y: 30.5, w: 12, h: 6.5, cls: "photo" },
           { t: "Fotokoutek", s: "Foto", x: 109.5, y: 44.8, w: 9, h: 7.4, cls: "photo" },
           { t: "Podium · kapela", s: "Podium", x: 21.7, y: 15.1, w: 13.7, h: 17.8, cls: "solid" },
