@@ -45,3 +45,7 @@ h2 em { font-style: normal; }
 
 /* fotokoutek na plánku */
 .plan .zone.photo { border-style: solid; background: rgba(230,184,79,.14); color: var(--gold-hi); }
+
+/* šatna maturantů – výrazně */
+.plan .zone.cloak { background: var(--metal, #e6b84f); color: #1a1406; border: 0; font-size: .7rem; letter-spacing: .12em; line-height: 1.25; padding: 2px; z-index: 1; }
+.plan.turned .zone.cloak { font-size: .5rem; letter-spacing: .04em; }

@@ -47,11 +47,12 @@ window.IDEON_PLAN = (function () {
           { t: "Schody na galerii ↑", s: "Schody ↑", x: 2.5, y: 3, w: 15, h: 6, cls: "stairs to-gallery" },
           { t: "Účinkující (WC + šatny)", s: "Účink.", x: 2.5, y: 11, w: 12, h: 18.5 },
           { t: "Fotokoutek", s: "Foto", x: 2.5, y: 30.5, w: 12, h: 6.5, cls: "photo" },
+          { t: "Fotokoutek", s: "Foto", x: 109.5, y: 44.8, w: 9, h: 7.4, cls: "photo" },
           { t: "Podium · kapela", s: "Podium", x: 21.7, y: 15.1, w: 13.7, h: 17.8, cls: "solid" },
           { t: "Taneční parket", s: "Parket", x: 38.1, y: 11.8, w: 24.8, h: 24.4, cls: "floor-dance" },
           { t: "Bar", x: 110, y: 11.8, w: 10.5, h: 18, cls: "bar" },
           { t: "Schody na galerii ↑", s: "Schody ↑", x: 95, y: 3.4, w: 24.5, h: 6.2, cls: "stairs to-gallery" },
-          { t: "Šatna maturantů", s: "Šatna mat.", x: 121, y: 3, w: 11, h: 10 },
+          { t: "Šatna maturantů", s: "Šatna maturantů", x: 121, y: 3, w: 11.5, h: 16, cls: "cloak" },
           { t: "vstup", s: "", x: 120.2, y: 4.5, w: 1.6, h: 5, cls: "door" },
           { t: "vstup", s: "", x: 36.5, y: 43.4, w: 10, h: 1.8, cls: "door" },
           { t: "vstup", s: "", x: 88.6, y: 43.4, w: 7.8, h: 1.8, cls: "door" },
@@ -85,7 +86,7 @@ window.IDEON_PLAN = (function () {
           at("LS", [58, 59, 60, 61], [26.1, 31.3, 42.3, 53.3], 56.7, "v"),
           at("LS", [51, 52, 53, 54, 55, 56, 57], [10.7, 26.1, 31.3, 42.3, 47.8, 53.3, 58.8], 65, "v"),
           // Pravý sál – vše nastojato
-          at("PS", [66, 67, 68, 69, 70], [80.9, 86.4, 97.4, 105.9, 113.9], 48.4, "v"),
+          at("PS", [66, 67, 68, 69], [80.9, 86.4, 97.4, 105.9], 48.4, "v"),   // na místě PS 70 je fotokoutek
           at("PS", [74, 75, 76, 71, 72], [80.9, 91.9, 97.4, 108.4, 113.9], 56.7, "v"),
           at("PS", [77, 78, 79, 80, 81, 82, 83, 73], [75.4, 80.9, 86.4, 91.9, 97.4, 102.9, 108.4, 113.9], 65, "v")
         )
