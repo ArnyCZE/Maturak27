@@ -55,3 +55,6 @@ h2 em { font-style: normal; }
 .plan .zone.cloak { font-size: .58rem; letter-spacing: .04em; overflow: hidden; overflow-wrap: anywhere; padding: 3px; }
 .plan.turned .zone.vdoor { writing-mode: horizontal-tb; font-size: .36rem; }
 .plan.turned .zone.cloak { font-size: .44rem; letter-spacing: 0; }
+
+/* bez zdi mezi levou stranou a Levým sálem */
+.plan .zone.nowall { border: 0; background: #050403; border-radius: 0; pointer-events: none; }

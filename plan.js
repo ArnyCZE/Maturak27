@@ -45,8 +45,9 @@ window.IDEON_PLAN = (function () {
         ],
         zones: [
           { t: "Schody na galerii ↑", s: "Schody ↑", x: 2.5, y: 3, w: 15, h: 6, cls: "stairs to-gallery" },
-          { t: "Zázemí účinkujících", s: "Zázemí účink.", x: 2.5, y: 11, w: 12, h: 18.5 },
-          { t: "Fotokoutek", s: "Foto", x: 2.5, y: 30.5, w: 12, h: 6.5, cls: "photo" },
+          { t: "Zázemí účinkujících", s: "Zázemí účink.", x: 2.5, y: 11, w: 12, h: 25 },
+          { t: "", x: 1.2, y: 43.2, w: 19.1, h: 2.2, cls: "nowall" },
+          { t: "Fotokoutek", s: "Foto", x: 2.5, y: 38.6, w: 10, h: 6.6, cls: "photo" },
           { t: "Fotokoutek", s: "Foto", x: 109.5, y: 44.8, w: 9, h: 7.4, cls: "photo" },
           { t: "Podium · kapela", s: "Podium", x: 21.7, y: 15.1, w: 13.7, h: 17.8, cls: "solid" },
           { t: "Taneční parket", s: "Parket", x: 38.1, y: 11.8, w: 24.8, h: 24.4, cls: "floor-dance" },
@@ -81,7 +82,7 @@ window.IDEON_PLAN = (function () {
           at("VS", [40, 39, 38, 37, 36, 35, 34, 33], [47.8, 53.3, 58.8, 64.3, 69.8, 75.3, 80.9, 86.4], 40.3, "v"),
           at("VS", [32, 31, 30], [97.4, 102.9, 108.4], 40.3, "v"),
           // Levý sál: LS 44–50 naležato v jednom sloupci u levé stěny, ostatní nastojato
-          colAt("LS", [44, 45, 46, 47, 48, 49, 50], 7.4, [40.1, 43.4, 46.7, 50, 53.4, 56.7, 60.1], "h"),
+          colAt("LS", [46, 47, 48, 49, 50], 7.4, [46.7, 50, 53.4, 56.7, 60.1], "h"),   // na místě LS 44 a 45 je fotokoutek
           at("LS", [62, 63, 64, 65], [26.1, 31.3, 47.8, 53.3], 48.4, "v"),
           at("LS", [58, 59, 60, 61], [26.1, 31.3, 42.3, 53.3], 56.7, "v"),
           at("LS", [51, 52, 53, 54, 55, 56, 57], [10.7, 26.1, 31.3, 42.3, 47.8, 53.3, 58.8], 65, "v"),
