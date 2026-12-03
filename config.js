@@ -9,5 +9,7 @@ window.PLES_CONFIG = {
   account: "2203629553/2010",
   price: 450,
   // stoly rezervované pro učitele (po kliknutí se ukáže „rezervovaný pro učitele“)
-  teacherTables: ["VS 14", "VS 18", "VS 22"]
+  teacherTables: ["VS 14", "VS 18", "VS 22"],
+  // jiné rezervované stoly a co se u nich po kliknutí ukáže
+  reservedNotes: { "VS 5": "Tento stůl je pro zvukaře." }
 };

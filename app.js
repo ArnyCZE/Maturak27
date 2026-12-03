@@ -1,4 +1,5 @@
 (function () {
+  var RESNOTE = (window.PLES_CONFIG && window.PLES_CONFIG.reservedNotes) || {};
   var TEACH = (window.PLES_CONFIG && window.PLES_CONFIG.teacherTables) || [];
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var NS = "http://www.w3.org/2000/svg";
@@ -951,7 +952,7 @@
     noteEl.classList.toggle("warn", !!note);
     if (!session) {
       noteEl.textContent = !loaded ? "Aktuální obsazenost zatím nemáme načtenou." :
-        TEACH.indexOf(openId) !== -1 ? "Tento stůl je rezervovaný pro učitele." : s.free === 0 ? "Tento stůl je už celý obsazený." :
+        RESNOTE[openId] ? RESNOTE[openId] : TEACH.indexOf(openId) !== -1 ? "Tento stůl je rezervovaný pro učitele." : s.free === 0 ? "Tento stůl je už celý obsazený." :
         "Volná místa: " + seatPositions(s.cap).map(function (p, i) { return i + 1; })
           .filter(function (n) { return s.seats.indexOf(n) === -1; }).join(", ") + ".";
       return;
@@ -959,6 +960,7 @@
     var total = cartCount();
     if (note) noteEl.textContent = note;
     else if (!live) noteEl.textContent = OFFLINE;
+    else if (RESNOTE[openId]) noteEl.textContent = RESNOTE[openId];
     else if (TEACH.indexOf(openId) !== -1) noteEl.textContent = "Tento stůl je rezervovaný pro učitele.";
     else if (s.free === 0) noteEl.textContent = "Tento stůl je už celý obsazený.";
     else noteEl.textContent = (mine.length ? "U tohoto stolu v nákupu: místo " + mine.slice().sort(function (a, b) { return a - b; }).join(", ") + ". "
