@@ -2,6 +2,7 @@
    Seznam maturantů, obsazenost i rezervace jdou přes Apps Script (config.js → api). */
 (function () {
   "use strict";
+  var TEACH = (window.PLES_CONFIG && window.PLES_CONFIG.teacherTables) || [];
   var CFG = window.PLES_CONFIG;
   var API = CFG.api;
   var PAY = { iban: CFG.iban, account: CFG.account, price: CFG.price || 450 };
@@ -306,7 +307,7 @@
       }
       svg.appendChild(g);
     });
-    var note = s.free === 0 ? "Tento stůl je už celý obsazený." :
+    var note = TEACH.indexOf(openId) !== -1 ? "Tento stůl je rezervovaný pro učitele." : s.free === 0 ? "Tento stůl je už celý obsazený." :
       mine.length ? "Vybráno u tohoto stolu: " + mine.length + " z " + s.free + " volných." :
       "Klepni na volná (zlatá) místa. Volno " + s.free + " z " + s.cap + ".";
     set("mt-t-note", note);

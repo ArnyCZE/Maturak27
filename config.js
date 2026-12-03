@@ -7,5 +7,7 @@ window.PLES_CONFIG = {
   // plesový účet a cena vstupenky
   iban: "CZ7820100000002203629553",
   account: "2203629553/2010",
-  price: 450
+  price: 450,
+  // stoly rezervované pro učitele (po kliknutí se ukáže „rezervovaný pro učitele“)
+  teacherTables: ["VS 14", "VS 18", "VS 22"]
 };
