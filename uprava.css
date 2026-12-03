@@ -58,3 +58,14 @@ h2 em { font-style: normal; }
 
 /* bez zdi mezi levou stranou a Levým sálem */
 .plan .zone.nowall { border: 0; background: #050403; border-radius: 0; pointer-events: none; }
+
+/* mobil čísla */
+.plan.turned .table span { font-size: .66rem !important; font-weight: 800; letter-spacing: -.03em; }
+@media (max-width: 380px) { .plan.turned .table span { font-size: .58rem !important; } }
+/* bar */
+.plan .zone.bar { border: 1.5px solid rgba(230,184,79,.75); border-radius: 10px;
+  background: linear-gradient(160deg, rgba(244,207,99,.28), rgba(154,106,18,.12) 60%, rgba(0,0,0,.2));
+  color: var(--gold-hi); letter-spacing: .35em; font-size: .7rem; box-shadow: inset 0 0 18px rgba(244,207,99,.15); }
+.plan .zone.bar::before { content: "🍸"; display: block; font-size: 1.1rem; letter-spacing: 0; margin-bottom: .2rem; }
+.plan.turned .zone.bar { font-size: .5rem; letter-spacing: .2em; }
+.plan.turned .zone.bar::before { font-size: .8rem; }

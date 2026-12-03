@@ -38,6 +38,7 @@ window.IDEON_PLAN = (function () {
       ground: {
         w: 133, h: 72, d: 3.6,
         vw: 2.9, vh: 4.8, hw: 8, hh: 2.2,
+        mob: { vw: 3.9, hh: 3.0 },   // na mobilu (otočený plánek) širší stoly kvůli čitelným číslům
         rooms: [
           { x: 20.5, y: 3, w: 100, h: 41.3 },   // Velký sál
           { x: 1, y: 44.3, w: 61.9, h: 26.9 },  // Levý sál
@@ -51,7 +52,7 @@ window.IDEON_PLAN = (function () {
           { t: "Fotokoutek", s: "Foto", x: 109.5, y: 44.8, w: 9, h: 7.4, cls: "photo" },
           { t: "Podium · kapela", s: "Podium", x: 21.7, y: 15.1, w: 13.7, h: 17.8, cls: "solid" },
           { t: "Taneční parket", s: "Parket", x: 38.1, y: 11.8, w: 24.8, h: 24.4, cls: "floor-dance" },
-          { t: "Bar", x: 110, y: 11.8, w: 10.5, h: 18, cls: "bar" },
+          { t: "Bar", x: 110.4, y: 12.3, w: 9.3, h: 17, cls: "bar" },
           { t: "Schody na galerii ↑", s: "Schody ↑", x: 95, y: 3.4, w: 24.5, h: 6.2, cls: "stairs to-gallery" },
           { t: "Šatna maturantů", s: "Šatna maturantů", x: 121, y: 3, w: 11.5, h: 16, cls: "cloak" },
           { t: "vstup", s: "", x: 120.2, y: 4, w: 1.6, h: 8, cls: "door vdoor" },

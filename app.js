@@ -309,6 +309,7 @@
     currentFloor = key;
     var small = mobileMQ.matches, mob = small ? MOBILE_FLOORS[key] : null;
     var f = mob || FLOORS[key], turned = small && !mob;
+    if (turned && f.mob) f = Object.assign({}, f, f.mob);
     var frame = turned ? { w: f.h, h: f.w } : { w: f.w, h: f.h };
     function box(x, y, w, h) { return turned ? [f.h - y - h, x, h, w] : [x, y, w, h]; }
     planEl.innerHTML = "";
