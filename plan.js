@@ -104,7 +104,7 @@ window.IDEON_PLAN = (function () {
           { t: "Stoly velkého sálu (dole)", x: 63, y: 13, w: 25, h: 33, cls: "faded" },
           { t: "Schody dolů ↓", s: "Schody ↓", x: 2, y: 2, w: 13, h: 5, cls: "stairs to-ground" },
           { t: "Schody dolů ↓", s: "Schody ↓", x: 92, y: 2, w: 13, h: 5, cls: "stairs to-ground" },
-          { t: "Projekce", x: 93.5, y: 27, w: 9, h: 6, cls: "solid" }
+          { t: "Projekce", x: 93.5, y: 27, w: 9, h: 12, cls: "solid" }
         ],
         names: [
           { t: "Galerie · stoly po 8 · ochoz s výhledem do sálu", x: 30, y: 52 }
@@ -114,7 +114,7 @@ window.IDEON_PLAN = (function () {
           column("G", [1, 2, 3, 4, 5, 6, 7, 8], 8.5, 12, 6),
           // pravá strana (nad barem) – jedna řada, na místě G 27 je projekce
           column("G", [30, 29, 28], 98, 12, 6),
-          column("G", [26, 25, 24, 23], 98, 36, 6),
+          column("G", [25, 24, 23], 98, 42, 6),   // G 26 a G 27 = projekce
           // spodní strana
           row("G", [9, 10, 11, 12, 13, 14, 15], spread(14, 48, 7), 63.5),
           row("G", [16, 17, 18, 19, 20, 21, 22], spread(60, 94, 7), 63.5)
@@ -136,7 +136,7 @@ window.IDEON_PLAN = (function () {
           { t: "Stoly velkého sálu (dole)", x: 22, y: 58, w: 50, h: 26, cls: "faded" },
           { t: "Schody ↓", x: 70, y: 2, w: 8, h: 9, cls: "stairs to-ground" },
           { t: "Schody ↓", x: 70, y: 98, w: 8, h: 10, cls: "stairs to-ground" },
-          { t: "Proj.", x: galleryRow[4] - 2.9, y: 100.5, w: 5.8, h: 5, cls: "solid" }
+          { t: "Projekce", s: "Proj.", x: galleryRow[3] - 2.9, y: 100.5, w: galleryRow[4] - galleryRow[3] + 5.8, h: 5, cls: "solid" }
         ],
         names: [
           { t: "Galerie · stoly po 8", x: 22, y: 88 }
@@ -147,7 +147,7 @@ window.IDEON_PLAN = (function () {
           // spodní strana ochozu (levý sloupec)
           colAt("G", [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22], 7.5, spread(16, 94, 14)),
           // nad barem (dolní řada), na místě G 27 je projekce
-          row("G", [23, 24, 25, 26], galleryRow.slice(0, 4), 103),
+          row("G", [23, 24, 25], galleryRow.slice(0, 3), 103),
           row("G", [28, 29, 30], galleryRow.slice(5), 103)
         )
       }
