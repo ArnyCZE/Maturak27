@@ -53,7 +53,7 @@ window.IDEON_PLAN = (function () {
           { t: "Bar", x: 110, y: 11.8, w: 10.5, h: 18, cls: "bar" },
           { t: "Schody na galerii ↑", s: "Schody ↑", x: 95, y: 3.4, w: 24.5, h: 6.2, cls: "stairs to-gallery" },
           { t: "Šatna maturantů", s: "Šatna maturantů", x: 121, y: 3, w: 11.5, h: 16, cls: "cloak" },
-          { t: "vstup", s: "", x: 120.2, y: 4.5, w: 1.6, h: 5, cls: "door" },
+          { t: "vstup", s: "", x: 120.2, y: 4, w: 1.6, h: 8, cls: "door vdoor" },
           { t: "vstup", s: "", x: 36.5, y: 43.4, w: 10, h: 1.8, cls: "door" },
           { t: "vstup", s: "", x: 88.6, y: 43.4, w: 7.8, h: 1.8, cls: "door" },
           { t: "WC", x: 57.3, y: 44.3, w: 5.6, h: 11.5 },
