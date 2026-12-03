@@ -11,5 +11,5 @@ window.PLES_CONFIG = {
   // stoly rezervované pro učitele (po kliknutí se ukáže „rezervovaný pro učitele“)
   teacherTables: ["VS 14", "VS 18", "VS 22"],
   // jiné rezervované stoly a co se u nich po kliknutí ukáže
-  reservedNotes: { "VS 5": "Tento stůl je pro zvukaře." }
+  reservedNotes: { "VS 5": "Tento stůl je pro zvukaře.", "G 26": "Tento stůl je rezervovaný pro projekci." }
 };
