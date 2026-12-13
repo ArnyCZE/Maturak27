@@ -32,7 +32,7 @@ window.IDEON_PLAN = (function () {
   var blockX = [69.7, 80.8, 91.8, 102.8]; // sloupce bloku VS 10–29
 
   return {
-    seats: { VS: 6, LS: 8, PS: 8, G: 8 },
+    seats: { VS: 8, LS: 8, PS: 8, G: 8 },
     halls: { VS: "Velký sál", LS: "Levý sál", PS: "Pravý sál", G: "Galerie" },
     floors: {
       ground: {
@@ -65,7 +65,7 @@ window.IDEON_PLAN = (function () {
           { t: "Vstup", x: 63.5, y: 62, w: 7.1, h: 9, cls: "door" }
         ],
         names: [
-          { t: "Velký sál · po 6", x: 21.5, y: 3.8 },
+          { t: "Velký sál · stoly po 8", x: 21.5, y: 3.8 },
           { t: "Levý sál · stoly po 8", x: 2.5, y: 68.8 },
           { t: "Pravý sál · stoly po 8", x: 77.5, y: 68.8 }
         ],
