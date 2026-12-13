@@ -1,27 +1,20 @@
-// horní lišta na hlavní stránce: Obsazenost míst + Rezervace pro maturanty
+// tlačítko „Obsazenost míst“ hned pod názvem plesu (horní lišta zrušena)
 const fs = require("fs");
 let h = fs.readFileSync("index.html", "utf8");
-if (h.indexOf('class="topbar"') === -1) {
-  h = h.replace("<body>\n", '<body>\n\n<nav class="topbar" aria-label="Rychlé odkazy">\n' +
-    '  <a href="#mista">Obsazenost míst</a>\n' +
-    '  <a href="maturanti.html" class="tb-gold">Rezervace pro maturanty</a>\n' +
-    '</nav>\n');
+h = h.replace(/\n<nav class="topbar"[\s\S]*?<\/nav>\n/, "\n");
+const orn = '<div class="ornament" aria-hidden="true"><i></i><span>✦</span><i></i></div>';
+if (h.indexOf("hero-seats") === -1 && h.indexOf(orn) !== -1) {
+  h = h.replace(orn, orn + '\n      <a class="pill hero-seats" href="#mista">Obsazenost míst</a>');
+  h = h.replace('        <a class="pill" href="#mista">Volná místa</a>\n', "");
 }
-h = h.replace(/uprava\.css\?v=\d+/, "uprava.css?v=12");
+h = h.replace(/uprava\.css\?v=\d+/, "uprava.css?v=13");
 fs.writeFileSync("index.html", h);
 let u = fs.readFileSync("uprava.css", "utf8");
-if (u.indexOf(".topbar") === -1) {
-  u += "\n/* horní lišta s odkazy na obsazenost a rezervace */\n" +
-    ".topbar { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 60; display: flex; gap: .5rem;\n" +
-    "  padding: .35rem; background: rgba(0,0,0,.72); border: 1px solid rgba(230,184,79,.4); border-radius: 999px;\n" +
-    "  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 6px 24px rgba(0,0,0,.5); }\n" +
-    ".topbar a { color: var(--gold-mid, #f4cf63); text-decoration: none; font-family: \"Montserrat\", sans-serif; font-weight: 600;\n" +
-    "  font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; padding: .55rem 1rem; border-radius: 999px; white-space: nowrap;\n" +
-    "  transition: background .2s, color .2s; }\n" +
-    ".topbar a:hover { background: rgba(230,184,79,.15); }\n" +
-    ".topbar a.tb-gold { background: var(--gold, #e6b84f); color: #14100a; }\n" +
-    ".topbar a.tb-gold:hover { background: var(--gold-hi, #fff1b8); }\n" +
-    "@media (max-width: 520px) { .topbar { top: 8px; gap: .25rem; } .topbar a { font-size: .6rem; letter-spacing: .06em; padding: .5rem .7rem; } }\n";
-  fs.writeFileSync("uprava.css", u);
+u = u.replace(/\n\/\* horní lišta s odkazy[\s\S]*$/, "\n");
+if (u.indexOf(".hero-seats") === -1) {
+  u += "\n/* tlačítko Obsazenost míst pod názvem */\n" +
+    ".hero .pill.hero-seats { display: inline-block; margin: 1.2rem 0 1.4rem; font-size: .8rem; padding: 1rem 2.2rem; }\n" +
+    "@media (max-width: 700px) { .hero .pill.hero-seats { margin: 1rem auto 1.2rem; } }\n";
 }
-console.log("topbar:", h.indexOf('class="topbar"') !== -1, h.indexOf("uprava.css?v=12") !== -1, u.indexOf(".topbar") !== -1);
+fs.writeFileSync("uprava.css", u);
+console.log("hero-seats:", h.indexOf("hero-seats") !== -1, h.indexOf("topbar") === -1, (h.match(/href="#mista"/g) || []).length, u.indexOf(".topbar") === -1);
