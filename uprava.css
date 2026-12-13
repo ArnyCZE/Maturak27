@@ -71,6 +71,8 @@ h2 em { font-style: normal; }
 .plan.turned .zone.bar::before { font-size: .8rem; }
 
 
-/* tlačítko Obsazenost míst pod názvem */
-.hero .pill.hero-seats { display: inline-block; margin: 1.2rem 0 1.4rem; font-size: .8rem; padding: 1rem 2.2rem; }
-@media (max-width: 700px) { .hero .pill.hero-seats { margin: 1rem auto 1.2rem; } }
+
+/* tlačítko Obsazenost míst pod datem a místem */
+.hero .seats-cta { position: relative; z-index: 3; margin-top: 2rem; clear: both; }
+.hero .seats-cta .pill { display: inline-block; animation: none; transform: none; font-size: .8rem; padding: 1rem 2.4rem; }
+@media (max-width: 700px) { .hero .seats-cta { margin-top: 1.6rem; text-align: center; } .hero .seats-cta .pill { display: block; width: 100%; box-sizing: border-box; } }
