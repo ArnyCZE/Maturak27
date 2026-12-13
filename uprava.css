@@ -69,3 +69,15 @@ h2 em { font-style: normal; }
 .plan .zone.bar::before { content: "🍸"; display: block; font-size: 1.1rem; letter-spacing: 0; margin-bottom: .2rem; }
 .plan.turned .zone.bar { font-size: .5rem; letter-spacing: .2em; }
 .plan.turned .zone.bar::before { font-size: .8rem; }
+
+/* horní lišta s odkazy na obsazenost a rezervace */
+.topbar { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 60; display: flex; gap: .5rem;
+  padding: .35rem; background: rgba(0,0,0,.72); border: 1px solid rgba(230,184,79,.4); border-radius: 999px;
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 6px 24px rgba(0,0,0,.5); }
+.topbar a { color: var(--gold-mid, #f4cf63); text-decoration: none; font-family: "Montserrat", sans-serif; font-weight: 600;
+  font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; padding: .55rem 1rem; border-radius: 999px; white-space: nowrap;
+  transition: background .2s, color .2s; }
+.topbar a:hover { background: rgba(230,184,79,.15); }
+.topbar a.tb-gold { background: var(--gold, #e6b84f); color: #14100a; }
+.topbar a.tb-gold:hover { background: var(--gold-hi, #fff1b8); }
+@media (max-width: 520px) { .topbar { top: 8px; gap: .25rem; } .topbar a { font-size: .6rem; letter-spacing: .06em; padding: .5rem .7rem; } }
