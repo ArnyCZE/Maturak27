@@ -7,7 +7,7 @@
   var SKEY = "ples-admin-session", NKEY = "ples-admin-name";
   var HALLS = { VS: "Velký sál", LS: "Levý sál", PS: "Pravý sál", G: "Galerie" };
   var STATUS = [
-    ["all", "Vše"], ["open", "Čeká na platbu"], ["zaplaceno", "Zaplaceno"], ["closed", "Vypršelo / zrušeno"]
+    ["all", "Vše"], ["open", "Čeká na platbu"], ["zaplaceno", "Zaplaceno"], ["zdarma", "Zdarma (učitelé)"], ["closed", "Vypršelo / zrušeno"]
   ];
   var KINDS = [["all", "Všichni"], ["maturant", "Maturanti"], ["pokladna", "Pokladna"], ["ručně", "Zapsané ručně"]];
   var state = { data: null, status: "all", kind: "all", q: "", openKey: null };
@@ -30,7 +30,7 @@
   function toast(msg, bad) { var t = $("toast"); t.textContent = msg; t.className = "toast" + (bad ? " bad" : ""); t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { t.hidden = true; }, 3500); }
   function loading(on) { $("loading").hidden = !on; }
   function keyOf(o) { return o.rows.join(","); }
-  function bucket(st) { return st === "zaplaceno" ? "zaplaceno" : (st === "rezervace" || st === "drženo") ? "open" : "closed"; }
+  function bucket(st) { return st === "zdarma" ? "zdarma" : st === "zaplaceno" ? "zaplaceno" : (st === "rezervace" || st === "drženo") ? "open" : "closed"; }
 
   /* ---------- spojení se skriptem (JSONP) ---------- */
   var seq = 0;
@@ -213,7 +213,7 @@
     var o = findOrder(key);
     if (!o) { closeDetail(); return; }
     state.openKey = key;
-    var canPay = o.status !== "zaplaceno", canCancel = o.status !== "zrušeno" && o.status !== "vypršelo";
+    var canPay = o.status !== "zaplaceno" && o.status !== "zdarma", canCancel = o.status !== "zrušeno" && o.status !== "vypršelo";
     $("drawer-body").innerHTML =
       '<p class="muted">' + kindBadge(o.kind) + " " + statusBadge(o.status) + "</p>" +
       "<h3>" + esc(o.buyer || "Bez jména") + "</h3>" +
