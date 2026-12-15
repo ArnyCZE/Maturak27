@@ -12,7 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Montserrat:wght@300;400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=23">
 <link rel="stylesheet" href="uprava.css?v=11">
-<link rel="stylesheet" href="maturanti.css?v=3">
+<link rel="stylesheet" href="maturanti.css?v=4">
 </head>
 <body class="mt-page">
 
@@ -36,6 +36,12 @@
       <div><b id="cd-m">00</b><small>minut</small></div>
       <div><b id="cd-s">00</b><small>sekund</small></div>
     </div>
+    <form class="mt-org" id="mt-org" hidden>
+      <p class="mt-kicker">🔑 Vstup pro organizátory</p>
+      <input id="mt-org-pass" type="password" placeholder="Heslo" autocomplete="off">
+      <button class="pill" type="submit">Vstoupit</button>
+      <p class="mt-msg" id="mt-org-msg"></p>
+    </form>
     <p class="mt-msg">Stránku nech otevřenou, ve 20:00 se rezervace otevřou samy, nemusíš nic obnovovat.</p>
   </section>
 
@@ -148,6 +154,6 @@
 <script src="config.js?v=24"></script>
 <script src="maturanti-config.js?v=24"></script>
 <script src="plan.js?v=30"></script>
-<script src="maturanti.js?v=8"></script>
+<script src="maturanti.js?v=9"></script>
 </body>
 </html>
