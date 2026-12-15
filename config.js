@@ -8,9 +8,8 @@ window.PLES_CONFIG = {
   iban: "CZ7820100000002203629553",
   account: "2203629553/2010",
   price: 450,
-  // stoly celé rezervované pro učitele (po kliknutí se ukáže „rezervovaný pro učitele“);
-  // u VS 22 mají učitelé jen místa 1–4, zbytek stolu je v prodeji
-  teacherTables: ["VS 10", "VS 14", "VS 18"],
+  // stoly rezervované pro učitele (po kliknutí se ukáže „rezervovaný pro učitele“)
+  teacherTables: ["VS 10", "VS 14", "VS 18", "VS 22", "VS 26"],
   // jiné rezervované stoly a co se u nich po kliknutí ukáže
   reservedNotes: { "VS 5": "Tento stůl je pro zvukaře.", "G 26": "Tento stůl je rezervovaný pro projekci." }
 };
