@@ -217,30 +217,7 @@ function init() {
     });
   });
   gPts.forEach((p) => addTable(p.id, p.x, p.z, 4.2, 2.4, GY, galleryGroup, "Galerie"));
-  /* schody od galerie */
-  ["left", "right"].forEach((k) => {
-    const b = bounds[k]; if (!b) return;
-    const N = 12, len = 10, w = 4.2, cx = (b.x0 + b.x1) / 2, zTop = b.z0;
-    for (let i = 0; i < N; i++) {
-      const h = GY * (N - i) / N, z = zTop - (i + 0.5) * len / N;
-      scene.add(box(w, h, len / N + 0.02, mat(0x34302a, { roughness: 0.6 }), cx, h / 2, z));
-      scene.add(box(w, 0.06, 0.12, mat(GOLD, { metalness: 0.7, roughness: 0.3 }), cx, h + 0.03, z + len / N / 2 - 0.06));
-    }
-    [-1, 1].forEach((sd) => {
-      const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, Math.hypot(len, GY), 6), mat(GOLD, { metalness: 0.8, roughness: 0.25 }));
-      rail.position.set(cx + sd * (w / 2), GY / 2 + 1.2, zTop - len / 2);
-      rail.rotation.x = -Math.atan2(GY, len) + Math.PI / 2;
-      scene.add(rail);
-    });
-    label("Schody na galerii", cx, GY + 3, zTop - len / 2, 0.5);
-    // lidé jdou po schodech nahoru a dolů
-    for (let j = 0; j < 2; j++) {
-      const p = person(Math.random() < 0.6, j === 1);
-      p.scale.setScalar(0.75);
-      crowd.add(p);
-      anim.push({ type: "stairs", p, cx: cx + (j ? 0.9 : -0.9), zTop, len, ph: j * 3.1 + (k === "right" ? 1.5 : 0) });
-    }
-  });
+
 
   /* ---------- lidé ---------- */
   const BODY = new THREE.CylinderGeometry(0.42, 0.62, 2.2, 10);
@@ -293,6 +270,30 @@ function init() {
   const crowd = new THREE.Group();
   scene.add(crowd);
   const anim = [];                                 // vše, co se hýbe
+  /* schody od galerie */
+  ["left", "right"].forEach((k) => {
+    const b = bounds[k]; if (!b) return;
+    const N = 12, len = 10, w = 4.2, cx = (b.x0 + b.x1) / 2, zTop = b.z0;
+    for (let i = 0; i < N; i++) {
+      const h = GY * (N - i) / N, z = zTop - (i + 0.5) * len / N;
+      scene.add(box(w, h, len / N + 0.02, mat(0x34302a, { roughness: 0.6 }), cx, h / 2, z));
+      scene.add(box(w, 0.06, 0.12, mat(GOLD, { metalness: 0.7, roughness: 0.3 }), cx, h + 0.03, z + len / N / 2 - 0.06));
+    }
+    [-1, 1].forEach((sd) => {
+      const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, Math.hypot(len, GY), 6), mat(GOLD, { metalness: 0.8, roughness: 0.25 }));
+      rail.position.set(cx + sd * (w / 2), GY / 2 + 1.2, zTop - len / 2);
+      rail.rotation.x = -Math.atan2(GY, len) + Math.PI / 2;
+      scene.add(rail);
+    });
+    label("Schody na galerii", cx, GY + 3, zTop - len / 2, 0.5);
+    // lidé jdou po schodech nahoru a dolů
+    for (let j = 0; j < 2; j++) {
+      const p = person(Math.random() < 0.6, j === 1);
+      p.scale.setScalar(0.75);
+      crowd.add(p);
+      anim.push({ type: "stairs", p, cx: cx + (j ? 0.9 : -0.9), zTop, len, ph: j * 3.1 + (k === "right" ? 1.5 : 0) });
+    }
+  });
 
   // tanec na parketu
   if (danceRect) {
