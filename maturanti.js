@@ -399,7 +399,7 @@
     renderCart("");
     var items = Object.keys(cart).map(function (id) { return id + ":" + cart[id].join(","); }).join(";");
     var snapshot = { items: Object.keys(cart).map(function (id) { return { table: id, seats: cart[id].slice() }; }), standing: cartStanding };
-    holdRetry(withWho({ action: "mhold", items: items, standing: cartStanding }), 0).then(function (res) {
+    holdRetry(withWho({ action: "mhold", items: items, standing: cartStanding, org: (function () { try { return sessionStorage.getItem("mt-org-pw") || ""; } catch (e) { return ""; } })() }), 0).then(function (res) {
       busy = false;
       $("mt-buy").textContent = "Rezervovat a zobrazit QR kód";
       if (!res.ok) { renderCart("⚠️ " + (res.error || OFFLINE)); refresh(); return; }
@@ -521,7 +521,7 @@
     e.preventDefault();
     sha(orgKey($("mt-org-pass").value)).then(function (hx) {
       if (hx !== ORG_HASH) { set("mt-org-msg", "Špatné heslo."); return; }
-      try { sessionStorage.setItem("mt-org", ORG_HASH); } catch (e2) {}
+      try { sessionStorage.setItem("mt-org", ORG_HASH); sessionStorage.setItem("mt-org-pw", orgKey($("mt-org-pass").value)); } catch (e2) {}
       startApp();
     });
   });
