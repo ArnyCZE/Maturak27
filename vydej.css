@@ -1,0 +1,35 @@
+/* Výdej lístků – doplňky k admin.css */
+.vd-wrap { max-width: 1100px; }
+.vd-search { width: 100%; font-size: 17px; padding: .85rem 1rem; margin: 14px 0 10px; }
+.vd-next { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; }
+.vd-next b { display: block; }
+.vd-next small { display: block; font-size: 12px; }
+.vd-next input, .vd-from input, .vd-row input {
+  font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line2); border-radius: 8px; padding: .6rem .8rem;
+}
+.vd-next input { width: 130px; font-size: 22px; font-weight: 700; text-align: center; color: var(--gold-hi); }
+.vd-next input:focus, .vd-from input:focus, .vd-row input:focus { outline: none; border-color: var(--gold); }
+
+.vd-list { display: grid; gap: 8px; margin-top: 6px; }
+.vd-card { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px;
+  background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.vd-card:hover { border-color: var(--gold); }
+.vd-card b { display: block; }
+.vd-card small { display: block; color: var(--muted); font-size: 12px; }
+.vd-card .right { text-align: right; flex: none; }
+
+.b-ready { background: rgba(230,184,79,.14); color: var(--gold); }
+.b-issued { background: var(--green-bg); color: var(--green); }
+.b-unpaid { background: var(--amber-bg); color: var(--amber); }
+
+.vd-from { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 16px 0 6px; padding: 12px; border: 1px dashed var(--line2); border-radius: 10px; }
+.vd-from input { width: 110px; font-weight: 700; text-align: center; }
+.vd-from .muted { font-size: 12px; width: 100%; }
+.vd-row { margin: 12px 0; }
+.vd-row label { display: block; font-weight: 600; margin-bottom: 6px; }
+.vd-row label small { color: var(--muted); font-weight: 500; }
+.vd-row input { width: 100%; }
+.vd-row .done { color: var(--green); }
+.vd-sum { margin: 14px 0 0; padding: 12px; border-radius: 10px; background: rgba(230,184,79,.06); border: 1px solid rgba(230,184,79,.3); }
+.vd-big { font-size: 16px; padding: .8rem 1.2rem; }
+@media (max-width: 760px) { .vd-search { font-size: 16px; } .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

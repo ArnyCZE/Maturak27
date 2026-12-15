@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Výdej lístků – Maturitní ples 2027</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b0905">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="admin.css?v=6">
+<link rel="stylesheet" href="vydej.css?v=1">
+</head>
+<body>
+
+<!-- přihlášení -->
+<section class="login" id="login" hidden>
+  <form class="login-card" id="login-form" autocomplete="on">
+    <div class="brand"><span class="brand-mark">✦</span> Výdej lístků</div>
+    <p class="muted">Maturitní ples 4. F a 4. H · přihlášení pro výdejce</p>
+    <label>Přihlašovací jméno<input id="lg-name" autocomplete="username" required></label>
+    <label>Heslo<input id="lg-pass" type="password" autocomplete="current-password" required></label>
+    <p class="err" id="lg-err"></p>
+    <button class="btn primary" id="lg-btn" type="submit">Přihlásit</button>
+  </form>
+</section>
+
+<div class="app" id="app" hidden>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">✦</span> Výdej lístků · Back to the Future 2027</div>
+    <div class="top-right">
+      <span class="updated" id="updated">–</span>
+      <button class="btn ghost" id="refresh">⟳ Obnovit</button>
+      <span class="who" id="who"></span>
+      <button class="btn ghost" id="logout">Odhlásit</button>
+    </div>
+  </header>
+
+  <main class="wrap vd-wrap">
+    <div class="banner warn" id="version-warn" hidden></div>
+
+    <section class="kpis" id="kpis"></section>
+
+    <section class="panel">
+      <div class="vd-next">
+        <div>
+          <b>Další číslo lístku</b>
+          <small class="muted">Systém si pamatuje, kde jste skončili. Můžeš ho přepsat.</small>
+        </div>
+        <input id="next-no" inputmode="numeric" autocomplete="off">
+      </div>
+      <input class="search vd-search" id="search" type="search" placeholder="Hledat jméno maturanta, VS nebo číslo lístku…" autocomplete="off">
+      <div class="filters" id="filters"></div>
+      <div class="vd-list" id="list"></div>
+      <p class="empty" id="empty" hidden>Nic nenalezeno.</p>
+    </section>
+  </main>
+</div>
+
+<!-- detail -->
+<div class="drawer-bg" id="drawer-bg" hidden></div>
+<aside class="drawer" id="drawer" hidden aria-modal="true" role="dialog">
+  <button class="x" id="drawer-x" aria-label="Zavřít">×</button>
+  <div id="drawer-body"></div>
+</aside>
+
+<div class="toast" id="toast" hidden></div>
+<div class="loading" id="loading" hidden><span></span></div>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script src="config.js?v=25"></script>
+<script src="maturanti-config.js?v=25"></script>
+<script src="vydej.js?v=1"></script>
+</body>
+</html>
