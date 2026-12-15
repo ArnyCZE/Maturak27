@@ -448,7 +448,6 @@ function init() {
       crowd.add(p);
       anim.push({ type: "sway", p, ph: i * 2 });
     });
-    label("Zvukaři", sInfo.x, 5.2, sInfo.z, 0.5);
   }
 
   /* ---------- projekce: kamera na galerii → kabel → projektor mezi sály → plátno nad zvukařem ---------- */
