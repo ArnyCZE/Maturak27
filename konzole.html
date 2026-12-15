@@ -77,6 +77,19 @@
   .t3 .f.b3 { transform: translateZ(6px); filter: brightness(.75); } .t3 .f.top { transform: translateZ(8px); box-shadow: 0 0 10px rgba(212,175,55,.0); }
   .t3 .f.top.l2 { box-shadow: 0 0 14px rgba(212,175,55,.55); }
   @media (max-width: 1100px) { .hero3d { grid-template-columns: 1fr; } .stage { height: 280px; } }
+
+  .hero3d { grid-template-columns: 300px 1fr !important; }
+  .stage3 { position: relative; height: 560px; border-radius: 16px; overflow: hidden; background: radial-gradient(ellipse at 50% 40%, #1d1a12, #0c0d0d 70%); }
+  .stage3 canvas { display: block; cursor: grab; touch-action: none; }
+  .stage3:fullscreen { height: 100vh; border-radius: 0; }
+  .s3-ui { position: absolute; top: 12px; right: 12px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; max-width: 90%; }
+  .s3-ui button { font: inherit; font-size: 12px; font-weight: 500; padding: .4rem .7rem; border-radius: 10px; cursor: pointer;
+    background: rgba(12,13,13,.7); color: var(--text); border: 1px solid rgba(212,175,55,.3); backdrop-filter: blur(8px); }
+  .s3-ui button.on { background: var(--goldgrad, #d4af37); color: #1a1306; border-color: #d4af37; }
+  .s3-hint { position: absolute; left: 14px; bottom: 12px; font-size: 11px; color: var(--muted); background: rgba(12,13,13,.6); padding: 4px 8px; border-radius: 8px; }
+  .s3-tip { position: absolute; pointer-events: none; padding: 6px 10px; border-radius: 10px; font-size: 12px; background: rgba(12,13,13,.92); border: 1px solid #d4af37; }
+  .s3-err { color: var(--muted); text-align: center; padding-top: 200px; }
+  @media (max-width: 1100px) { .hero3d { grid-template-columns: 1fr !important; } .stage3 { height: 420px; } }
 </style>
 </head>
 <body>
@@ -111,11 +124,11 @@
     <div class="h3d-text">
       <div class="crumb">Gymnázium Pardubice, Dašická × Ideon Pardubice</div>
       <h2>Ideon <span>živě</span></h2>
-      <p class="sub">Přízemí v 3D, každý stůl podle obsazenosti. Pohni myší a scéna se natočí.</p>
+      <p class="sub">Přízemí i galerie ve 3D, stoly podle obsazenosti, u stolů hosté, na parketu tančí maturanti. Táhni myší, kolečkem přibližuj.</p>
       <div class="h3d-legend"><span><i class="l0"></i>volný</span><span><i class="l1"></i>částečně</span><span><i class="l2"></i>plný</span><span><i class="lt"></i>učitelé / zdarma</span></div>
       <div class="h3d-stats" id="h3d-stats"></div>
     </div>
-    <div class="stage" id="stage"><div class="plane" id="plane"></div></div>
+    <div class="stage3" id="stage3"></div>
   </section>
 
   <section class="grid g4" id="kpis" style="margin-top:14px"></section>
@@ -151,6 +164,8 @@
 <script src="maturanti-config.js?v=25"></script>
 <script src="plan.js?v=30"></script>
 <script src="nav.js?v=1"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module" src="ideon3d.mjs?v=1"></script>
 <script>
 (function () {
   "use strict";
@@ -350,23 +365,10 @@
       html.push('<div class="t3" title="' + esc(id + " · " + used + "/" + s.cap) + '" style="' + box(t[1] - tw / 2, t[2] - th / 2, tw, th) + '">' +
         ["", "b1", "b2", "b3", "top"].map(function (k) { return '<div class="f ' + k + " " + lvl + '"></div>'; }).join("") + "</div>");
     });
-    plane.innerHTML = html.join("");
+    window.__ideon = { tables: r.tables, orders: r.orders }; window.dispatchEvent(new Event("ideon-data"));
     $("h3d-stats").innerHTML = '<div><b>' + full + '</b><small>plných stolů v přízemí</small></div><div><b>' + part + '</b><small>částečně obsazených</small></div>' +
       '<div><b>' + empty + '</b><small>úplně volných</small></div><div><b>' + num(free) + '</b><small>lístků zdarma</small></div>';
   }
-  (function () {
-    var stage = $("stage"), plane = $("plane"), idle = 0;
-    stage.addEventListener("mousemove", function (e) {
-      var b = stage.getBoundingClientRect(), x = (e.clientX - b.left) / b.width - .5, y = (e.clientY - b.top) / b.height - .5;
-      idle = Date.now();
-      plane.style.transform = "rotateX(" + (56 - y * 18).toFixed(1) + "deg) rotateZ(" + (-28 + x * 30).toFixed(1) + "deg)";
-    });
-    setInterval(function () {
-      if (Date.now() - idle < 4000 || document.hidden) return;
-      var t = Date.now() / 4000;
-      plane.style.transform = "rotateX(" + (54 + Math.sin(t) * 3).toFixed(1) + "deg) rotateZ(" + (-28 + Math.sin(t * .7) * 8).toFixed(1) + "deg)";
-    }, 250);
-  })();
   function load() {
     $("loading").hidden = false;
     api({ action: "admin", session: localStorage.getItem(SKEY) }).then(function (r) {
