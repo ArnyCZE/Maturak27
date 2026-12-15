@@ -20,6 +20,9 @@
   var cart = {}, cartStanding = 0;
   var currentFloor = "ground", openId = null;
   var busy = false;
+  var MAXM = 18, mineHas = 0;
+  function leftM() { return Math.max(0, MAXM - mineHas); }
+  function limitMsg() { return "Jeden maturant si může zarezervovat nejvýš " + MAXM + " lístků" + (mineHas ? " (už máš " + mineHas + ")" : "") + ". Když lístky zbydou, budeme je doprodávat později."; }
   var planEl = document.getElementById("plan");
 
   function $(id) { return document.getElementById(id); }
@@ -80,6 +83,7 @@
       classes = res.classes;
       if (res.price) PAY.price = res.price;
       if (res.hours) hours = res.hours;
+      if (res.max) MAXM = res.max;
       var names = Object.keys(classes).sort();
       if (!names.length) { set("mt-who-msg", "Seznam maturantů je zatím prázdný."); return; }
       set("mt-who-msg", "Vyber svou třídu:");
@@ -125,6 +129,7 @@
 
   function setMe(m) {
     me = m;
+    mineHas = 0;
     store("mt-me", m);
     $("mt-me").hidden = !m;
     $("mt-pick").hidden = !m;
@@ -144,6 +149,10 @@
     api(withWho({ action: "mlist" })).then(function (res) {
       if (me !== asked || !res.ok || !res.orders) return;
       var list = res.orders.filter(function (o) { return o.status !== "zrušeno"; });
+      mineHas = list.filter(function (o) { return o.status === "rezervace" || o.status === "zaplaceno"; }).reduce(function (a, o) {
+        return a + o.standing + o.items.reduce(function (b, it) { return b + it.seats.length; }, 0); }, 0);
+      $("mt-me").textContent = "Rezervuješ jako " + me.j + " " + me.p + " (" + me.t.replace(".", ". ") + ") · můžeš ještě " + leftM() + " z " + MAXM + " lístků";
+      renderCart();
       $("mt-orders").hidden = !list.length;
       var box = $("mt-orders-list"), tokens = store("mt-tokens") || {};
       box.innerHTML = "";
@@ -326,14 +335,17 @@
   }
   function toggleSeat(num) {
     var mine = cart[openId] || [], i = mine.indexOf(num);
-    if (i === -1) mine.push(num); else mine.splice(i, 1);
+    if (i === -1) { if (cartCount() >= leftM()) { renderCart(limitMsg()); return; } mine.push(num); } else mine.splice(i, 1);
     if (mine.length) cart[openId] = mine; else delete cart[openId];
     drawSeats(); renderFloor(currentFloor); renderCart();
   }
   $("mt-t-all").addEventListener("click", function () {
     var s = tableState(openId), all = [];
     for (var n = 1; n <= s.cap; n++) if (s.seats.indexOf(n) === -1) all.push(n);
+    var room = leftM() - (cartCount() - (cart[openId] || []).length);
+    all = all.slice(0, Math.max(0, room));
     if (all.length) cart[openId] = all;
+    if (room < s.free) renderCart(limitMsg());
     drawSeats(); renderFloor(currentFloor); renderCart();
   });
 
@@ -345,7 +357,7 @@
     $("mt-st-plus").disabled = !loaded || cartStanding >= standingFree();
   }
   $("mt-st-minus").addEventListener("click", function () { if (cartStanding > 0) { cartStanding--; renderCart(); } });
-  $("mt-st-plus").addEventListener("click", function () { if (cartStanding < standingFree()) { cartStanding++; renderCart(); } });
+  $("mt-st-plus").addEventListener("click", function () { if (cartStanding < standingFree()) { if (cartCount() >= leftM()) { renderCart(limitMsg()); return; } cartStanding++; renderCart(); } });
 
   /* ---------- souhrn ---------- */
   function cartCount() {
@@ -373,7 +385,8 @@
     set("mt-cart-count", n + " " + ticketsWord(n));
     set("mt-cart-sum", (n * PAY.price) + " Kč");
     if (msg !== undefined) set("mt-cart-msg", msg);
-    $("mt-buy").disabled = busy || !n;
+    $("mt-buy").disabled = busy || !n || n > leftM();
+    if (n > leftM()) set("mt-cart-msg", limitMsg());
   }
   $("mt-clear").addEventListener("click", function () {
     cart = {}; cartStanding = 0; renderFloor(currentFloor); renderCart("");
