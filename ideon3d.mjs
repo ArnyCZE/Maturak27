@@ -270,28 +270,29 @@ function init() {
   const crowd = new THREE.Group();
   scene.add(crowd);
   const anim = [];                                 // vše, co se hýbe
-  /* schody od galerie */
+  /* schody podél zdi */
   ["left", "right"].forEach((k) => {
     const b = bounds[k]; if (!b) return;
-    const N = 12, len = 10, w = 4.2, cx = (b.x0 + b.x1) / 2, zTop = b.z0;
+    const pod = zonesOf("solid")[0], podX = pod ? px(pod.x + pod.w / 2) : 0;
+    const N = 12, len = 10, w = 3.6, x0 = (b.x0 + b.x1) / 2, dir = Math.sign(podX - x0) || 1;
+    const sz = b.z0 - w / 2 - 0.3;                       // hned za koncem galerie, podél zadní zdi
     for (let i = 0; i < N; i++) {
-      const h = GY * (N - i) / N, z = zTop - (i + 0.5) * len / N;
-      scene.add(box(w, h, len / N + 0.02, mat(0x34302a, { roughness: 0.6 }), cx, h / 2, z));
-      scene.add(box(w, 0.06, 0.12, mat(GOLD, { metalness: 0.7, roughness: 0.3 }), cx, h + 0.03, z + len / N / 2 - 0.06));
+      const h = GY * (N - i) / N, x = x0 + dir * (i + 0.5) * len / N;
+      scene.add(box(len / N + 0.02, h, w, mat(0x34302a, { roughness: 0.6 }), x, h / 2, sz));
+      scene.add(box(0.12, 0.06, w, mat(GOLD, { metalness: 0.7, roughness: 0.3 }), x - dir * (len / N / 2 - 0.06), h + 0.03, sz));
     }
     [-1, 1].forEach((sd) => {
       const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, Math.hypot(len, GY), 6), mat(GOLD, { metalness: 0.8, roughness: 0.25 }));
-      rail.position.set(cx + sd * (w / 2), GY / 2 + 1.2, zTop - len / 2);
-      rail.rotation.x = -Math.atan2(GY, len) + Math.PI / 2;
+      rail.position.set(x0 + dir * len / 2, GY / 2 + 1.2, sz + sd * (w / 2));
+      rail.rotation.z = dir * Math.atan2(len, GY);
       scene.add(rail);
     });
-    label("Schody na galerii", cx, GY + 3, zTop - len / 2, 0.5);
-    // lidé jdou po schodech nahoru a dolů
+    label("Schody na galerii", x0 + dir * len / 2, GY + 3, sz, 0.5);
     for (let j = 0; j < 2; j++) {
       const p = person(Math.random() < 0.6, j === 1);
       p.scale.setScalar(0.75);
       crowd.add(p);
-      anim.push({ type: "stairs", p, cx: cx + (j ? 0.9 : -0.9), zTop, len, ph: j * 3.1 + (k === "right" ? 1.5 : 0) });
+      anim.push({ type: "stairs2", p, x0, dir, z: sz + (j ? 0.8 : -0.8), len, ph: j * 3.1 + (k === "right" ? 1.5 : 0) });
     }
   });
 
@@ -442,10 +443,11 @@ function init() {
   scene.add(screen, edges(SW + 0.6, SH + 0.6, 0.2, scrPos.x, scrPos.y, scrPos.z - 0.1, GOLD, 0.9));
   label("Projekce", scrPos.x, scrPos.y + SH / 2 + 1.6, scrPos.z + 0.5, 0.55);
 
-  const projBase = new THREE.Vector3(px(66.9), 0, pz(hall ? hall.y + hall.h : 44.3) - 2.5);
+  /* projektor pod galerií */
+  const projBase = new THREE.Vector3(px(66.9), 0, bounds.bottom ? bounds.bottom.z0 + 1.3 : pz(44.3) - 2.5);
   const projector = new THREE.Group();
-  projector.position.set(projBase.x, projBase.y + 5.2, projBase.z);
-  projector.scale.setScalar(1.7);
+  projector.position.set(projBase.x, GY - 1.35, projBase.z);
+  projector.scale.setScalar(0.75);
   const pBody = box(2.4, 1.1, 2.6, mat(0x1b1b1b, { metalness: 0.4, roughness: 0.4 }), 0, 0, 0);
   const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 0.6, 14), mat(0x0a0a0a, { metalness: 0.8, roughness: 0.2 }));
   lens.rotation.x = Math.PI / 2; lens.position.set(0, 0, 1.55);
@@ -454,10 +456,10 @@ function init() {
   projector.add(pBody, edges(2.4, 1.1, 2.6, 0, 0, 0, GOLD, 0.8), lens, glass);
   scene.add(projector);
   projector.lookAt(scrPos);
-  const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.6, 4.2, 10), mat(0x2a2a2a, { metalness: 0.5 }));
-  stand.position.set(projBase.x, projBase.y + 2.1, projBase.z);
+  const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.8, 6), mat(0x2a2a2a, { metalness: 0.5 }));
+  stand.position.set(projBase.x, GY - 0.8, projBase.z);
   scene.add(stand);
-  label("Projektor", projBase.x, projBase.y + 8.6, projBase.z, 0.6);
+  label("Projektor", projBase.x, GY - 3, projBase.z - 1, 0.45);
   projector.updateMatrixWorld();
   const apex = glass.getWorldPosition(new THREE.Vector3());
   const cs = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map((q) => new THREE.Vector3(scrPos.x + q[0] * SW / 2, scrPos.y + q[1] * SH / 2, scrPos.z + 0.05));
@@ -493,7 +495,7 @@ function init() {
     label("Kamera", cx, GY + 5.6, cz, 0.45, galleryGroup);
     // kabel z kamery do projektoru (po galerii)
     const y = GY + 0.12, path = new THREE.CurvePath(), edgeZ = bounds.bottom ? bounds.bottom.z0 + 0.3 : projBase.z;
-    const pts = [new THREE.Vector3(cx, GY + 3, cz), new THREE.Vector3(cx, y, cz), new THREE.Vector3(cx, y, edgeZ), new THREE.Vector3(projBase.x, y, edgeZ), new THREE.Vector3(projBase.x, 0.15, edgeZ), new THREE.Vector3(projBase.x, 0.15, projBase.z), new THREE.Vector3(projBase.x, projBase.y + 4.2, projBase.z)];
+    const pts = [new THREE.Vector3(cx, GY + 3, cz), new THREE.Vector3(cx, y, cz), new THREE.Vector3(cx, y, edgeZ), new THREE.Vector3(projBase.x, y, edgeZ), new THREE.Vector3(projBase.x, GY - 0.6, projBase.z)];
     for (let i = 0; i < pts.length - 1; i++) path.add(new THREE.LineCurve3(pts[i], pts[i + 1]));
     galleryGroup.add(new THREE.Mesh(new THREE.TubeGeometry(path, 80, 0.09, 6, false), mat(0x8a6a1f, { metalness: 0.6, roughness: 0.4 })));
   }
@@ -794,6 +796,10 @@ function init() {
         } else if (d.type === "pose") {
           d.p.position.y = 0.2 + Math.abs(Math.sin(t * 1.2 + d.ph)) * 0.12;
           d.p.rotation.y = Math.sin(t * 0.8 + d.ph) * 0.4;
+        } else if (d.type === "stairs2") {
+          const k = (Math.sin(t * 0.25 + d.ph) + 1) / 2, up = Math.cos(t * 0.25 + d.ph) > 0;
+          d.p.position.set(d.x0 + d.dir * k * d.len, GY * (1 - k) + 0.1, d.z);
+          d.p.rotation.y = (up ? -1 : 1) * d.dir * Math.PI / 2;
         } else if (d.type === "stairs") {
           const k = (Math.sin(t * 0.25 + d.ph) + 1) / 2, up = Math.cos(t * 0.25 + d.ph) > 0;
           d.p.position.set(d.cx, GY * (1 - k) + 0.1, d.zTop - k * d.len);
