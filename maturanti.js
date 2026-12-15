@@ -463,10 +463,22 @@
   });
 
   /* ---------- start ---------- */
-  renderFloor(currentFloor);
-  renderCart("");
-  loadList();
-  refresh();
+  var OPEN_AT = new Date("2026-12-15T20:00:00+01:00").getTime();
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function startApp() {
+    $("mt-countdown").hidden = true; $("mt-who").hidden = false;
+    renderFloor(currentFloor); renderCart(""); loadList(); refresh();
+  }
+  if (Date.now() < OPEN_AT && !/[?&]test/.test(location.search)) {
+    $("mt-who").hidden = true; $("mt-countdown").hidden = false;
+    (function tick() {
+      var left = OPEN_AT - Date.now();
+      if (left <= 0) { startApp(); return; }
+      var t = Math.floor(left / 1000);
+      $("cd-h").textContent = pad2(Math.floor(t / 3600)); $("cd-m").textContent = pad2(Math.floor(t / 60) % 60); $("cd-s").textContent = pad2(t % 60);
+      setTimeout(tick, 1000 - (Date.now() % 1000) + 5);
+    })();
+  } else startApp();
   setInterval(function () { if (!document.hidden) refresh(); }, 30000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) { refresh(); loadOrders(); } });
 })();

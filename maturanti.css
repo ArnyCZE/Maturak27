@@ -82,3 +82,11 @@
 .mt-qr svg { display: block; width: 100%; height: auto; }
 .mt-amount { font-size: 1.6rem; font-weight: 800; color: var(--gold-mid); margin: .4rem 0; }
 .mt-details { font-size: .9rem; line-height: 1.7; }
+
+.mt-countdown{text-align:center}
+.mt-countdown h2{justify-content:center}
+.mt-countdown .cd{display:flex;justify-content:center;gap:14px;margin:18px 0}
+.mt-countdown .cd div{min-width:84px;padding:14px 8px;border:1px solid rgba(212,175,55,.45);border-radius:12px;background:rgba(212,175,55,.07)}
+.mt-countdown .cd b{display:block;font-family:Cinzel,serif;font-size:2.4rem;line-height:1;color:#f4cf63;font-variant-numeric:tabular-nums}
+.mt-countdown .cd small{display:block;margin-top:6px;font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;opacity:.75}
+@media (max-width:480px){.mt-countdown .cd{gap:8px}.mt-countdown .cd div{min-width:70px}.mt-countdown .cd b{font-size:1.9rem}}
