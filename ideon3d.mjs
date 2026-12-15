@@ -396,6 +396,7 @@ function init() {
   const director = person(false, false, { body: 0x0f0f12, cap: GOLD, chain: true });
   director.scale.setScalar(0.78);
   const dirLabel = label("Pan ředitel", 0, 5.2, 0, 0.55, director);
+  dirLabel.visible = false;
   const dirLight = new THREE.PointLight(0xf3d77a, 6, 9);
   dirLight.position.set(0, 5, 0);
   director.add(dirLight);
