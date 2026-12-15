@@ -3,7 +3,7 @@
 const fs = require("fs");
 let s = fs.readFileSync("ideon3d.mjs", "utf8");
 const R = (a, b) => { if (s.indexOf(a) === -1) throw new Error("nenalezeno: " + a.slice(0, 60)); s = s.replace(a, b); };
-if (s.indexOf("/* schody od galerie */") === -1 && s.indexOf("/* schody podél zdi */") === -1) {
+if (s.indexOf("/* schody od galerie */") === -1 && s.indexOf("/* schody podél zdi */") === -1 && s.indexOf("/* schody s podestou */") === -1) {
   R('} else if (cls[0] === "stairs") {', '} else if (cls[0] === "stairs" && false) {');
   R("  gPts.forEach((p) => addTable(p.id, p.x, p.z, 4.2, 2.4, GY, galleryGroup, \"Galerie\"));", `  gPts.forEach((p) => addTable(p.id, p.x, p.z, 4.2, 2.4, GY, galleryGroup, "Galerie"));
   /* schody od galerie */

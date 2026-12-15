@@ -1,7 +1,7 @@
 // schody otočené o 90°: od konce galerie podél zadní zdi směrem k podiu
 const fs = require("fs");
 let s = fs.readFileSync("ideon3d.mjs", "utf8");
-if (s.indexOf("/* schody podél zdi */") === -1) {
+if (s.indexOf("/* schody podél zdi */") === -1 && s.indexOf("/* schody s podestou */") === -1) {
   const A = s.indexOf("  /* schody od galerie */");
   const E = s.indexOf("\n  });", A) + "\n  });".length;
   const NEW = `  /* schody podél zdi */
