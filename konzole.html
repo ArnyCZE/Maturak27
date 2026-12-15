@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ovládací centrum – Maturitní ples 2027</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b0905">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="admin.css?v=6">
+<style>
+  .hub { max-width: 1200px; margin: 0 auto; padding: 28px 20px 40px; }
+  .hub h1 { font-family: Cinzel, serif; color: var(--gold-hi); font-size: 28px; margin: 6px 0 4px; letter-spacing: .03em; }
+  .hub h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 28px 0 10px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+  .tile { display: flex; gap: 14px; align-items: flex-start; padding: 18px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line);
+    color: var(--text); text-decoration: none; transition: border-color .15s, transform .15s; }
+  .tile:hover { border-color: var(--gold); transform: translateY(-2px); }
+  .tile .ic { font-size: 26px; line-height: 1; flex: none; width: 34px; text-align: center; }
+  .tile b { display: block; font-size: 15px; margin-bottom: 3px; }
+  .tile small { color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+  .tile.main { border-color: rgba(230,184,79,.45); background: linear-gradient(160deg, rgba(230,184,79,.10), var(--panel) 60%); }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 18px; }
+  .hub-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+
+<section class="login" id="login" hidden>
+  <form class="login-card" id="login-form" autocomplete="on">
+    <div class="brand"><span class="brand-mark">✦</span> Ovládací centrum</div>
+    <p class="muted">Přístup jen pro hlavního organizátora</p>
+    <label>Přihlašovací jméno<input id="lg-name" autocomplete="username" required></label>
+    <label>Heslo<input id="lg-pass" type="password" autocomplete="current-password" required></label>
+    <p class="err" id="lg-err"></p>
+    <button class="btn primary" id="lg-btn" type="submit">Přihlásit</button>
+  </form>
+</section>
+
+<main class="hub" id="app" hidden>
+  <div class="hub-top">
+    <div>
+      <div class="brand"><span class="brand-mark">✦</span> Back to the Future · Maturitní ples 2027</div>
+      <h1>Ovládací centrum</h1>
+      <p class="muted" id="hello"></p>
+    </div>
+    <button class="btn ghost" id="logout">Odhlásit</button>
+  </div>
+
+  <section class="stats kpis" id="stats"></section>
+
+  <h2>Konzole</h2>
+  <div class="tiles">
+    <a class="tile main" href="admin.html"><span class="ic">📊</span><div><b>Administrace rezervací</b><small>Všechny nákupy, platby, obsazenost sálů, plánek, ruční zaplacení a zrušení.</small></div></a>
+    <a class="tile main" href="vydej.html"><span class="ic">🎟️</span><div><b>Výdej lístků</b><small>Vydávání papírových lístků, čísla po řadě, jednotlivé lístky, přehled vydáno / zbývá.</small></div></a>
+    <a class="tile" href="./#mista"><span class="ic">💳</span><div><b>Pokladna</b><small>Prodej přes pokladní na hlavní stránce (přihlášení v sekci obsazenost míst).</small></div></a>
+    <a class="tile" href="organizace.html"><span class="ic">🗂️</span><div><b>Plánovač plesu</b><small>Dodavatelé, rozpočet, úkoly, kontakty a sponzoři.</small></div></a>
+  </div>
+
+  <h2>Veřejné stránky</h2>
+  <div class="tiles">
+    <a class="tile" href="./" target="_blank" rel="noopener"><span class="ic">🌐</span><div><b>Hlavní stránka plesu</b><small>maturak.gypce.cz</small></div></a>
+    <a class="tile" href="maturanti.html" target="_blank" rel="noopener"><span class="ic">🎓</span><div><b>Rezervace pro maturanty</b><small>Stránka, kde si maturanti rezervují lístky.</small></div></a>
+    <a class="tile" href="navod.html" target="_blank" rel="noopener"><span class="ic">📘</span><div><b>Návod pro pokladní</b><small>Postup prodeje krok za krokem.</small></div></a>
+  </div>
+
+  <h2>Tabulky a nastavení (Google)</h2>
+  <div class="tiles">
+    <a class="tile" href="https://docs.google.com/spreadsheets/d/1O-i3_C3p2RyKldJzpj98r_GLJsaVL6VH0yNoLWV0-v0/edit" target="_blank" rel="noopener"><span class="ic">📒</span><div><b>Vstupenky (soukromé)</b><small>Prodej, stoly, pokladní a jejich hesla, QR kódy, platby Fio.</small></div></a>
+    <a class="tile" href="https://docs.google.com/spreadsheets/d/1MJhcKzDBMnZM6nQbhGy8T4TUGZfJRBQx_0cAy587YLI/edit" target="_blank" rel="noopener"><span class="ic">⚙️</span><div><b>Organizace + skript</b><small>Tady je Apps Script (Rozšíření → Apps Script) a nasazení nových verzí.</small></div></a>
+    <a class="tile" href="https://docs.google.com/document/d/1rPR1zNp-8i6jl6Isj5QlWDwN1Zo-ZjYKMD7v9yClhx0/edit" target="_blank" rel="noopener"><span class="ic">🧩</span><div><b>Kód skriptu</b><small>Aktuální verze kódu ke zkopírování do Apps Scriptu.</small></div></a>
+    <a class="tile" href="https://docs.google.com/spreadsheets/d/1FojBO-YD5VK-55iHMeDprkQQr1QCV_ayXn7Pkrowsfc/edit" target="_blank" rel="noopener"><span class="ic">👥</span><div><b>Seznam maturantů</b><small>Kdo se může přihlásit k rezervacím (sloupec Aktivní).</small></div></a>
+    <a class="tile" href="https://docs.google.com/spreadsheets/d/1RrPNdzS4wXbubp2j1SG6ob805NnVRTGelvtYJtsALuY/edit" target="_blank" rel="noopener"><span class="ic">🧑‍🏫</span><div><b>Učitelé</b><small>Lístky zdarma pro učitele a placené pro rodiny.</small></div></a>
+    <a class="tile" href="https://docs.google.com/spreadsheets/d/1slWTAIFQXxTsq4u31cgMeN_tEZGV4oxSuNTKEaTh25k/edit" target="_blank" rel="noopener"><span class="ic">🤝</span><div><b>Sponzoři</b><small>Získané dary a stav oslovení.</small></div></a>
+    <a class="tile" href="https://mail.google.com/mail/u/0/#label/Fio+platby+plesu" target="_blank" rel="noopener"><span class="ic">🏦</span><div><b>Platby z Fio (Gmail)</b><small>E-maily o příchozích platbách, ze kterých systém páruje zaplacení.</small></div></a>
+  </div>
+</main>
+
+<div class="loading" id="loading" hidden><span></span></div>
+
+<script src="config.js?v=25"></script>
+<script src="maturanti-config.js?v=25"></script>
+<script>
+(function () {
+  "use strict";
+  var API = window.PLES_CONFIG.api, SKEY = "ples-hub-session", NKEY = "ples-hub-name";
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { var d = document.createElement("div"); d.textContent = s == null ? "" : String(s); return d.innerHTML; }
+  var seq = 0;
+  function api(p) {
+    return new Promise(function (resolve) {
+      var cb = "__hub" + Date.now() + "_" + (++seq), s = document.createElement("script"), done = false;
+      var t = setTimeout(function () { fin({ ok: false, error: "Skript neodpovídá." }); }, 45000);
+      function fin(d) { if (done) return; done = true; clearTimeout(t); s.remove(); resolve(d || { ok: false }); }
+      window[cb] = function (d) { delete window[cb]; fin(d); };
+      s.onerror = function () { fin({ ok: false, error: "Nepodařilo se spojit se skriptem." }); };
+      s.src = API + "?" + Object.keys(p).map(function (k) { return k + "=" + encodeURIComponent(p[k]); }).join("&") + "&callback=" + cb;
+      document.head.appendChild(s);
+    });
+  }
+  function showLogin(msg) { $("app").hidden = true; $("login").hidden = false; $("lg-err").textContent = msg || ""; }
+  function logout() { localStorage.removeItem(SKEY); localStorage.removeItem(NKEY); showLogin(); }
+  $("logout").addEventListener("click", logout);
+  $("login-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var b = $("lg-btn"); b.disabled = true;
+    api({ action: "login", login: $("lg-name").value, password: $("lg-pass").value }).then(function (r) {
+      b.disabled = false;
+      if (!r.ok) { $("lg-err").textContent = r.error || "Přihlášení se nepovedlo."; return; }
+      if (!r.org) { $("lg-err").textContent = "Tento účet nemá přístup."; return; }
+      localStorage.setItem(SKEY, r.session); localStorage.setItem(NKEY, r.name);
+      // stejné přihlášení rovnou i do administrace a výdeje
+      localStorage.setItem("ples-admin-session", r.session); localStorage.setItem("ples-admin-name", r.name);
+      localStorage.setItem("ples-vydej-session", r.session); localStorage.setItem("ples-vydej-name", r.name); localStorage.setItem("ples-vydej-org", "1");
+      $("lg-pass").value = ""; start();
+    });
+  });
+  function kpi(k, v, s) { return '<div class="kpi"><div class="k">' + esc(k) + '</div><div class="v">' + esc(v) + '</div><div class="s">' + esc(s) + "</div></div>"; }
+  function start() {
+    if (!localStorage.getItem(SKEY)) return showLogin();
+    $("login").hidden = true; $("app").hidden = false;
+    $("hello").textContent = "Přihlášen: " + (localStorage.getItem(NKEY) || "");
+    $("loading").hidden = false;
+    api({ action: "admin", session: localStorage.getItem(SKEY) }).then(function (r) {
+      $("loading").hidden = true;
+      if (r.loggedOut) return showLogin(r.error);
+      if (!r.ok) return;
+      var s = r.sales;
+      $("stats").innerHTML = kpi("Zaplaceno", s.paid + " ks", Math.round(s.paid / s.total * 100) + " % z " + s.total) +
+        kpi("Čeká na platbu", s.reserved + " ks", "rezervace") +
+        kpi("Tržba", Math.round(s.revenue).toLocaleString("cs-CZ") + " Kč", "zaplacené vstupenky") +
+        kpi("Volné k prodeji", Math.max(0, s.total - s.paid - s.reserved) + " ks", "z " + s.total + " placených");
+    });
+  }
+  start();
+})();
+</script>
+</body>
+</html>

@@ -33,3 +33,24 @@
 .vd-sum { margin: 14px 0 0; padding: 12px; border-radius: 10px; background: rgba(230,184,79,.06); border: 1px solid rgba(230,184,79,.3); }
 .vd-big { font-size: 16px; padding: .8rem 1.2rem; }
 @media (max-width: 760px) { .vd-search { font-size: 16px; } .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* v2: plánek stolů nákupu, výběr jednotlivých míst */
+.drawer { width: min(620px, 100%); }
+.vd-plan { margin: 10px 0 4px; background: #0f0d0a; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+.vd-plan svg { display: block; width: 100%; height: auto; }
+.vd-plan .p-table.dim rect { fill: #1d1a14; stroke: #3a3327; }
+.vd-plan .p-table.dim .p-tn { fill: #5c5444; }
+.vd-plan .p-table.me rect { fill: var(--gold); stroke: var(--gold-hi); stroke-width: .35; }
+.vd-plan .p-table.me .p-tn { fill: #17130a; }
+.vd-plan .p-table.medone rect { fill: var(--green); stroke: var(--green); }
+.vd-plan .p-table.medone .p-tn { fill: #0b0a08; }
+.vd-seats { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; align-items: center; }
+.vd-seat { font: inherit; font-weight: 700; width: 40px; height: 40px; border-radius: 50%; cursor: pointer;
+  border: 1px solid var(--line2); background: transparent; color: var(--muted); }
+.vd-seat.on { background: var(--gold); border-color: var(--gold); color: #17130a; }
+.vd-seat.done { background: var(--green-bg); border-color: var(--green); color: var(--green); cursor: default; }
+.vd-all { font: inherit; font-size: 12px; background: none; border: 0; color: var(--gold); cursor: pointer; text-decoration: underline; }
+.vd-stepper { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; }
+.vd-stepper b { min-width: 26px; text-align: center; font-size: 18px; }
+.b-partial { background: var(--blue-bg); color: var(--blue); }
+.vd-row .done { color: var(--green); }
