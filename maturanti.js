@@ -484,7 +484,7 @@
     $("mt-countdown").hidden = true; $("mt-who").hidden = false;
     renderFloor(currentFloor); renderCart(""); loadList(); refresh();
   }
-  if (Date.now() < OPEN_AT && !/[?&]test/.test(location.search)) {
+  if (Date.now() < OPEN_AT) {
     $("mt-who").hidden = true; $("mt-countdown").hidden = false;
     (function tick() {
       if (started) return;
@@ -497,7 +497,7 @@
   } else startApp();
 
   /* easter egg: organizátoři od 19:00 – 5× klepnout na odpočet, pak heslo */
-  var EGG_TEST = /[?&]egg/.test(location.search);
+  var EGG_TEST = false;
   var ORG_AT = new Date("2026-12-15T19:55:00+01:00").getTime(), ORG_HASH = "995fe63f062178dbb6aeb191cd85f9eaa0585b0a532432d97fd40aa09da7e5b1", taps = [];
   function orgKey(v) { return String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim(); }
   function sha(v) {
