@@ -408,15 +408,16 @@ function init() {
       const S = 256, c = document.createElement("canvas"); c.width = c.height = S;
       const g = c.getContext("2d");
       // výřez obličeje z fotky na výšku (hlava je v horní polovině)
-      const w = img.width * 0.62, sx = img.width * 0.18, sy = img.height * 0.03;
+      /* obličej v2 */ const w = img.width * 0.74, sx = img.width * 0.12, sy = img.height * 0.07;
       g.save(); g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 6, 0, Math.PI * 2); g.clip();
       g.drawImage(img, sx, sy, w, w, 0, 0, S, S);
       g.restore();
       g.lineWidth = 10; g.strokeStyle = "#d4af37"; g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 6, 0, Math.PI * 2); g.stroke();
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
       const face = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true }));
-      face.scale.set(1.35, 1.35, 1);
-      face.position.y = 2.62;
+      face.scale.set(1.15, 1.15, 1);
+      face.position.y = 2.78;
+      director.children.forEach((ch) => { if (ch !== face && ch.position.y > 2.85) ch.position.y += 0.42; });
       director.add(face);
       director.children[1].visible = false;           // původní kulatá hlava
     };
@@ -555,6 +556,7 @@ function init() {
     disco = new THREE.Mesh(new THREE.IcosahedronGeometry(1.6, 2), new THREE.MeshStandardMaterial({ color: 0xdddddd, metalness: 1, roughness: 0.15, flatShading: true }));
     disco.position.set(cx, 13, cz);
     scene.add(disco);
+    disco.visible = false;
     [0xd4af37, 0xff4f9a, 0x45c6ff].forEach((c, i) => {
       const sl = new THREE.SpotLight(c, 6, 60, 0.32, 0.6, 0);
       sl.position.set(cx, 14, cz);
