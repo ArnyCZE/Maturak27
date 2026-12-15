@@ -188,10 +188,19 @@
   function standingFree() { return Math.max(0, standing.cap - standing.used); }
 
   var lastState = "", failCount = 0, retryTimer = null;
+  function hideEarly(tables) {
+    var hu = (window.PLES_CONFIG || {}).hideUntil;
+    if (!hu || Date.now() >= new Date(hu.at).getTime()) return tables;
+    var out = {};
+    Object.keys(tables).forEach(function (id) { out[id] = tables[id]; });
+    hu.tables.forEach(function (id) { if (out[id]) out[id] = { cap: out[id].cap, seats: [] }; });
+    return out;
+  }
   function refresh() {
     return api({ action: "state" }).then(function (res) {
       if (!res.ok || !res.tables) { failCount++; set("seat-msg", failCount < 3 ? "Načítám aktuální obsazenost…" : (res.error || OFFLINE)); clearTimeout(retryTimer); retryTimer = setTimeout(refresh, failCount < 3 ? 3000 : 10000); return; }
       failCount = 0;
+      res.tables = hideEarly(res.tables);
       var sig = JSON.stringify(res.tables);
       if (loaded && sig === lastState) return;
       lastState = sig; loaded = true;
@@ -518,6 +527,7 @@
     $("mt-org").scrollIntoView({ behavior: "smooth", block: "center" });
     setTimeout(function () { $("mt-org-pass").focus(); }, 400);
   });
+  if (EGG_TEST && !$("mt-countdown").hidden) $("mt-org").hidden = false;
   if (EGG_TEST && !$("mt-countdown").hidden) $("mt-org").hidden = false;
   $("mt-org").addEventListener("submit", function (e) {
     e.preventDefault();

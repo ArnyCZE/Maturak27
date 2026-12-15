@@ -446,7 +446,16 @@
   }
 
   var lastState = "";
+  function hideEarly(tables) {
+    var hu = (window.PLES_CONFIG || {}).hideUntil;
+    if (!hu || Date.now() >= new Date(hu.at).getTime()) return tables;
+    var out = {};
+    Object.keys(tables).forEach(function (id) { out[id] = tables[id]; });
+    hu.tables.forEach(function (id) { if (out[id]) out[id] = { cap: out[id].cap, seats: [] }; });
+    return out;
+  }
   function applyState(tables) {
+    tables = hideEarly(tables);
     // když se od minula nic nezměnilo, plánek ani otevřené okénko nepřekreslujeme
     var sig = JSON.stringify(tables);
     if (loaded && sig === lastState) return;
