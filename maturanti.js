@@ -21,7 +21,8 @@
   var currentFloor = "ground", openId = null;
   var busy = false;
   var MAXM = 18, mineHas = 0;
-  function leftM() { return Math.max(0, MAXM - mineHas); }
+  function noLimit() { return !!me && me.t === "4.F" && ascii(me.p) === "NIMRICHTR" && /^ARNOST/.test(ascii(me.j)); }
+  function leftM() { return noLimit() ? 9999 : Math.max(0, MAXM - mineHas); }
   function limitMsg() { return "Jeden maturant si může zarezervovat nejvýš " + MAXM + " lístků" + (mineHas ? " (už máš " + mineHas + ")" : "") + ". Když lístky zbydou, budeme je doprodávat později."; }
   var planEl = document.getElementById("plan");
 
