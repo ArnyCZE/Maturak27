@@ -497,6 +497,7 @@
   } else startApp();
 
   /* easter egg: organizátoři od 19:00 – 5× klepnout na odpočet, pak heslo */
+  var EGG_TEST = /[?&]egg/.test(location.search);
   var ORG_AT = new Date("2026-12-15T19:00:00+01:00").getTime(), ORG_HASH = "c97fea6792aabe50b552a84d1c6d4c59f882a0120867073c375fac0fb318ff14", taps = [];
   function orgKey(v) { return String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim(); }
   function sha(v) {
@@ -504,13 +505,13 @@
       return Array.prototype.map.call(new Uint8Array(b), function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
     });
   }
-  try { if (sessionStorage.getItem("mt-org") === ORG_HASH && Date.now() >= ORG_AT) startApp(); } catch (e) {}
+  try { if (sessionStorage.getItem("mt-org") === ORG_HASH && (Date.now() >= ORG_AT || EGG_TEST)) startApp(); } catch (e) {}
   document.querySelector("#mt-countdown .cd").addEventListener("click", function () {
     var now = Date.now();
     taps = taps.filter(function (t) { return now - t < 4000; }); taps.push(now);
     if (taps.length < 5) return;
     taps = [];
-    if (now < ORG_AT) return;            // před 19:00 se nic nestane
+    if (now < ORG_AT && !EGG_TEST) return;            // před 19:00 se nic nestane
     $("mt-org").hidden = false; $("mt-org-pass").focus();
   });
   $("mt-org").addEventListener("submit", function (e) {
