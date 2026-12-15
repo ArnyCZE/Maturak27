@@ -119,7 +119,7 @@ function init() {
       const c = (z.cls || "").split(" ")[0];
       if (c === "bar") Object.assign(z, { x: gx - 3.9, y: y0, w: 3.4, h: 19 });
       if (c === "cloak") Object.assign(z, { x: gx - 0.2, y: y0, w: 4.1, h: 19 });
-      if (c === "photo" && z.x > 100) Object.assign(z, { x: 120.5 - z.w - 0.2, y: 44.5 });   /* fotokoutek do rohu */
+      if (c === "photo" && z.x > 100) Object.assign(z, { x: 122.5, y: 44.5, w: 9, h: 8 });   /* fotokoutek do rohu */
       if (/vdoor/.test(z.cls || "") && z.x > 119) z.cls = "door nowall";   // původní vstup do šatny
     });
   })();
