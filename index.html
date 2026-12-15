@@ -12,6 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Montserrat:wght@300;400;600;800&family=Pinyon+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=23">
 <link rel="stylesheet" href="uprava.css?v=14">
+<link rel="stylesheet" href="ideon3d.css?v=1">
 </head>
 <body>
 
@@ -234,6 +235,14 @@
     </div>
   </section>
 
+  <section class="ideon3d" id="ideon3d">
+    <div class="wrap">
+      <h2>Ideon ve 3D</h2>
+      <p class="i3-lead">Prohlédni si sál, jak bude vypadat na plese, i s živou obsazeností stolů. Klikni na stůl a uvidíš volná místa.</p>
+      <div class="stage3" id="stage3" data-public="1"></div>
+    </div>
+  </section>
+
   <section class="tickets" id="vstupenky">
     <div class="wrap">
       <h2 class="reveal d1">Vstupenky</h2>
@@ -274,5 +283,7 @@
 <script src="plan.js?v=30"></script>
 <script src="app.js?v=30"></script>
 <script src="sponzori.js?v=25"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module" src="ideon3d.mjs?v=2"></script>
 </body>
 </html>

@@ -1,0 +1,44 @@
+/* 3D Ideon – ovládací prvky, okénko stolu (ovládací centrum i hlavní stránka) */
+.stage3 { position: relative; height: 560px; border-radius: 16px; overflow: hidden; background: radial-gradient(ellipse at 50% 40%, #1d1a12, #0c0d0d 70%); }
+.stage3 canvas { display: block; cursor: grab; touch-action: none; }
+.stage3:fullscreen { height: 100vh; border-radius: 0; }
+.s3-ui { position: absolute; top: 12px; right: 12px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; max-width: 90%; z-index: 2; }
+.s3-ui button, .s3-touch { font: inherit; font-size: 12px; font-weight: 500; padding: .4rem .7rem; border-radius: 10px; cursor: pointer;
+  background: rgba(12,13,13,.72); color: #eef0ec; border: 1px solid rgba(212,175,55,.35); backdrop-filter: blur(8px); }
+.s3-ui button.on, .s3-touch.on { background: linear-gradient(135deg, #8a6a1f, #f6e27a 35%, #d4af37 60%, #b8860b); color: #1a1306; border-color: #d4af37; }
+.s3-touch { position: absolute; left: 50%; bottom: 44px; transform: translateX(-50%); font-size: 14px; padding: .6rem 1.1rem; z-index: 2; }
+.s3-hint { position: absolute; left: 14px; bottom: 12px; right: 14px; font-size: 11px; color: #9b917d; pointer-events: none; }
+.s3-tip { position: absolute; pointer-events: none; padding: 6px 10px; border-radius: 10px; font-size: 12px; color: #eef0ec; background: rgba(12,13,13,.92); border: 1px solid #d4af37; z-index: 3; }
+.s3-tip small { color: #9b917d; }
+.s3-err { color: #9b917d; text-align: center; padding-top: 200px; }
+.s3-panel { position: absolute; top: 56px; left: 14px; width: min(300px, calc(100% - 28px)); max-height: calc(100% - 100px); overflow: auto; z-index: 3;
+  padding: 16px; border-radius: 14px; color: #eef0ec; background: rgba(14,13,10,.94); border: 1px solid rgba(212,175,55,.5); box-shadow: 0 16px 40px rgba(0,0,0,.5); backdrop-filter: blur(10px); }
+.s3-panel > b { font-size: 18px; color: #f3d77a; }
+.s3-panel > small { display: block; color: #9b917d; font-size: 12px; margin-top: 2px; }
+.s3-x { position: absolute; top: 6px; right: 10px; background: none; border: 0; color: #9b917d; font-size: 24px; cursor: pointer; }
+.s3-occ { margin: 10px 0; font-size: 14px; }
+.s3-seats { display: flex; flex-wrap: wrap; gap: 6px; }
+.s3-seats span, .s3-leg span::before { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-size: 12px; font-weight: 700; border: 1px solid #3a3327; }
+.s3-seats .free { color: #f3d77a; border-color: #d4af37; }
+.s3-seats .res { background: #e3a33b; color: #1a1306; border-color: #e3a33b; }
+.s3-seats .paid { background: #d4af37; color: #1a1306; border-color: #d4af37; }
+.s3-seats .zd { background: #6aa6e8; color: #0b0a08; border-color: #6aa6e8; }
+.s3-who { margin-top: 12px; display: grid; gap: 8px; border-top: 1px solid rgba(212,175,55,.2); padding-top: 10px; }
+.s3-who b { display: block; font-size: 13px; }
+.s3-who small { color: #9b917d; font-size: 12px; }
+.s3-leg { display: flex; gap: 14px; margin-top: 10px; font-size: 12px; color: #9b917d; }
+.s3-leg span::before { content: ""; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; }
+.s3-leg .free::before { border-color: #d4af37; }
+.s3-leg .res::before { background: #e3a33b; border-color: #e3a33b; }
+
+/* sekce na hlavní stránce */
+.ideon3d { padding: 70px 0 30px; }
+.ideon3d h2 { text-align: center; }
+.ideon3d .i3-lead { text-align: center; max-width: 640px; margin: 0 auto 22px; opacity: .8; }
+.ideon3d .stage3 { border: 1px solid rgba(212,175,55,.3); box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+@media (max-width: 760px) {
+  .stage3 { height: 460px; }
+  .ideon3d .stage3 { height: 70vh; min-height: 380px; max-height: 560px; }
+  .s3-ui button { font-size: 11px; padding: .35rem .55rem; }
+  .s3-panel { top: auto; bottom: 90px; left: 10px; width: calc(100% - 20px); max-height: 55%; }
+}

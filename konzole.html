@@ -91,6 +91,7 @@
   .s3-err { color: var(--muted); text-align: center; padding-top: 200px; }
   @media (max-width: 1100px) { .hero3d { grid-template-columns: 1fr !important; } .stage3 { height: 420px; } }
 </style>
+<link rel="stylesheet" href="ideon3d.css?v=1">
 </head>
 <body>
 
@@ -124,7 +125,7 @@
     <div class="h3d-text">
       <div class="crumb">Gymnázium Pardubice, Dašická × Ideon Pardubice</div>
       <h2>Ideon <span>živě</span></h2>
-      <p class="sub">Přízemí i galerie ve 3D, stoly podle obsazenosti, u stolů hosté, na parketu tančí maturanti. Táhni myší, kolečkem přibližuj.</p>
+      <p class="sub">Přízemí i galerie ve 3D, stoly podle obsazenosti, u stolů hosté, na parketu tančí maturanti. Klikni na stůl a uvidíš místa i kdo si je zarezervoval.</p>
       <div class="h3d-legend"><span><i class="l0"></i>volný</span><span><i class="l1"></i>částečně</span><span><i class="l2"></i>plný</span><span><i class="lt"></i>učitelé / zdarma</span></div>
       <div class="h3d-stats" id="h3d-stats"></div>
     </div>
@@ -165,7 +166,7 @@
 <script src="plan.js?v=30"></script>
 <script src="nav.js?v=1"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="ideon3d.mjs?v=1"></script>
+<script type="module" src="ideon3d.mjs?v=2"></script>
 <script>
 (function () {
   "use strict";
