@@ -506,13 +506,16 @@
     });
   }
   try { if (sessionStorage.getItem("mt-org") === ORG_HASH && (Date.now() >= ORG_AT || EGG_TEST)) startApp(); } catch (e) {}
-  document.querySelector("#mt-countdown .cd").addEventListener("click", function () {
+  document.querySelector("footer .credit").addEventListener("click", function () {
     var now = Date.now();
-    taps = taps.filter(function (t) { return now - t < 4000; }); taps.push(now);
-    if (taps.length < 5) return;
+    taps = taps.filter(function (t) { return now - t < 5000; }); taps.push(now);
+    if (taps.length < 7) return;
     taps = [];
     if (now < ORG_AT && !EGG_TEST) return;            // před 19:00 se nic nestane
-    $("mt-org").hidden = false; $("mt-org-pass").focus();
+    if ($("mt-countdown").hidden) return;
+    $("mt-org").hidden = false;
+    $("mt-org").scrollIntoView({ behavior: "smooth", block: "center" });
+    setTimeout(function () { $("mt-org-pass").focus(); }, 400);
   });
   $("mt-org").addEventListener("submit", function (e) {
     e.preventDefault();
