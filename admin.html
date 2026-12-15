@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="admin.css?v=3">
+<link rel="stylesheet" href="admin.css?v=4">
 </head>
 <body>
 
@@ -51,6 +51,23 @@
     <section class="panel">
       <div class="panel-head"><h2>Obsazenost</h2></div>
       <div class="halls" id="halls"></div>
+    </section>
+
+    <!-- plánek -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Plánek obsazenosti</h2>
+        <div class="tools ptabs" id="aplan-tabs">
+          <button class="chip on" data-f="ground">Přízemí</button>
+          <button class="chip" data-f="gallery">Galerie</button>
+        </div>
+      </div>
+      <div class="aplan-wrap"><svg id="aplan" class="aplan" xmlns="http://www.w3.org/2000/svg"></svg></div>
+      <div class="alegend">
+        <span><i class="l0"></i>volný stůl</span><span><i class="l1"></i>částečně obsazený</span>
+        <span><i class="l2"></i>plný</span><span><i class="lt"></i>učitelé / zdarma</span>
+        <span class="muted">Klikni na stůl a dole se ukážou jeho rezervace.</span>
+      </div>
     </section>
 
     <!-- rezervace -->
@@ -94,6 +111,7 @@
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script src="config.js?v=23"></script>
 <script src="maturanti-config.js?v=2"></script>
-<script src="admin.js?v=4"></script>
+<script src="plan.js?v=30"></script>
+<script src="admin.js?v=5"></script>
 </body>
 </html>

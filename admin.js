@@ -97,7 +97,7 @@
   setInterval(function () { if (state.data && !document.hidden && $("drawer").hidden) reload(true); }, 60000);
 
   /* ---------- vykreslení ---------- */
-  function render() { renderHealth(); renderKpis(); renderHalls(); renderFilters(); renderRows(); if (state.openKey) openDetail(state.openKey); }
+  function render() { renderHealth(); renderKpis(); renderHalls(); renderPlan(); renderFilters(); renderRows(); if (state.openKey) openDetail(state.openKey); }
 
   function renderHealth() {
     var h = state.data.health, now = h.now, cards = [];
@@ -155,12 +155,70 @@
     }).join("");
   }
 
+  var planFloor = "ground";
+  function renderPlan() {
+    var P = window.IDEON_PLAN, svg = $("aplan");
+    if (!P || !svg || !state.data) return;
+    var f = P.floors[planFloor], NSV = "http://www.w3.org/2000/svg", tables = state.data.tables || {};
+    var cfg = window.PLES_CONFIG || {}, teach = cfg.teacherTables || [], resv = cfg.reservedNotes || {};
+    var free = {};
+    (state.data.orders || []).forEach(function (o) { if (o.status === "zdarma") o.items.forEach(function (i) { free[i.table] = 1; }); });
+    svg.setAttribute("viewBox", "0 0 " + f.w + " " + f.h);
+    svg.innerHTML = "";
+    function el(tag, attrs, text) {
+      var e = document.createElementNS(NSV, tag);
+      Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+      if (text) e.textContent = text;
+      svg.appendChild(e); return e;
+    }
+    (f.rooms || []).forEach(function (r) { el("rect", { x: r.x, y: r.y, width: r.w, height: r.h, class: "p-room" }); });
+    (f.zones || []).forEach(function (z) {
+      var c = (z.cls || "").split(" ")[0] || "plain";
+      el("rect", { x: z.x, y: z.y, width: z.w, height: z.h, class: "p-zone z-" + c, rx: .6 });
+      if (z.t && !/door/.test(z.cls || "")) el("text", { x: z.x + z.w / 2, y: z.y + z.h / 2 + .6, class: "p-zt" }, z.t);
+    });
+    (f.names || []).forEach(function (n) { el("text", { x: n.x, y: n.y + 1.2, class: "p-name" }, n.t); });
+    f.tables.forEach(function (t) {
+      var id = t[0], o = t[3], st = tables[id] || { cap: 8, seats: [] };
+      var tw = o === "v" ? f.vw : o === "h" ? f.hw : f.d * 1.15, th = o === "v" ? f.vh : o === "h" ? f.hh : f.d * .7;
+      var used = Math.min(st.cap, st.seats.length), lvl = !st.cap ? "lx" : (free[id] || teach.indexOf(id) !== -1 || resv[id]) && used ? "lt" : used >= st.cap ? "l2" : used ? "l1" : "l0";
+      var g = document.createElementNS(NSV, "g");
+      g.setAttribute("class", "p-table " + lvl); g.setAttribute("data-t", id);
+      var title = document.createElementNS(NSV, "title"); title.textContent = id + " · obsazeno " + used + " z " + st.cap; g.appendChild(title);
+      var r = document.createElementNS(NSV, "rect");
+      [["x", t[1] - tw / 2], ["y", t[2] - th / 2], ["width", tw], ["height", th], ["rx", .4]].forEach(function (a) { r.setAttribute(a[0], a[1]); });
+      g.appendChild(r);
+      if (st.cap && used && used < st.cap) {
+        var b = document.createElementNS(NSV, "rect"), frac = used / st.cap;
+        if (o === "v") { b.setAttribute("x", t[1] - tw / 2); b.setAttribute("y", t[2] + th / 2 - th * frac); b.setAttribute("width", tw); b.setAttribute("height", th * frac); }
+        else { b.setAttribute("x", t[1] - tw / 2); b.setAttribute("y", t[2] - th / 2); b.setAttribute("width", tw * frac); b.setAttribute("height", th); }
+        b.setAttribute("class", "p-fill"); g.appendChild(b);
+      }
+      var tx = document.createElementNS(NSV, "text");
+      tx.setAttribute("x", t[1]); tx.setAttribute("y", t[2] + .55); tx.setAttribute("class", "p-tn");
+      tx.textContent = id.split(" ")[1]; g.appendChild(tx);
+      svg.appendChild(g);
+    });
+  }
+  $("aplan-tabs").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-f]"); if (!b) return;
+    planFloor = b.dataset.f;
+    Array.prototype.forEach.call(this.querySelectorAll("[data-f]"), function (x) { x.classList.toggle("on", x === b); });
+    renderPlan();
+  });
+  $("aplan").addEventListener("click", function (e) {
+    var g = e.target.closest("[data-t]"); if (!g) return;
+    var id = g.getAttribute("data-t");
+    state.q = id; $("search").value = id; state.tableExact = id; renderFilters(); renderRows();
+    $("search").scrollIntoView({ behavior: "smooth", block: "center" });
+  });
   function filtered(ignoreStatus) {
     var q = slug(state.q.trim());
     return state.data.orders.filter(function (o) {
       if (!ignoreStatus && state.status !== "all" && bucket(o.status) !== state.status) return false;
       if (state.kind !== "all" && o.kind !== state.kind) return false;
       if (!q) return true;
+      if (state.tableExact && state.q === state.tableExact) return o.items.some(function (i) { return i.table === state.tableExact; });
       var hay = slug([o.buyer, o.vs, o.contact, o.items.map(function (i) { return i.table; }).join(" "), o.tickets.join(" ")].join(" "));
       return hay.indexOf(q) !== -1;
     });
@@ -178,7 +236,7 @@
   }
   $("filters").addEventListener("click", function (e) { var b = e.target.closest("[data-s]"); if (b) { state.status = b.dataset.s; renderFilters(); renderRows(); } });
   $("kinds").addEventListener("click", function (e) { var b = e.target.closest("[data-k]"); if (b) { state.kind = state.kind === b.dataset.k ? "all" : b.dataset.k; renderFilters(); renderRows(); } });
-  $("search").addEventListener("input", function () { state.q = this.value; renderFilters(); renderRows(); });
+  $("search").addEventListener("input", function () { state.q = this.value; state.tableExact = null; renderFilters(); renderRows(); });
 
   function placesText(o) {
     var p = o.items.map(function (i) { return i.table + (i.seats.length ? " (" + i.seats.slice().sort(function (a, b) { return a - b; }).join(",") + ")" : ""); });

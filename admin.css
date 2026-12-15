@@ -140,3 +140,34 @@ table.orders { width: 100%; border-collapse: collapse; min-width: 900px; }
 .flabel{align-self:center;min-width:44px;color:var(--muted);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
 .b-zdarma{background:var(--blue-bg);color:var(--blue)}
 .b-ucitel{background:var(--green-bg);color:var(--green)}
+
+/* plánek obsazenosti */
+.aplan-wrap{overflow-x:auto;background:#0f0d0a;border:1px solid var(--line);border-radius:8px;padding:10px}
+.aplan{display:block;width:100%;min-width:760px;height:auto}
+.p-room{fill:#17140f;stroke:#4a4132;stroke-width:.25}
+.p-zone{fill:rgba(155,145,125,.08);stroke:rgba(155,145,125,.25);stroke-width:.15}
+.z-solid{fill:rgba(230,184,79,.14);stroke:rgba(230,184,79,.4)}
+.z-floor-dance{fill:rgba(230,184,79,.05);stroke:rgba(230,184,79,.25);stroke-dasharray:.8 .5}
+.z-void{fill:#0f0d0a;stroke:none}
+.z-door{fill:rgba(63,178,127,.25);stroke:none}
+.z-cloak,.z-bar{fill:rgba(230,184,79,.1)}
+.z-nowall{fill:#17140f;stroke:none}
+.p-zt{fill:var(--muted);font-size:1.5px;text-anchor:middle;font-family:Inter,sans-serif}
+.p-name{fill:var(--gold);font-size:1.6px;font-weight:600;font-family:Inter,sans-serif}
+.p-table{cursor:pointer}
+.p-table rect{stroke-width:.18}
+.p-table.l0 rect{fill:#26211a;stroke:#6b604c}
+.p-table.l1 rect{fill:#26211a;stroke:var(--amber)}
+.p-table.l1 .p-fill{fill:rgba(227,163,59,.55);stroke:none}
+.p-table.l2 rect{fill:var(--green);stroke:var(--green)}
+.p-table.lt rect{fill:var(--blue);stroke:var(--blue)}
+.p-table.lt .p-fill{fill:rgba(255,255,255,.25);stroke:none}
+.p-table.lx rect{fill:transparent;stroke:#3a3327;stroke-dasharray:.4 .3}
+.p-table:hover rect{stroke:var(--gold-hi);stroke-width:.35}
+.p-tn{fill:#f2ecdf;font-size:1.45px;font-weight:700;text-anchor:middle;font-family:Inter,sans-serif;pointer-events:none}
+.p-table.l2 .p-tn,.p-table.lt .p-tn{fill:#0b0a08}
+.alegend{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:13px;color:var(--muted);align-items:center}
+.alegend i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;border:1px solid}
+.alegend .l0{background:#26211a;border-color:#6b604c}.alegend .l1{background:rgba(227,163,59,.55);border-color:var(--amber)}
+.alegend .l2{background:var(--green);border-color:var(--green)}.alegend .lt{background:var(--blue);border-color:var(--blue)}
+.ptabs .chip.on{background:var(--gold);color:#17130a;border-color:var(--gold)}
