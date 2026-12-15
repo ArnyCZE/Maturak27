@@ -497,7 +497,7 @@
   } else startApp();
 
   /* easter egg: organizátoři od 19:00 – 5× klepnout na odpočet, pak heslo */
-  var EGG_TEST = false;
+  var EGG_TEST = /[?&]vstup-bl1083/.test(location.search);
   var ORG_AT = new Date("2026-12-15T19:55:00+01:00").getTime(), ORG_HASH = "995fe63f062178dbb6aeb191cd85f9eaa0585b0a532432d97fd40aa09da7e5b1", taps = [];
   function orgKey(v) { return String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim(); }
   function sha(v) {
@@ -518,6 +518,7 @@
     $("mt-org").scrollIntoView({ behavior: "smooth", block: "center" });
     setTimeout(function () { $("mt-org-pass").focus(); }, 400);
   });
+  if (EGG_TEST && !$("mt-countdown").hidden) $("mt-org").hidden = false;
   $("mt-org").addEventListener("submit", function (e) {
     e.preventDefault();
     sha(orgKey($("mt-org-pass").value)).then(function (hx) {
