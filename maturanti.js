@@ -548,8 +548,6 @@
     setTimeout(function () { $("mt-org-pass").focus(); }, 400);
   });
   if (EGG_TEST && !$("mt-countdown").hidden) $("mt-org").hidden = false;
-  if (EGG_TEST && !$("mt-countdown").hidden) $("mt-org").hidden = false;
-  if (EGG_TEST && !$("mt-countdown").hidden) $("mt-org").hidden = false;
   $("mt-org").addEventListener("submit", function (e) {
     e.preventDefault();
     sha(orgKey($("mt-org-pass").value)).then(function (hx) {

@@ -131,12 +131,12 @@
       kpi("Čeká na platbu", open.reduce(function (a, o) { return a + o.count; }, 0) + " ks", open.length + " " + words(open.length, "nákup", "nákupy", "nákupů") + " · " + kc(openAmt)),
       kpi("Místa u stolů", (seats - taken) + " volných", "obsazeno " + taken + " z " + seats, taken / (seats || 1)),
       kpi("Na stání", (st.cap - st.used) + " volných", "prodáno " + st.used + " z " + st.cap, st.used / (st.cap || 1)),
-      kpi("Celkový limit", s.total + " ks", "placených vstupenek")
+      kpi("Celkem zabráno", (s.paid + s.reserved) + " ks", "zaplaceno + čeká na platbu, z " + s.total + " ks", (s.paid + s.reserved) / (s.total || 1))
     ];
     $("kpis").innerHTML = html.join("");
   }
   function kpi(k, v, s, frac) {
-    return '<div class="kpi"><div class="k">' + esc(k) + '</div><div class="v">' + esc(v) + '</div><div class="s">' + esc(s) + "</div>" +
+    return '<div class="kpi"><div class="k">' + esc(k) + '</div><div class="v">' + esc(v) + (frac != null ? '<span class="pct">' + Math.round(frac * 100) + " %</span>" : "") + '</div><div class="s">' + esc(s) + "</div>" +
       (frac != null ? '<div class="bar"><i style="width:' + Math.min(100, Math.round(frac * 100)) + '%"></i></div>' : "") + "</div>";
   }
 
@@ -150,7 +150,7 @@
     });
     $("halls").innerHTML = Object.keys(HALLS).filter(function (h) { return by[h]; }).map(function (h) {
       var b = by[h];
-      return '<div class="hall"><b>' + HALLS[h] + "<span>" + b.used + " / " + b.cap + "</span></b><small class=\"muted\">" +
+      return '<div class="hall"><b>' + HALLS[h] + "<span>" + b.used + " / " + b.cap + " · " + Math.round(b.used / (b.cap || 1) * 100) + " %</span></b><small class=\"muted\">" +
         b.full + " z " + b.n + " stolů plně obsazeno</small><div class=\"bar\"><i style=\"width:" + Math.round(b.used / (b.cap || 1) * 100) + '%"></i></div></div>';
     }).join("");
   }

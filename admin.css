@@ -171,3 +171,5 @@ table.orders { width: 100%; border-collapse: collapse; min-width: 900px; }
 .alegend .l0{background:#26211a;border-color:#6b604c}.alegend .l1{background:rgba(227,163,59,.55);border-color:var(--amber)}
 .alegend .l2{background:var(--green);border-color:var(--green)}.alegend .lt{background:var(--blue);border-color:var(--blue)}
 .ptabs .chip.on{background:var(--gold);color:#17130a;border-color:var(--gold)}
+
+.kpi .pct{font-size:15px;font-weight:600;color:var(--gold);margin-left:8px}
