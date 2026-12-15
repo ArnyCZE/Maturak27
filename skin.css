@@ -1,0 +1,60 @@
+@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap");
+/* Nový vzhled organizátorských konzolí (ovládací centrum, administrace, výdej) – tmavý grafit + limetkový akcent.
+   Barvu akcentu jde změnit tady v --gold / --gold-hi. */
+:root {
+  --bg: #0c0d0d; --panel: #161818; --panel2: #1d2020; --line: #252929; --line2: #313636;
+  --text: #eef0ec; --muted: #8b918c;
+  --gold: #c5f25b; --gold-hi: #d9ff7e; --accent-ink: #141a06;
+  --radius: 18px; --side: 232px;
+}
+html, body { font-family: "Outfit", "Inter", system-ui, sans-serif; letter-spacing: .005em; }
+body { background:
+  radial-gradient(900px 500px at 85% -10%, rgba(197,242,91,.07), transparent 60%),
+  radial-gradient(700px 500px at -10% 110%, rgba(120,140,130,.08), transparent 60%), var(--bg); background-attachment: fixed; }
+
+/* karty */
+.panel, .kpi, .hcard, .hall, .login-card, .tile, .vd-card, .drawer { border-radius: var(--radius); }
+.panel, .kpi, .hcard, .login-card, .tile {
+  background: linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.01)), var(--panel);
+  border: 1px solid var(--line); box-shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 12px 30px rgba(0,0,0,.25);
+}
+.kpi .k { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 500; color: var(--muted); }
+.kpi .v { font-weight: 600; letter-spacing: -.01em; }
+.kpi .pct { display: inline-block; font-size: 11px; font-weight: 600; color: var(--accent-ink); background: var(--gold); border-radius: 6px; padding: 1px 6px; margin-left: 8px; vertical-align: 6px; }
+.bar { height: 5px; background: rgba(255,255,255,.06); }
+.bar i { background: linear-gradient(90deg, var(--gold), var(--gold-hi)); }
+
+.btn { border-radius: 12px; }
+.btn.primary { color: var(--accent-ink); box-shadow: 0 6px 18px rgba(197,242,91,.18); }
+.chip { border-radius: 10px; }
+.chip.on { color: var(--accent-ink); }
+.search, .login-card input { border-radius: 12px; background: rgba(0,0,0,.25); }
+.brand { font-family: "Outfit", sans-serif; letter-spacing: .02em; color: var(--text); font-weight: 600; }
+.brand-mark { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: var(--gold); color: var(--accent-ink); font-size: 14px; }
+
+/* horní lišta */
+.topbar { background: rgba(12,13,13,.75); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+
+/* boční menu */
+.side { position: fixed; z-index: 30; top: 0; bottom: 0; left: 0; width: var(--side); padding: 22px 14px; display: flex; flex-direction: column; gap: 4px;
+  background: rgba(14,15,15,.92); border-right: 1px solid var(--line); backdrop-filter: blur(14px); }
+.side .logo { display: flex; align-items: center; gap: 10px; padding: 0 8px 22px; color: var(--text); text-decoration: none; }
+.side .logo b { display: block; font-size: 15px; line-height: 1.1; }
+.side .logo small { display: block; font-size: 11px; color: var(--muted); letter-spacing: .12em; text-transform: uppercase; }
+.side .logo .brand-mark { width: 34px; height: 34px; font-size: 16px; border-radius: 11px; }
+.side a.nav { display: flex; align-items: center; gap: 11px; padding: 10px 12px; border-radius: 12px; color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 500; }
+.side a.nav:hover { color: var(--text); background: rgba(255,255,255,.04); }
+.side a.nav.on { background: var(--gold); color: var(--accent-ink); font-weight: 600; }
+.side a.nav i { font-style: normal; width: 20px; text-align: center; }
+.side .sep { margin: 14px 12px 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: #5d635f; }
+.side .promo { margin-top: auto; padding: 16px; border-radius: 16px; background: linear-gradient(160deg, rgba(197,242,91,.16), rgba(197,242,91,.03)); border: 1px solid rgba(197,242,91,.25); }
+.side .promo b { display: block; font-size: 15px; }
+.side .promo small { color: var(--muted); }
+.side .promo .big { font-size: 30px; font-weight: 700; color: var(--gold-hi); line-height: 1.1; margin-top: 6px; }
+body.has-side .app, body.has-side .hub { margin-left: var(--side); }
+@media (max-width: 960px) {
+  .side { position: sticky; top: 0; width: auto; height: auto; flex-direction: row; overflow-x: auto; padding: 8px 10px; gap: 6px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .side .logo, .side .sep, .side .promo { display: none; }
+  .side a.nav { white-space: nowrap; padding: 8px 12px; }
+  body.has-side .app, body.has-side .hub { margin-left: 0; }
+}
