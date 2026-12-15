@@ -209,6 +209,24 @@
 
   /* ---------- detail ---------- */
   function findOrder(key) { return (state.data.orders || []).filter(function (o) { return keyOf(o) === key; })[0]; }
+  function asciiText(v) { return String(v || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9 .\-]/g, "").toUpperCase(); }
+  function payBlock(o) {
+    if (o.status === "zaplaceno" || o.status === "zdarma" || bucket(o.status) === "closed" || !o.amount) return "";
+    if (!o.vs) return '<div class="paybox"><b>Platba</b><p class="muted">Tenhle nákup nemá variabilní symbol, takže banka platbu sama nespáruje. Po zaplacení ho označ ručně.</p></div>';
+    var cfg = window.PLES_CONFIG || {}, svg = "";
+    var msg = ("PLES 4FH " + asciiText(o.buyer)).slice(0, 60);
+    try {
+      var qr = qrcode(0, "M");
+      qr.addData("SPD*1.0*ACC:" + cfg.iban + "*AM:" + Number(o.amount).toFixed(2) + "*CC:CZK*X-VS:" + o.vs + "*MSG:" + msg);
+      qr.make();
+      svg = qr.createSvgTag({ cellSize: 5, margin: 2, scalable: true });
+    } catch (e) { svg = ""; }
+    var text = "Účet: " + cfg.account + "\nVariabilní symbol: " + o.vs + "\nČástka: " + o.amount + " Kč\nZpráva: " + msg;
+    return '<div class="paybox"><b>Platba QR kódem</b>' + (svg ? '<div class="qr">' + svg + "</div>" : "") +
+      '<dl class="dl"><dt>Účet</dt><dd>' + esc(cfg.account) + "</dd><dt>VS</dt><dd><b>" + esc(o.vs) + "</b></dd><dt>Částka</dt><dd><b>" + kc(o.amount) + "</b></dd></dl>" +
+      '<p class="muted">Když se zaplatí s tímhle variabilním symbolem, systém platbu do pár minut sám spáruje a označí jako zaplacenou.</p>' +
+      '<button class="btn ghost" data-copy="' + esc(text) + '">Zkopírovat platební údaje</button></div>';
+  }
   function openDetail(key) {
     var o = findOrder(key);
     if (!o) { closeDetail(); return; }
@@ -230,7 +248,7 @@
       "<dt>Papírové lístky</dt><dd>" + esc(o.tickets.join(" · ") || "–") + "</dd>" +
       "<dt>Poznámka</dt><dd>" + esc(o.note || "–") + "</dd>" +
       "<dt>Řádky v tabulce</dt><dd>" + o.rows.join(", ") + "</dd>" +
-      "</dl>" +
+      "</dl>" + payBlock(o) +
       '<div class="actions">' +
       (canPay ? '<button class="btn ok" data-op="paid">Označit jako zaplacené</button>' : "") +
       (canCancel ? '<button class="btn danger" data-op="cancel">Zrušit a uvolnit místa</button>' : "") +
@@ -242,6 +260,8 @@
   $("drawer-bg").addEventListener("click", closeDetail);
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeDetail(); });
   $("drawer-body").addEventListener("click", function (e) {
+    var cp = e.target.closest("[data-copy]");
+    if (cp) { var t = cp.getAttribute("data-copy"); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast("Platební údaje zkopírované ✓"); }, function () { window.prompt("Zkopíruj:", t); }); return; }
     var b = e.target.closest("[data-op]"); if (!b) return;
     var o = findOrder(state.openKey); if (!o) return;
     var op = b.dataset.op;
