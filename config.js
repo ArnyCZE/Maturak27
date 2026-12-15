@@ -1,7 +1,7 @@
 /* Nastavení prodeje – mění se tady, ne v app.js. */
 window.PLES_CONFIG = {
   // adresa webové aplikace skriptu v tabulce (Implementovat → Spravovat implementace → Adresa URL)
-  api: "https://script.google.com/macros/s/AKfycbzuvbLkyi66cpQQXxTrfLdcLl7BgkG7yj9YuAcMTRHoKqDbmpcizSLFYqZDVutiS-4r/exec",
+  api: "https://script.google.com/macros/s/AKfycbx_mRX9pEQnjBsGhoSixQSNeqsP1DZN_UpGVdEns13SGnlv0s_MHdqSw14ZQyRUUn99/exec",
   // skript pro plánovač plesu (organizace.html) – verze 9 v tabulce Organizace
   orgApi: "https://script.google.com/macros/s/AKfycbyCrz5uV00dCfXUnR4wm_qt3YYWli09BV1vNN-PaplG5B2-crjOiQVSARM9c3COvwG0/exec",
   // plesový účet a cena vstupenky

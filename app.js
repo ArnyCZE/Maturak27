@@ -256,7 +256,7 @@
     return new Promise(function (resolve) {
       var cb = "__ples" + Date.now() + "_" + (++apiSeq);
       var s = document.createElement("script"), settled = false;
-      var timer = setTimeout(function () { done({ ok: false, error: "Rezervační systém neodpovídá, zkus to prosím znovu." }); }, 20000);
+      var timer = setTimeout(function () { done({ ok: false, error: "Rezervační systém neodpovídá, zkus to prosím znovu." }); }, 45000);
       function done(data) {
         if (settled) return;
         settled = true;
@@ -272,10 +272,14 @@
       document.head.appendChild(s);
     });
   }
-  function cashierApi(params) {
+  function cashierApi(params, n) {
     params.session = session;
+    n = n || 0;
     return api(params).then(function (res) {
       if (res.loggedOut) logout();
+      if (!res.ok && n < 4 && /vytížený/.test(res.error || "")) {
+        return new Promise(function (r) { setTimeout(r, 2000 + Math.random() * 3000); }).then(function () { return cashierApi(params, n + 1); });
+      }
       return res;
     });
   }
