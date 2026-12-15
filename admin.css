@@ -136,3 +136,7 @@ table.orders { width: 100%; border-collapse: collapse; min-width: 900px; }
 .paybox .qr{background:#fff;border-radius:10px;padding:10px;width:200px;max-width:100%;margin:12px auto}
 .paybox .qr svg{display:block;width:100%;height:auto}
 .paybox .btn{margin-top:8px}
+
+.flabel{align-self:center;min-width:44px;color:var(--muted);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.b-zdarma{background:var(--blue-bg);color:var(--blue)}
+.b-ucitel{background:var(--green-bg);color:var(--green)}

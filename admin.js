@@ -9,7 +9,7 @@
   var STATUS = [
     ["all", "Vše"], ["open", "Čeká na platbu"], ["zaplaceno", "Zaplaceno"], ["zdarma", "Zdarma (učitelé)"], ["closed", "Vypršelo / zrušeno"]
   ];
-  var KINDS = [["all", "Všichni"], ["maturant", "Maturanti"], ["pokladna", "Pokladna"], ["ručně", "Zapsané ručně"]];
+  var KINDS = [["maturant", "Maturanti"], ["pokladna", "Pokladna"], ["ucitel", "Učitelé a rodiny"], ["ručně", "Ostatní"]];
   var state = { data: null, status: "all", kind: "all", q: "", openKey: null };
   var $ = function (id) { return document.getElementById(id); };
 
@@ -88,6 +88,7 @@
       loading(false);
       if (!r.ok) { toast(r.error || "Data se nepodařilo načíst.", true); return; }
       state.data = r;
+      r.orders.forEach(function (o) { if (/učitel/.test(o.contact)) o.kind = "ucitel"; });
       $("updated").textContent = "Aktualizováno " + dt(r.health.now);
       render();
     }).catch(function () { loading(false); });
@@ -166,16 +167,17 @@
   }
   function renderFilters() {
     var base = filtered(true);
-    $("filters").innerHTML = STATUS.map(function (s) {
+    $("filters").innerHTML = '<span class="flabel">Stav</span>' + STATUS.map(function (s) {
       var n = s[0] === "all" ? base.length : base.filter(function (o) { return bucket(o.status) === s[0]; }).length;
       return '<button class="chip' + (state.status === s[0] ? " on" : "") + '" data-s="' + s[0] + '">' + s[1] + "<em>" + n + "</em></button>";
     }).join("");
-    $("kinds").innerHTML = KINDS.map(function (k) {
-      return '<button class="chip' + (state.kind === k[0] ? " on" : "") + '" data-k="' + k[0] + '">' + k[1] + "</button>";
+    $("kinds").innerHTML = '<span class="flabel">Jen</span>' + KINDS.map(function (k) {
+      var n = state.data.orders.filter(function (o) { return o.kind === k[0]; }).length;
+      return '<button class="chip' + (state.kind === k[0] ? " on" : "") + '" data-k="' + k[0] + '" title="Klikni znovu pro zrušení">' + k[1] + "<em>" + n + "</em></button>";
     }).join("");
   }
   $("filters").addEventListener("click", function (e) { var b = e.target.closest("[data-s]"); if (b) { state.status = b.dataset.s; renderFilters(); renderRows(); } });
-  $("kinds").addEventListener("click", function (e) { var b = e.target.closest("[data-k]"); if (b) { state.kind = b.dataset.k; renderFilters(); renderRows(); } });
+  $("kinds").addEventListener("click", function (e) { var b = e.target.closest("[data-k]"); if (b) { state.kind = state.kind === b.dataset.k ? "all" : b.dataset.k; renderFilters(); renderRows(); } });
   $("search").addEventListener("input", function () { state.q = this.value; renderFilters(); renderRows(); });
 
   function placesText(o) {
@@ -184,7 +186,7 @@
     return p.join(" · ") || "–";
   }
   function statusBadge(st) { return '<span class="badge b-' + slug(st).replace(/[^a-z]/g, "") + '">' + esc(st || "?") + "</span>"; }
-  function kindBadge(k) { var t = { maturant: "Maturant", pokladna: "Pokladna", "ručně": "Ručně" }[k] || k; return '<span class="badge b-' + slug(k).replace(/[^a-z]/g, "") + '">' + t + "</span>"; }
+  function kindBadge(k) { var t = { maturant: "Maturant", pokladna: "Pokladna", ucitel: "Učitel", "ručně": "Ostatní" }[k] || k; return '<span class="badge b-' + slug(k).replace(/[^a-z]/g, "") + '">' + t + "</span>"; }
 
   function renderRows() {
     var list = filtered(false);
