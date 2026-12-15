@@ -498,7 +498,7 @@
 
   /* easter egg: organizátoři od 19:00 – 5× klepnout na odpočet, pak heslo */
   var EGG_TEST = /[?&]egg/.test(location.search);
-  var ORG_AT = new Date("2026-12-15T19:19:00+01:00").getTime(), ORG_HASH = "c97fea6792aabe50b552a84d1c6d4c59f882a0120867073c375fac0fb318ff14", taps = [];
+  var ORG_AT = new Date("2026-12-15T19:19:00+01:00").getTime(), ORG_HASH = "8ecba69307020755e58360a2d01ee0ad0da73216f888a47cea7fe562c3cd7fc9", taps = [];
   function orgKey(v) { return String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim(); }
   function sha(v) {
     return crypto.subtle.digest("SHA-256", new TextEncoder().encode(v)).then(function (b) {
@@ -506,10 +506,11 @@
     });
   }
   try { if (sessionStorage.getItem("mt-org") === ORG_HASH && (Date.now() >= ORG_AT || EGG_TEST)) startApp(); } catch (e) {}
-  document.querySelector("footer .credit").addEventListener("click", function () {
-    var now = Date.now();
-    taps = taps.filter(function (t) { return now - t < 5000; }); taps.push(now);
-    if (taps.length < 7) return;
+  document.querySelector("#mt-countdown .cd").addEventListener("click", function (ev) {
+    var box = ev.target.closest(".cd > div"); if (!box) return;
+    var now = Date.now(), k = box.querySelector("b").id.slice(3);
+    taps = taps.filter(function (t) { return now - t.t < 6000; }); taps.push({ t: now, k: k });
+    if (taps.map(function (t) { return t.k; }).join("").slice(-6) !== "hmssmh") return;
     taps = [];
     if (now < ORG_AT && !EGG_TEST) return;            // před 19:00 se nic nestane
     if ($("mt-countdown").hidden) return;
