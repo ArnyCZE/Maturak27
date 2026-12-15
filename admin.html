@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Administrace rezervací – Maturitní ples 2027</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b0905">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="admin.css?v=1">
+</head>
+<body>
+
+<!-- přihlášení -->
+<section class="login" id="login" hidden>
+  <form class="login-card" id="login-form" autocomplete="on">
+    <div class="brand"><span class="brand-mark">✦</span> Administrace rezervací</div>
+    <p class="muted">Maturitní ples 4. F a 4. H · přístup jen pro organizátory</p>
+    <label>Přihlašovací jméno<input id="lg-name" autocomplete="username" required></label>
+    <label>Heslo<input id="lg-pass" type="password" autocomplete="current-password" required></label>
+    <p class="err" id="lg-err"></p>
+    <button class="btn primary" id="lg-btn" type="submit">Přihlásit</button>
+  </form>
+</section>
+
+<!-- aplikace -->
+<div class="app" id="app" hidden>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">✦</span> Rezervace · Back to the Future 2027</div>
+    <div class="top-right">
+      <span class="updated" id="updated">–</span>
+      <button class="btn ghost" id="refresh" title="Obnovit">⟳ Obnovit</button>
+      <span class="who" id="who"></span>
+      <button class="btn ghost" id="logout">Odhlásit</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="banner warn" id="version-warn" hidden></div>
+
+    <!-- stav systému -->
+    <section class="health" id="health"></section>
+
+    <!-- čísla -->
+    <section class="kpis" id="kpis"></section>
+
+    <!-- obsazenost sálů -->
+    <section class="panel">
+      <div class="panel-head"><h2>Obsazenost</h2></div>
+      <div class="halls" id="halls"></div>
+    </section>
+
+    <!-- rezervace -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Rezervace a nákupy</h2>
+        <div class="tools">
+          <input class="search" id="search" type="search" placeholder="Hledat jméno, VS, stůl…">
+          <button class="btn ghost" id="export">Stáhnout CSV</button>
+        </div>
+      </div>
+      <div class="filters" id="filters"></div>
+      <div class="filters kinds" id="kinds"></div>
+      <div class="table-wrap">
+        <table class="orders">
+          <thead><tr>
+            <th>Vytvořeno</th><th>Kupující</th><th>Typ</th><th>Místa</th><th class="num">Ks</th>
+            <th class="num">Částka</th><th>Stav</th><th>Banka</th><th></th>
+          </tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p class="empty" id="empty" hidden>Nic tu není.</p>
+    </section>
+
+    <p class="foot muted">Data jsou přímo z tabulky „Maturák 2027 – vstupenky (soukromé)“, list Prodej. Stránka se obnovuje sama každou minutu.
+      <a href="https://docs.google.com/spreadsheets/d/1O-i3_C3p2RyKldJzpj98r_GLJsaVL6VH0yNoLWV0-v0/edit" target="_blank" rel="noopener">Otevřít tabulku</a></p>
+  </main>
+</div>
+
+<!-- detail rezervace -->
+<div class="drawer-bg" id="drawer-bg" hidden></div>
+<aside class="drawer" id="drawer" hidden aria-modal="true" role="dialog">
+  <button class="x" id="drawer-x" aria-label="Zavřít">×</button>
+  <div id="drawer-body"></div>
+</aside>
+
+<div class="toast" id="toast" hidden></div>
+<div class="loading" id="loading" hidden><span></span></div>
+
+<script src="config.js?v=23"></script>
+<script src="maturanti-config.js?v=2"></script>
+<script src="admin.js?v=1"></script>
+</body>
+</html>
