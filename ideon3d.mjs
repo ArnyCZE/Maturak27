@@ -110,7 +110,18 @@ function init() {
     return s;
   }
   const hall = (G.rooms || [])[0];
-  const zones = G.zones || [];
+  /* bar pod galerií */
+  const zones = (G.zones || []).map((z) => Object.assign({}, z));
+  (function () {
+    const gx = 20.5 + (98 - 17) * 1.37;                       // osa pravého křídla galerie v plánku
+    const y0 = 3 + (12 - 1) * 0.725 - 1.5;                    // hned za podestou se schody
+    zones.forEach((z) => {
+      const c = (z.cls || "").split(" ")[0];
+      if (c === "bar") Object.assign(z, { x: gx - 3.9, y: y0, w: 3.4, h: 19 });
+      if (c === "cloak") Object.assign(z, { x: gx - 0.2, y: y0, w: 4.1, h: 19 });
+      if (/vdoor/.test(z.cls || "") && z.x > 119) z.cls = "door nowall";   // původní vstup do šatny
+    });
+  })();
   const zonesOf = (c) => zones.filter((z) => (z.cls || "").split(" ")[0] === c);
 
   /* ---------- přízemí ---------- */
@@ -165,6 +176,13 @@ function init() {
       label("Fotokoutek", cx, 6.3, pz(z.y) + 0.3, 0.5);
     } else if (cls[0] === "cloak") {
       scene.add(box(z.w, 0.2, z.h, mat(0x2b2617), cx, 0.1, cz));
+      scene.add(box(0.5, 1.3, z.h - 2, mat(0x23201a, { metalness: 0.4 }), px(z.x) + 0.4, 0.65, cz), edges(0.5, 1.3, z.h - 2, px(z.x) + 0.4, 0.65, cz, GOLD, 0.7));
+      for (let r = 0; r < 3; r++) {
+        const rx = px(z.x + 1.6 + r * 0.9), rod = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, z.h - 3, 6), mat(0x888888, { metalness: 0.8 }));
+        rod.rotation.x = Math.PI / 2; rod.position.set(rx, 4.2, cz);
+        scene.add(rod);
+        for (let k = 0; k < 9; k++) scene.add(box(0.25, 2.1, 0.7, mat([0x111111, 0x2b2b3a, 0x3a2418, 0x5a5a5a][(k + r) % 4]), rx, 3.05, pz(z.y + 2 + k * (z.h - 4) / 8)));
+      }
     } else {
       scene.add(box(z.w, 0.2, z.h, mat(0x222523), cx, 0.1, cz));
     }
@@ -270,6 +288,12 @@ function init() {
   const crowd = new THREE.Group();
   scene.add(crowd);
   const anim = [];                                 // vše, co se hýbe
+  const cloakZ = zonesOf("cloak")[0];
+  if (cloakZ) {
+    const att = person(false, true, { body: 0xf4f1ea });
+    att.scale.setScalar(0.8); att.position.set(px(cloakZ.x) + 1.1, 0.1, pz(cloakZ.y + cloakZ.h / 2)); att.rotation.y = -Math.PI / 2;
+    crowd.add(att);
+  }
   /* schody s podestou */
   ["left", "right"].forEach((k) => {
     const b = bounds[k]; if (!b) return;
@@ -358,7 +382,7 @@ function init() {
   }
   /* víc akce u baru */
   if (bar) {
-    const fx2 = px(bar.x) - 1.3, back = px(bar.x + bar.w) + 0.6;
+    const fx2 = px(bar.x) - 1.3, back = px(bar.x + bar.w) + 0.15;
     for (let i = 0; i < 2; i++) {
       const p = person(false, false, { body: 0xf4f1ea });
       p.scale.setScalar(0.85);
