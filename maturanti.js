@@ -47,7 +47,7 @@
     return new Promise(function (resolve) {
       var cb = "__mt" + Date.now() + "_" + (++apiSeq);
       var s = document.createElement("script"), settled = false;
-      var timer = setTimeout(function () { done({ ok: false, error: OFFLINE }); }, 30000);
+      var timer = setTimeout(function () { done({ ok: false, error: OFFLINE }); }, 45000);
       function done(data) {
         if (settled) return;
         settled = true; clearTimeout(timer); s.remove();
@@ -58,6 +58,15 @@
       var q = Object.keys(params).map(function (k) { return k + "=" + encodeURIComponent(params[k]); }).join("&");
       s.src = API + "?" + q + "&callback=" + cb;
       document.head.appendChild(s);
+    });
+  }
+  /* rezervace při návalu: až 5 pokusů, mezi nimi náhodně 2–5 s (aby se lidé nepotkali znovu) */
+  function holdRetry(params, n) {
+    return api(params).then(function (res) {
+      var busyErr = !res.ok && /vytížený|neodpovídá/.test(res.error || "");
+      if (!busyErr || n >= 4) return res;
+      $("mt-buy").textContent = "Hodně lidí najednou, zkouším znovu…";
+      return new Promise(function (r) { setTimeout(r, 2000 + Math.random() * 3000); }).then(function () { return holdRetry(params, n + 1); });
     });
   }
   function who() { return { trida: me.t, prijmeni: me.p, jmeno: me.j }; }
@@ -377,7 +386,7 @@
     renderCart("");
     var items = Object.keys(cart).map(function (id) { return id + ":" + cart[id].join(","); }).join(";");
     var snapshot = { items: Object.keys(cart).map(function (id) { return { table: id, seats: cart[id].slice() }; }), standing: cartStanding };
-    api(withWho({ action: "mhold", items: items, standing: cartStanding })).then(function (res) {
+    holdRetry(withWho({ action: "mhold", items: items, standing: cartStanding }), 0).then(function (res) {
       busy = false;
       $("mt-buy").textContent = "Rezervovat a zobrazit QR kód";
       if (!res.ok) { renderCart("⚠️ " + (res.error || OFFLINE)); refresh(); return; }
