@@ -103,6 +103,7 @@ function init() {
     return t;
   }
   function label(text, x, y, z, scale = 1, parent = scene) {
+    /* jen názvy sálů */ if (!/sál/i.test(text)) { const d = new THREE.Sprite(); d.visible = false; return d; }
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: textTex(text, 512, 128, 54), transparent: true, depthWrite: false }));
     s.scale.set(13 * scale, 3.25 * scale, 1);
     s.position.set(x, y, z);
@@ -456,7 +457,7 @@ function init() {
       scene.add(box(1.4, 4.5, 1.4, mat(0x111111), sx, 3.6, sz), edges(1.4, 4.5, 1.4, sx, 3.6, sz, GOLD, 0.6));
     });
     const banner = new THREE.Mesh(new THREE.PlaneGeometry(22, 3.6),
-      new THREE.MeshBasicMaterial({ map: textTex("MATURITNÍ PLES 4.F & 4.H", 1400, 230, 120), transparent: true, side: THREE.DoubleSide }));
+      new THREE.MeshBasicMaterial({ map: textTex("MATURITNÍ PLES 4.F & 4.H", 1400, 230, 120), transparent: true, side: THREE.DoubleSide, visible: false }));
     banner.position.set(px(podium.x + 1), 10, pz(podium.y + podium.h / 2));
     banner.rotation.y = Math.PI / 2;
     scene.add(banner);
