@@ -3,7 +3,7 @@
    program = časy večera (hh:mm, po půlnoci = další den); zvýrazní se právě probíhající bod. */
 window.MOMENTY = {
   api: "",
-  url: "https://maturak.gypce.cz/momenty.html",
+  url: "https://maturak.gypce.cz/momenty",
   date: "2027-01-30",
   program: [
     ["18:00", "Otevření sálu"],

@@ -1,13 +1,11 @@
 /* Momenty – stránka pro hosty: nahrání fotek, vzkazy, program, galerie */
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var qs = new URLSearchParams(location.search);
-  var name = $("mo-name"), table = $("mo-table");
+  var name = $("mo-name");
 
-  // jméno a stůl si pamatujeme, stůl předvyplní QR kartička (?stul=VS%2012)
-  try { name.value = localStorage.getItem("mo-name") || ""; table.value = qs.get("stul") || localStorage.getItem("mo-table") || ""; } catch (e) {}
-  [name, table].forEach(function (el) { el.addEventListener("change", function () { try { localStorage.setItem(el === name ? "mo-name" : "mo-table", el.value.trim()); } catch (e) {} }); });
-  if (qs.get("stul")) try { localStorage.setItem("mo-table", qs.get("stul")); } catch (e) {}
+  // jméno si pamatujeme
+  try { name.value = localStorage.getItem("mo-name") || ""; } catch (e) {}
+  name.addEventListener("change", function () { try { localStorage.setItem("mo-name", name.value.trim()); } catch (e) {} });
 
   /* ---------- nahrávání ---------- */
   var pick = $("mo-pick"), file = $("mo-file"), msg = $("mo-up-msg"), bar = $("mo-progress");
@@ -36,7 +34,7 @@
       }
       setMsg(msg, "Odesílám " + (i + 1) + ". fotku z " + files.length + "…");
       MO.shrink(files[i], 2400, 0.86).then(function (data) {
-        return MO.post({ action: "upload", data: data, mime: "image/jpeg", name: name.value.trim(), table: table.value.trim() });
+        return MO.post({ action: "upload", data: data, mime: "image/jpeg", name: name.value.trim() });
       }).then(function (r) {
         if (r && r.ok) done++; else { fail++; lastErr = (r && r.error) || "Chyba"; }
         step(i + 1);
@@ -78,12 +76,11 @@
     MO.jsonp({ action: "feed" }, 20000).then(function (r) {
       if (!r || !r.ok) return;
       var fresh = r.photos.filter(function (p) { return !shown[p.id]; });
-      // nové fotky nahoru
       fresh.slice().reverse().forEach(function (p) {
         shown[p.id] = 1;
         var im = document.createElement("img");
         im.loading = "lazy"; im.alt = "Fotka z plesu"; im.src = MO.img(p.id, 400);
-        im.dataset.id = p.id; im.dataset.cap = [p.n, p.t].filter(Boolean).join(" · ");
+        im.dataset.id = p.id; im.dataset.cap = p.n || "";
         grid.insertBefore(im, grid.firstChild);
       });
       $("mo-grid-empty").hidden = !!grid.children.length;
