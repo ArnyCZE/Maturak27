@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plátno – Momenty z plesu</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="momenty.css?v=1">
+</head>
+<body class="mo-screen">
+<div class="sc-stage" id="sc-stage"></div>
+<div class="sc-now" id="sc-now" hidden></div>
+<div class="sc-qr"><div id="sc-qr"></div><p>Nahraj svou fotku</p></div>
+<div class="sc-start" id="sc-start">
+  <div class="sc-title"><h1>Momenty z plesu</h1><p>Klikni kamkoliv pro spuštění na celou obrazovku</p></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script src="momenty-config.js?v=25"></script>
+<script src="momenty-core.js?v=1"></script>
+<script>
+/* Plátno: střídá schválené fotky (nové mají přednost), občas vzkaz a název plesu; nahoře právě probíhající bod programu. */
+(function () {
+  var stage = document.getElementById("sc-stage"), nowEl = document.getElementById("sc-now");
+  var PHOTO_MS = 7000;
+  var photos = [], msgs = [], queue = [], seen = {}, pos = 0, tick = 0, cur = null;
+
+  // QR kód v rohu
+  try { var q = qrcode(0, "M"); q.addData(MO.cfg.url); q.make(); document.getElementById("sc-qr").innerHTML = q.createSvgTag({ scalable: true, margin: 0 }); } catch (e) {}
+
+  document.getElementById("sc-start").addEventListener("click", function () {
+    this.hidden = true;
+    var d = document.documentElement;
+    if (d.requestFullscreen) d.requestFullscreen().catch(function () {});
+  });
+
+  function load() {
+    MO.jsonp({ action: "feed" }, 20000).then(function (r) {
+      if (!r || !r.ok) return;
+      photos = r.photos; msgs = r.msgs;
+      r.photos.forEach(function (p) { if (!seen[p.id]) { seen[p.id] = 1; queue.push(p); } });
+      // předem načíst nové fotky
+      queue.slice(0, 3).forEach(function (p) { var i = new Image(); i.src = MO.img(p.id, 1920); });
+    });
+  }
+
+  function slide(html) {
+    var el = document.createElement("div");
+    el.className = "sc-slide"; el.innerHTML = html;
+    stage.appendChild(el);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add("on"); }); });
+    if (cur) { var old = cur; old.classList.remove("on"); setTimeout(function () { old.remove(); }, 1400); }
+    cur = el;
+  }
+
+  function next() {
+    tick++;
+    var p;
+    if (msgs.length && tick % 6 === 0) {
+      var m = msgs[Math.floor(Math.random() * Math.min(msgs.length, 30))];
+      slide('<div class="sc-quote"><q>' + MO.esc(m.x) + "</q>" + (m.n ? "<cite>— " + MO.esc(m.n) + "</cite>" : "") + "</div>");
+    } else if (queue.length) {
+      p = queue.shift();                                   // nově schválené fotky jdou hned na řadu
+    } else if (photos.length) {
+      p = photos[pos++ % photos.length];
+    } else {
+      slide('<div class="sc-title"><h1>Back to the Future</h1><p>Maturitní ples 4. F a 4. H · naskenuj QR kód a pošli fotku</p></div>');
+    }
+    if (p) {
+      var src = MO.img(p.id, 1920), cap = [p.n, p.t].filter(Boolean).join(" · ");
+      var im = new Image();
+      im.onload = function () { slide('<div class="bg" style="background-image:url(' + src + ')"></div><img src="' + src + '" alt="">' + (cap ? '<div class="sc-cap">📸 ' + MO.esc(cap) + "</div>" : "")); };
+      im.onerror = function () { setTimeout(next, 200); };
+      im.src = src;
+    }
+  }
+
+  function prog() {
+    var pr = MO.program();
+    if (pr.current < 0) { nowEl.hidden = true; return; }
+    var it = pr.items[pr.current], nx = pr.items[pr.current + 1];
+    nowEl.innerHTML = "<b>Právě teď</b>" + MO.esc(it.label) + (nx ? ' &nbsp;·&nbsp; <span style="opacity:.7">' + MO.esc(nx.time) + " " + MO.esc(nx.label) + "</span>" : "");
+    nowEl.hidden = false;
+  }
+
+  load(); setInterval(load, 15000);
+  prog(); setInterval(prog, 30000);
+  setTimeout(next, 800); setInterval(next, PHOTO_MS);
+  // obrazovka nemá usnout
+  if (navigator.wakeLock) { var lock = function () { navigator.wakeLock.request("screen").catch(function () {}); }; lock(); document.addEventListener("visibilitychange", lock); }
+})();
+</script>
+</body>
+</html>

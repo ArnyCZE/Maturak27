@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kartičky na stoly – Momenty z plesu</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="momenty.css?v=1">
+</head>
+<body class="mo-print">
+<div class="pr-tools">
+  <b>Tisk: A4, bez okrajů, s grafikou na pozadí.</b><br>
+  <button class="mo-btn" data-mode="cards">Kartičky na stoly (8 na A4)</button>
+  <button class="mo-btn" data-mode="poster">Plakát A4</button>
+  <button class="mo-btn ghost" onclick="window.print()">🖨️ Vytisknout / uložit PDF</button>
+</div>
+<div id="pr-out"></div>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script src="momenty-config.js?v=25"></script>
+<script src="momenty-core.js?v=1"></script>
+<script src="plan.js?v=30"></script>
+<script>
+(function () {
+  var out = document.getElementById("pr-out"), base = MO.cfg.url;
+  function qr(url) { var q = qrcode(0, "M"); q.addData(url); q.make(); return q.createSvgTag({ scalable: true, margin: 0 }); }
+  function tables() {
+    var P = window.IDEON_PLAN || { floors: {} }, all = [];
+    ["ground", "gallery"].forEach(function (f) { ((P.floors[f] || {}).tables || []).forEach(function (t) { all.push(t[0]); }); });
+    var skip = { "G 27": 1, "PS 70": 1, "VS 5": 1 };   // projekce, fotokoutek, zvukař
+    return all.filter(function (id) { return !skip[id]; });
+  }
+  function card(id) {
+    var url = base + (id ? "?stul=" + encodeURIComponent(id) : "");
+    return '<div class="pr-card"><div class="q">' + qr(url) + '</div><div><h3>Momenty z plesu</h3>' +
+      "<p>Naskenuj kód, vyfoť, co se děje, a fotka se objeví na plátně v sále.</p><p>Můžeš poslat i vzkaz maturantům.</p>" +
+      '<div class="t">' + (id ? "Stůl " + MO.esc(id) : "Back to the Future") + "</div></div></div>";
+  }
+  function cards() {
+    var ids = tables(), html = "";
+    for (var i = 0; i < ids.length; i += 8) {
+      html += '<div class="pr-page">' + ids.slice(i, i + 8).map(card).join("") + "</div>";
+    }
+    out.innerHTML = html;
+  }
+  function poster() {
+    out.innerHTML = '<div class="pr-poster"><h1>Momenty z plesu</h1><h2>Back to the Future · Maturitní ples 4. F a 4. H</h2><div class="q">' + qr(base) +
+      "</div><p>Naskenuj, vyfoť a sleduj svou fotku na plátně.<br>Bez registrace, bez aplikace.</p></div>";
+  }
+  document.querySelector(".pr-tools").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-mode]"); if (!b) return;
+    b.dataset.mode === "poster" ? poster() : cards();
+  });
+  cards();
+})();
+</script>
+</body>
+</html>

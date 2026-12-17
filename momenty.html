@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Momenty z plesu – Back to the Future · Maturitní ples 2027</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="momenty.css?v=1">
+</head>
+<body class="mo">
+
+<header class="mo-head mo-wrap">
+  <p class="mo-kicker">Back to the Future · Maturitní ples 4. F a 4. H</p>
+  <h1>Momenty z plesu</h1>
+  <p>Vyfoť, co se děje, a fotka se objeví ve společné galerii i na plátně v sále.</p>
+</header>
+
+<main class="mo-wrap">
+
+  <section class="mo-card" id="mo-up">
+    <h2>📸 Přidej fotku</h2>
+    <div class="mo-row">
+      <label><span>Tvoje jméno (nepovinné)</span><input type="text" id="mo-name" maxlength="40" autocomplete="given-name"></label>
+      <label><span>Stůl (nepovinné)</span><input type="text" id="mo-table" maxlength="12" placeholder="např. VS 12"></label>
+    </div>
+    <input type="file" id="mo-file" accept="image/*" multiple hidden>
+    <p style="margin:14px 0 0"><button type="button" class="mo-btn big" id="mo-pick">📷 Vyfotit nebo vybrat fotky</button></p>
+    <div class="mo-progress" id="mo-progress"><i></i></div>
+    <p class="mo-msg" id="mo-up-msg" aria-live="polite"></p>
+    <p class="mo-note">Fotky před zobrazením projde organizátor. Nahrané fotky uvidí ostatní hosté v galerii a mohou se objevit na plátně v sále. Nenahrávej fotky lidí, kteří by s tím nesouhlasili.</p>
+  </section>
+
+  <section class="mo-card" id="mo-prog-card">
+    <h2>🕗 Program večera</h2>
+    <ul class="mo-prog" id="mo-prog"></ul>
+  </section>
+
+  <section class="mo-card">
+    <h2>💌 Vzkaz pro maturanty</h2>
+    <label><span>Od koho</span><input type="text" id="mo-mname" maxlength="40"></label>
+    <label style="display:block;margin-top:10px"><span>Vzkaz</span><textarea id="mo-mtext" maxlength="400" placeholder="Hodně štěstí u maturity…"></textarea></label>
+    <p style="margin:12px 0 0"><button type="button" class="mo-btn" id="mo-msend">Poslat vzkaz</button></p>
+    <p class="mo-msg" id="mo-m-msg" aria-live="polite"></p>
+  </section>
+
+  <section class="mo-card">
+    <h2>🖼️ Galerie</h2>
+    <div class="mo-grid" id="mo-grid"></div>
+    <p class="mo-empty" id="mo-grid-empty">Zatím tu nejsou žádné fotky. Buď první!</p>
+  </section>
+
+  <section class="mo-card mo-msgs" id="mo-msgs-card" hidden>
+    <h2>Vzkazy</h2>
+    <div id="mo-msgs"></div>
+  </section>
+
+</main>
+
+<div class="mo-lightbox" id="mo-lb" hidden><img alt=""><p></p></div>
+
+<footer class="mo-foot">© 2027 Maturitní ples 4. F a 4. H · Gymnázium Pardubice, Dašická 1083 · Created by AMN</footer>
+
+<script src="momenty-config.js?v=25"></script>
+<script src="momenty-core.js?v=1"></script>
+<script src="momenty.js?v=1"></script>
+</body>
+</html>

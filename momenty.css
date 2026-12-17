@@ -1,0 +1,113 @@
+/* Momenty z plesu – hosté, plátno, schvalování, kartičky */
+:root { --bg: #050505; --card: #0f0e0b; --line: #3a3221; --gold: #d4af37; --gold2: #f3dfa2; --ink: #f4efe2; --mute: #a59c88; --ok: #3f8f4c; --bad: #b3412f; }
+* { box-sizing: border-box; }
+body.mo { margin: 0; background: radial-gradient(ellipse at top, #1a150a 0%, var(--bg) 55%) fixed; color: var(--ink); font: 16px/1.5 Montserrat, system-ui, sans-serif; }
+.mo a { color: var(--gold2); }
+.mo-wrap { max-width: 760px; margin: 0 auto; padding: 0 16px; }
+.mo-head { text-align: center; padding: 34px 0 10px; }
+.mo-kicker { font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: var(--gold); margin: 0 0 6px; }
+.mo-head h1 { font-family: Cinzel, Georgia, serif; font-weight: 700; font-size: clamp(30px, 8vw, 52px); line-height: 1.05; margin: 0 0 8px;
+  background: linear-gradient(90deg, #b8860b, #fff1b8 50%, #d4af37); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.mo-head p { color: var(--mute); margin: 0; }
+.mo-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; margin: 16px 0; }
+.mo-card h2 { font-family: Cinzel, Georgia, serif; font-size: 22px; margin: 0 0 12px; color: var(--gold2); }
+.mo-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.mo-row > * { flex: 1 1 160px; }
+.mo label span { display: block; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--mute); margin-bottom: 4px; }
+.mo input[type=text], .mo input[type=password], .mo textarea { width: 100%; background: #000; color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 12px; font: inherit; }
+.mo textarea { min-height: 96px; resize: vertical; }
+.mo input:focus, .mo textarea:focus { outline: 2px solid var(--gold); border-color: transparent; }
+.mo-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 999px; padding: 14px 22px; font: 700 15px Montserrat, sans-serif; letter-spacing: .04em; cursor: pointer;
+  background: linear-gradient(90deg, #b8860b, #f3dfa2 50%, #d4af37); color: #1a1406; }
+.mo-btn.big { width: 100%; padding: 20px; font-size: 18px; }
+.mo-btn.ghost { background: transparent; color: var(--gold2); border: 1px solid var(--gold); }
+.mo-btn:disabled { opacity: .5; cursor: default; }
+.mo-note { font-size: 13px; color: var(--mute); margin: 10px 0 0; }
+.mo-msg { margin: 10px 0 0; font-weight: 600; }
+.mo-msg.ok { color: #8fd19b; } .mo-msg.err { color: #f0947f; }
+.mo-progress { height: 6px; background: #000; border-radius: 6px; overflow: hidden; margin-top: 12px; display: none; }
+.mo-progress i { display: block; height: 100%; width: 0; background: var(--gold); transition: width .3s; }
+.mo-prog { list-style: none; margin: 0; padding: 0; }
+.mo-prog li { display: flex; gap: 14px; padding: 9px 10px; border-radius: 10px; color: var(--mute); }
+.mo-prog li b { color: var(--gold); min-width: 52px; font-variant-numeric: tabular-nums; }
+.mo-prog li.done { opacity: .45; }
+.mo-prog li.now { background: linear-gradient(90deg, rgba(212,175,55,.25), transparent); color: var(--ink); font-weight: 700; }
+.mo-prog li.now::after { content: "právě teď"; margin-left: auto; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--gold2); }
+.mo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 6px; }
+.mo-grid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; display: block; cursor: zoom-in; background: #111; }
+.mo-empty { color: var(--mute); text-align: center; padding: 18px 0; }
+.mo-msgs blockquote { margin: 0 0 10px; padding: 12px 14px; border-left: 3px solid var(--gold); background: #000; border-radius: 0 10px 10px 0; }
+.mo-msgs cite { display: block; font-size: 13px; color: var(--gold); font-style: normal; margin-top: 4px; }
+.mo-lightbox { position: fixed; inset: 0; background: rgba(0,0,0,.94); display: flex; align-items: center; justify-content: center; z-index: 50; }
+.mo-lightbox[hidden] { display: none; }
+.mo-lightbox img { max-width: 96vw; max-height: 88vh; border-radius: 6px; }
+.mo-lightbox p { position: absolute; bottom: 14px; left: 0; right: 0; text-align: center; color: var(--mute); margin: 0; }
+.mo-foot { text-align: center; color: #6d6555; font-size: 12px; padding: 30px 0 40px; }
+
+/* ---------- plátno ---------- */
+body.mo-screen { margin: 0; background: #000; color: var(--ink); font-family: Montserrat, sans-serif; overflow: hidden; cursor: none; height: 100vh; }
+.sc-stage { position: fixed; inset: 0; }
+.sc-slide { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 1.2s ease; }
+.sc-slide.on { opacity: 1; }
+.sc-slide img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.sc-slide .bg { position: absolute; inset: -40px; background-size: cover; background-position: center; filter: blur(40px) brightness(.35); }
+.sc-slide img { position: relative; box-shadow: 0 20px 80px rgba(0,0,0,.8); }
+.sc-cap { position: absolute; left: 3vw; bottom: 3vh; font-size: 2.2vw; color: #fff; text-shadow: 0 2px 12px #000; }
+.sc-quote { position: relative; max-width: 70vw; text-align: center; font-family: Cinzel, Georgia, serif; }
+.sc-quote q { display: block; font-size: 3.6vw; line-height: 1.25; color: var(--gold2); }
+.sc-quote cite { display: block; margin-top: 2vh; font-family: Montserrat, sans-serif; font-style: normal; font-size: 1.8vw; color: var(--mute); }
+.sc-title { position: relative; text-align: center; }
+.sc-title h1 { font-family: Cinzel, Georgia, serif; font-size: 6vw; margin: 0; background: linear-gradient(90deg, #b8860b, #fff1b8 50%, #d4af37); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.sc-title p { font-size: 2vw; color: var(--mute); }
+.sc-qr { position: fixed; right: 2vw; bottom: 2vh; background: rgba(0,0,0,.72); border: 1px solid var(--line); border-radius: 1vw; padding: 1vw; text-align: center; z-index: 5; }
+.sc-qr div { background: #fff; padding: .6vw; border-radius: .5vw; }
+.sc-qr img, .sc-qr svg { width: 9vw; height: 9vw; display: block; }
+.sc-qr p { margin: .6vw 0 0; font-size: 1vw; color: var(--gold2); letter-spacing: .1em; text-transform: uppercase; }
+.sc-now { position: fixed; left: 2vw; top: 2vh; background: rgba(0,0,0,.65); border: 1px solid var(--line); border-radius: 99px; padding: .7vw 1.6vw; font-size: 1.3vw; z-index: 5; }
+.sc-now b { color: var(--gold); margin-right: .8vw; }
+.sc-now[hidden] { display: none; }
+.sc-start { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: #000; cursor: pointer; }
+.sc-start[hidden] { display: none; }
+.sc-start p { color: var(--mute); }
+
+/* ---------- schvalování ---------- */
+.ad-bar { position: sticky; top: 0; z-index: 10; background: rgba(5,5,5,.94); border-bottom: 1px solid var(--line); padding: 10px 0; }
+.ad-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.ad-tabs button { background: transparent; color: var(--mute); border: 1px solid var(--line); border-radius: 99px; padding: 8px 14px; font: 600 14px Montserrat, sans-serif; cursor: pointer; }
+.ad-tabs button[aria-selected=true] { background: var(--gold); color: #1a1406; border-color: var(--gold); }
+.ad-tabs b { margin-left: 4px; }
+.ad-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 14px; }
+.ad-item { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.ad-item img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; background: #111; cursor: zoom-in; }
+.ad-item p { margin: 6px 8px; font-size: 12px; color: var(--mute); }
+.ad-act { display: flex; }
+.ad-act button { flex: 1; border: 0; padding: 12px 0; font: 700 14px Montserrat, sans-serif; cursor: pointer; color: #fff; }
+.ad-act .yes { background: var(--ok); } .ad-act .no { background: var(--bad); } .ad-act .back { background: #444; }
+.ad-msg { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-top: 10px; }
+.ad-msg p { margin: 0 0 8px; }
+.ad-msg small { color: var(--mute); }
+.ad-msg .ad-act { margin-top: 8px; border-radius: 8px; overflow: hidden; }
+
+/* ---------- kartičky ---------- */
+body.mo-print { background: #ddd; margin: 0; font-family: Montserrat, sans-serif; }
+.pr-tools { padding: 14px; text-align: center; background: #111; color: #eee; }
+.pr-tools button { margin: 4px; }
+.pr-page { width: 210mm; height: 297mm; margin: 10px auto; background: #fff; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(4, 1fr); page-break-after: always; overflow: hidden; }
+.pr-card { border: .2mm dashed #bbb; padding: 6mm; display: flex; align-items: center; gap: 5mm; background: #0a0905; color: #f4efe2; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.pr-card .q { background: #fff; padding: 2mm; border-radius: 2mm; flex: 0 0 34mm; }
+.pr-card .q img, .pr-card .q svg { width: 30mm; height: 30mm; display: block; }
+.pr-card h3 { font-family: Cinzel, Georgia, serif; font-size: 5.2mm; margin: 0 0 1.5mm; color: #f3dfa2; line-height: 1.1; }
+.pr-card p { margin: 0 0 1.2mm; font-size: 2.9mm; color: #cfc6b2; line-height: 1.35; }
+.pr-card .t { margin-top: 2mm; font-size: 3mm; letter-spacing: .15em; text-transform: uppercase; color: #d4af37; }
+.pr-poster { width: 210mm; height: 297mm; margin: 10px auto; background: #0a0905; color: #f4efe2; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.pr-poster h1 { font-family: Cinzel, Georgia, serif; font-size: 22mm; line-height: 1; margin: 0 0 6mm; color: #f3dfa2; }
+.pr-poster h2 { font-family: Cinzel, Georgia, serif; font-size: 9mm; margin: 0 0 12mm; color: #d4af37; font-weight: 500; }
+.pr-poster .q { background: #fff; padding: 6mm; border-radius: 4mm; }
+.pr-poster .q img, .pr-poster .q svg { width: 110mm; height: 110mm; display: block; }
+.pr-poster p { font-size: 6mm; margin: 10mm 0 0; color: #cfc6b2; }
+@media print {
+  body.mo-print { background: #fff; }
+  .pr-tools { display: none; }
+  .pr-page, .pr-poster { margin: 0; page-break-after: always; }
+  @page { size: A4; margin: 0; }
+}

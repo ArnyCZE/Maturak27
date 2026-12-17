@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schvalování – Momenty z plesu</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="momenty.css?v=1">
+</head>
+<body class="mo">
+<header class="mo-head mo-wrap" style="padding-bottom:0">
+  <p class="mo-kicker">Pro organizátory</p>
+  <h1 style="font-size:34px">Schvalování</h1>
+</header>
+
+<main class="mo-wrap" style="max-width:1100px">
+  <section class="mo-card" id="ad-login">
+    <h2>🔑 Přihlášení</h2>
+    <label><span>PIN</span><input type="password" id="ad-pin" autocomplete="off"></label>
+    <p style="margin-top:12px"><button class="mo-btn" id="ad-go">Vstoupit</button></p>
+    <p class="mo-msg" id="ad-login-msg"></p>
+  </section>
+
+  <div id="ad-app" hidden>
+    <div class="ad-bar">
+      <div class="ad-tabs" role="tablist">
+        <button data-tab="nová" aria-selected="true">Nové fotky <b id="c-new">0</b></button>
+        <button data-tab="schválená" aria-selected="false">Na plátně <b id="c-ok">0</b></button>
+        <button data-tab="smazaná" aria-selected="false">Smazané <b id="c-del">0</b></button>
+        <button data-tab="msg" aria-selected="false">Vzkazy <b id="c-msg">0</b></button>
+      </div>
+      <p class="mo-note" id="ad-status" style="margin:8px 0 0">Načítám…</p>
+      <p style="margin:8px 0 0" id="ad-bulk"><button class="mo-btn ghost" id="ad-all">✅ Schválit všechny nové</button></p>
+    </div>
+    <div class="ad-grid" id="ad-grid"></div>
+    <div id="ad-msgs"></div>
+  </div>
+</main>
+
+<div class="mo-lightbox" id="mo-lb" hidden><img alt=""><p></p></div>
+
+<script src="momenty-config.js?v=25"></script>
+<script src="momenty-core.js?v=1"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var pin = "", data = { photos: [], msgs: [] }, tab = "nová", busy = false;
+  try { pin = sessionStorage.getItem("mo-pin") || ""; } catch (e) {}
+
+  function login(p) {
+    $("ad-login-msg").textContent = "Ověřuji…";
+    MO.jsonp({ action: "admin", pin: p }).then(function (r) {
+      if (!r || !r.ok) { $("ad-login-msg").textContent = (r && r.error) || "Chyba"; $("ad-login").hidden = false; return; }
+      pin = p; try { sessionStorage.setItem("mo-pin", p); } catch (e) {}
+      $("ad-login").hidden = true; $("ad-app").hidden = false;
+      data = r; draw();
+    });
+  }
+  $("ad-go").onclick = function () { login($("ad-pin").value.trim()); };
+  $("ad-pin").onkeydown = function (e) { if (e.key === "Enter") login(this.value.trim()); };
+  if (pin) login(pin);
+
+  function refresh() {
+    if (!pin || busy) return;
+    MO.jsonp({ action: "admin", pin: pin }).then(function (r) { if (r && r.ok && !busy) { data = r; draw(); } });
+  }
+  setInterval(refresh, 10000);
+
+  document.querySelector(".ad-tabs").onclick = function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    tab = b.dataset.tab;
+    document.querySelectorAll(".ad-tabs button").forEach(function (x) { x.setAttribute("aria-selected", x === b); });
+    draw();
+  };
+
+  function count(s) { return data.photos.filter(function (p) { return p.s === s; }).length; }
+
+  function draw() {
+    $("c-new").textContent = count("nová"); $("c-ok").textContent = count("schválená"); $("c-del").textContent = count("smazaná");
+    $("c-msg").textContent = data.msgs.filter(function (m) { return m.s === "nový"; }).length;
+    $("ad-status").textContent = "Aktualizováno " + new Date().toLocaleTimeString("cs") + " · obnovuje se samo každých 10 s" + (data.open === false ? " · NAHRÁVÁNÍ VYPNUTO" : "");
+    $("ad-bulk").hidden = tab !== "nová" || !count("nová");
+    var grid = $("ad-grid"), box = $("ad-msgs");
+    if (tab === "msg") {
+      grid.innerHTML = "";
+      box.innerHTML = data.msgs.map(function (m) {
+        var acts = m.s === "schválený" ? '<button class="back" data-k="msg" data-r="' + m.row + '" data-s="nový">Stáhnout</button>' : '<button class="yes" data-k="msg" data-r="' + m.row + '" data-s="schválený">✅ Zobrazit</button>';
+        if (m.s !== "smazaný") acts += '<button class="no" data-k="msg" data-r="' + m.row + '" data-s="smazaný">🗑 Smazat</button>';
+        else acts = '<button class="back" data-k="msg" data-r="' + m.row + '" data-s="nový">Obnovit</button>';
+        return '<div class="ad-msg"><p>' + MO.esc(m.x) + "</p><small>" + MO.esc(m.n || "bez jména") + " · " + MO.ago(m.ts) + " · " + MO.esc(m.s) + '</small><div class="ad-act">' + acts + "</div></div>";
+      }).join("") || '<p class="mo-empty">Zatím žádné vzkazy.</p>';
+      return;
+    }
+    box.innerHTML = "";
+    var list = data.photos.filter(function (p) { return p.s === tab; });
+    grid.innerHTML = list.map(function (p) {
+      var acts = tab === "nová" ? '<button class="yes" data-r="' + p.row + '" data-s="schválená">✅ Pustit</button><button class="no" data-r="' + p.row + '" data-s="smazaná">🗑</button>'
+        : tab === "schválená" ? '<button class="no" data-r="' + p.row + '" data-s="smazaná">🗑 Stáhnout z plátna</button>'
+        : '<button class="back" data-r="' + p.row + '" data-s="nová">Obnovit</button>';
+      return '<div class="ad-item"><img loading="lazy" src="' + MO.img(p.id, 400) + '" data-id="' + MO.esc(p.id) + '" alt=""><p>' + MO.esc([p.n, p.t].filter(Boolean).join(" · ") || "bez jména") + " · " + MO.ago(p.ts) + '</p><div class="ad-act">' + acts + "</div></div>";
+    }).join("") || '<p class="mo-empty" style="grid-column:1/-1">Nic tu není.</p>';
+  }
+
+  function set(kind, rows, state) {
+    busy = true;
+    // hned změnit na obrazovce, server potvrdí
+    rows.forEach(function (r) {
+      (kind === "msg" ? data.msgs : data.photos).forEach(function (x) { if (x.row === r) x.s = state; });
+    });
+    draw();
+    MO.jsonp({ action: "set", pin: pin, kind: kind, rows: rows.join(","), state: state }).then(function (r) {
+      busy = false;
+      if (!r || !r.ok) alert("Nepovedlo se uložit: " + ((r && r.error) || "chyba spojení"));
+      refresh();
+    });
+  }
+
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest(".ad-act button");
+    if (b) return set(b.dataset.k === "msg" ? "msg" : "photo", [+b.dataset.r], b.dataset.s);
+    var im = e.target.closest(".ad-item img");
+    if (im) { var lb = $("mo-lb"); lb.querySelector("img").src = MO.img(im.dataset.id, 1600); lb.hidden = false; }
+  });
+  $("mo-lb").onclick = function () { this.hidden = true; };
+  $("ad-all").onclick = function () {
+    var rows = data.photos.filter(function (p) { return p.s === "nová"; }).map(function (p) { return p.row; });
+    if (rows.length && confirm("Schválit všech " + rows.length + " nových fotek? Prohlédl(a) sis je?")) set("photo", rows, "schválená");
+  };
+})();
+</script>
+</body>
+</html>
