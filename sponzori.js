@@ -25,6 +25,8 @@
     "divadlo drak": { name: "Divadlo Drak", url: "https://www.draktheatre.cz/", logo: "loga/drak.png", partner: true },
     "fk pardubice": { name: "FK Pardubice", url: "https://www.fkpardubice.cz/", logo: "https://fkpardubice.esports.cz/files/logos/FKP_ikona_kruhova_pcervena_RGB.png" },
     "fronte s r o": { name: "fronte tiskárny, s.r.o.", url: "https://www.fronte.cz/", logo: "https://www.fronte.cz/img/logo.png" },
+    "cano cz s r o": { name: "CANO CZ s.r.o. – italské potraviny", url: "https://www.cano.cz/", logo: fb("canocze") },
+    "cano s r o": { name: "CANO CZ s.r.o. – italské potraviny", url: "https://www.cano.cz/", logo: fb("canocze") },
     "choceňská mlékárna": { name: "Choceňská mlékárna s.r.o.", url: "https://www.chocenskamlekarna.cz/", logo: "https://www.chocenskamlekarna.cz/wp-content/uploads/2021/03/chm_logo_200.png" },
     "iq park ideon": { name: "IQ PARK IDEON", url: "https://www.iqparkideon.cz/", logo: fb("iqparkideon") },
     "kara trutnov": { name: "KARA Trutnov a.s.", url: "https://kara.cz/", logo: "https://kara.cz/img/logo.svg" },
