@@ -178,7 +178,7 @@ var ACTS = [
   ["09:22", "Tanec a zpívání",              "Vojtěch Mandys a spol.",     "2.B",  "💃"],
   ["09:28", "Zpěv sólo",                    "Elizabeth Escobar",          "4.F",  "🎤"],
   ["09:32", "Zpěv celé třídy",              "Štěpán Koupil a spol.",      "4.B",  "🎶"],
-  ["09:36", "Kytara: Blackbird · Horizons", "Filip Müller",               "6.B",  "🎸"],
+  ["09:36", "Kytara: Blackbird a Horizons", "Filip Müller",               "6.B",  "🎸"],
   ["09:40", "Vánoční písničky",             "Ema Kremlová a spol.",       "3.B",  "🎄"],
   ["09:45", "Vánoční písničky",             "Markéta Zitková a sestra",   "4.B",  "🔔"],
   ["09:49", "Evil laugh contest",           "Hugo Lejsek",                "8.B",  "😈"],
@@ -211,7 +211,7 @@ add("open", big("VÍTEJTE")+'<div class="ic a0">✨</div>'+gold("Vítejte","a1")
 ACTS.forEach(function(a,i){
   a.idx=add("act"+i, big(a[3]||"AKADEMIE")+'<div class="ic a0">'+a[4]+'</div>'+gold((i+1)+". vystoupení","a1")+title(a[1],"a2")+who(a,"a3"));
   if(i<ACTS.length-1){var n=ACTS[i+1];
-    a.gapIdx=add("gap"+i, big("ZA CHVÍLI")+'<div class="ic a0">'+n[4]+'</div>'+gold("Za chvíli · "+(i+2)+". vystoupení","a1")+title(n[1],"a2")+who(n,"a3"));}
+    a.gapIdx=add("gap"+i, big("ZA CHVÍLI")+'<div class="ic a0">'+n[4]+'</div>'+gold("Za chvíli","a1")+title(n[1],"a2")+who(n,"a3"));}
 });
 add("end", big("VESELÉ VÁNOCE")+LOGO+gold("Děkujeme všem účinkujícím","a1")+title("Krásné Vánoce","a2")+'<div class="row a3"><div class="plate p-red"><span>a šťastný nový rok 2027</span></div></div>');
 
@@ -247,7 +247,7 @@ function bar(){
   document.getElementById("ltNext").style.display=nx&&id.indexOf("gap")!==0?"flex":"none";
   if(nx) document.getElementById("nexttxt").textContent=nx[1];
   var m=document.getElementById("mode");
-  m.textContent=(auto?"AUTOMATIKA podle hodin":"RUČNĚ (A = zpět na automatiku)")+(shift?" · posun "+(shift>0?"+":"")+Math.round(shift/60000)+" min":"");
+  m.textContent=(auto?"AUTOMATIKA podle hodin":"RUČNĚ (A = zpět na automatiku)")+(shift?", posun "+(shift>0?"+":"")+Math.round(shift/60000)+" min":"");
   m.classList.add("show"); clearTimeout(bar.t); bar.t=setTimeout(function(){m.classList.remove("show");},4000);
 }
 function pad(n){return(n<10?"0":"")+n;}
