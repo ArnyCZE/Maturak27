@@ -43,6 +43,8 @@
     "salori": { name: "SALORI – Saunová zahrada", url: "https://www.salori.cz/", logo: fb("salori.cz") },
     "saunový ráj holice": { name: "Saunový ráj Holice", url: "https://www.saunovyraj.cz/", logo: fb("saunovyraj") },
     "solárium luxur": { name: "Luxur – solární a výživové studio", url: "https://www.solarium-luxur.cz/", logo: fb("luxursolarnistudio") },
+    "tolarie s r o": { name: "Tolarie – Local Game Store", url: "https://www.tolarie.cz/", logo: fb("tolarie"), dark: true },
+    "tolarie": { name: "Tolarie – Local Game Store", url: "https://www.tolarie.cz/", logo: fb("tolarie"), dark: true },
     "univerzita pardubice": { name: "Univerzita Pardubice", url: "https://www.upce.cz/", logo: "https://commons.wikimedia.org/wiki/Special:FilePath/Universit%C3%A4t_Pardubice_Logo.svg" },
     "vak": { name: "Vodovody a kanalizace Pardubice, a.s.", url: "https://www.vakpce.cz/", logo: "https://www.vakpce.cz/data/filecache/90/vak-text-as-prave-logo-full-color-rgb-900px-w-72ppi.png" },
     "visage studio": { name: "Beauty Visage Studio", url: "https://www.visage-studio.cz/", logo: fb("beautyvisagestudio") },
