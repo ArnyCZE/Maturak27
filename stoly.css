@@ -1,0 +1,37 @@
+.intro p { margin: 0 0 10px; color: var(--text); line-height: 1.5; }
+.sumrow { display: flex; flex-wrap: wrap; gap: 8px; }
+.sumrow span { padding: 6px 12px; border-radius: 10px; background: rgba(255,255,255,.05); border: 1px solid var(--line); font-size: 14px; }
+.sumrow b { color: var(--gold-hi); }
+.stools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px; }
+.stools .search { flex: 1 1 260px; }
+.tlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; margin-top: 14px; }
+.tcard { background: var(--panel); border: 1px solid rgba(212,175,55,.18); border-radius: 16px; padding: 14px 16px; break-inside: avoid; }
+.tcard.done { opacity: .55; }
+.tcard h3 { margin: 0; display: flex; align-items: center; gap: 10px; font-size: 20px; }
+.tcard h3 .cnt { font-size: 13px; font-weight: 500; color: var(--muted); }
+.tcard h3 label { margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; cursor: pointer; }
+.tcard h3 input { width: 20px; height: 20px; accent-color: #d4af37; }
+.tcard .hall { font-size: 12px; color: var(--muted); margin: 2px 0 8px; }
+.seats { width: 100%; border-collapse: collapse; font-size: 14px; }
+.seats td { padding: 5px 4px; border-top: 1px solid var(--line); vertical-align: top; }
+.seats td.n { width: 54px; color: var(--muted); white-space: nowrap; }
+.seats td.nm b { font-weight: 600; }
+.seats td.nm small { display: block; color: var(--muted); font-size: 12px; }
+.seats tr.free td.nm { color: #5d635f; font-style: italic; }
+.st { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 6px; margin-left: 4px; vertical-align: 1px; }
+.st.paid { background: rgba(63,185,80,.18); color: #7ee28c; }
+.st.free { background: rgba(212,175,55,.18); color: var(--gold-hi); }
+.st.wait { background: rgba(240,136,62,.18); color: #f5a76a; }
+mark { background: rgba(246,226,122,.35); color: inherit; border-radius: 3px; }
+
+@media print {
+  body { background: #fff !important; color: #000 !important; }
+  .topbar, .stools, .filters, .foot, .intro p, #toast, #loading { display: none !important; }
+  .panel, .tcard { background: #fff !important; box-shadow: none !important; border: 1px solid #999 !important; color: #000; }
+  .panel::before { display: none; }
+  .tlist { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tcard h3 label { display: none; }
+  .tcard, .seats td, .sumrow b, .sumrow span { color: #000 !important; }
+  .st { border: 1px solid #999; color: #000 !important; background: none !important; }
+  .tcard.done { opacity: 1; }
+}
