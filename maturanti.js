@@ -559,4 +559,18 @@
   });
   setInterval(function () { if (!document.hidden) refresh(); }, 30000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) { refresh(); loadOrders(); } });
+
+  /* uzávěrka rezervací */
+  var CLOSE_AT = new Date("2026-12-21T00:00:00+01:00").getTime();
+  function isClosed() { return Date.now() >= CLOSE_AT && !EGG_TEST; }
+  function showClosed() {
+    if ($("mt-closed").hidden === false) return;
+    ["mt-countdown", "mt-who", "mt-orders", "mt-pick", "mt-cart"].forEach(function (id) { var e = $(id); if (e) { e.hidden = true; e.style.display = "none"; } });
+    document.querySelectorAll(".mt-modal").forEach(function (m) { m.hidden = true; });
+    document.body.style.overflow = "";
+    $("mt-closed").hidden = false;
+  }
+  $("mt-buy").addEventListener("click", function (e) { if (isClosed()) { e.stopImmediatePropagation(); showClosed(); } }, true);
+  if (isClosed()) showClosed();
+  setInterval(function () { if (isClosed()) showClosed(); }, 15000);
 })();

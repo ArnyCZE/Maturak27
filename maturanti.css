@@ -98,3 +98,5 @@
 .mt-org[hidden]{display:none !important}
 
 footer .credit{user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+
+.mt-closed-txt{max-width:520px;margin:.6rem auto 0;line-height:1.7;color:var(--text)}
