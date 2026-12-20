@@ -565,12 +565,12 @@
   function isClosed() { return Date.now() >= CLOSE_AT && !EGG_TEST; }
   function showClosed() {
     if ($("mt-closed").hidden === false) return;
-    ["mt-countdown", "mt-who", "mt-orders", "mt-pick", "mt-cart"].forEach(function (id) { var e = $(id); if (e) { e.hidden = true; e.style.display = "none"; } });
-    document.querySelectorAll(".mt-modal").forEach(function (m) { m.hidden = true; });
+    ["mt-countdown", "mt-pick", "mt-cart"].forEach(function (id) { var e = $(id); if (e) { e.hidden = true; e.style.display = "none"; } });
+    $("mt-table").hidden = true;
     document.body.style.overflow = "";
     $("mt-closed").hidden = false;
   }
   $("mt-buy").addEventListener("click", function (e) { if (isClosed()) { e.stopImmediatePropagation(); showClosed(); } }, true);
-  if (isClosed()) showClosed();
+  if (isClosed()) { showClosed(); startApp(); }
   setInterval(function () { if (isClosed()) showClosed(); }, 15000);
 })();
