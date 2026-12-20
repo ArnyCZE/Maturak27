@@ -160,7 +160,7 @@
     var isDone = !!state.done[t.id];
     return '<div class="tcard' + (isDone ? " done" : "") + '"><h3>' + esc(t.id) + ' <span class="cnt">' + cnt + " " + words(cnt, "lístek", "lístky", "lístků") + "</span>" +
       '<label><input type="checkbox" data-done="' + esc(t.id) + '"' + (isDone ? " checked" : "") + "> Hotovo</label></h3>" +
-      '<div class="hall">' + esc(hallName) + "</div>" +
+      '<div class="thall">' + esc(hallName) + "</div>" +
       '<table class="seats">' + rows + "</table></div>";
   }
 

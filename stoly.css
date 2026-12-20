@@ -11,14 +11,13 @@
 .tcard h3 .cnt { font-size: 13px; font-weight: 500; color: var(--muted); }
 .tcard h3 label { margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; cursor: pointer; }
 .tcard h3 input { width: 20px; height: 20px; accent-color: #d4af37; }
-.tcard .hall { font-size: 12px; color: var(--muted); margin: 2px 0 8px; }
+.tcard .thall { font-size: 12px; color: var(--muted); margin: 2px 0 8px; }
 .seats { width: 100%; border-collapse: collapse; font-size: 14px; }
-.seats td { padding: 5px 4px; border-top: 1px solid var(--line); vertical-align: top; }
-.seats td.n { width: 54px; color: var(--muted); white-space: nowrap; }
-.seats td.nm b { font-weight: 600; }
+.seats td { padding: 6px 4px; border-top: 1px solid var(--line); vertical-align: top; }
+.seats td.n { width: 120px; color: var(--muted); }
+.seats td.nm b { font-weight: 600; margin-right: 4px; }
 .seats td.nm small { display: block; color: var(--muted); font-size: 12px; }
-.seats tr.free td.nm { color: #5d635f; font-style: italic; }
-.st { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 6px; margin-left: 4px; vertical-align: 1px; }
+.st { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 6px; vertical-align: 1px; }
 .st.paid { background: rgba(63,185,80,.18); color: #7ee28c; }
 .st.free { background: rgba(212,175,55,.18); color: var(--gold-hi); }
 .st.wait { background: rgba(240,136,62,.18); color: #f5a76a; }
