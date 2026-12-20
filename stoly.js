@@ -1,11 +1,12 @@
-/* Lístky podle stolů (stoly.html) – přehled, kdo sedí u kterého stolu a na kterém místě, pro nadepisování lístků.
-   Jen čte data (akce „vydej“ skriptu), nic nemění. Přihlášení stejné jako výdej (jakýkoli aktivní účet z listu Pokladní). */
+/* Lístky podle stolů (stoly.html) – grafika stolů: kdo sedí na kterém místě, pro nadepisování lístků.
+   Bez stavu platby. Jen čte data (akce „vydej“ skriptu), nic nemění. Přihlášení jako výdej (účet z listu Pokladní). */
 (function () {
   "use strict";
-  var CFG = window.PLES_CONFIG || {}, API = CFG.api;
+  var CFG = window.PLES_CONFIG || {}, API = CFG.api, PLAN = window.IDEON_PLAN;
   var SKEY = "ples-vydej-session", NKEY = "ples-vydej-name", OKEY = "ples-vydej-org", DONEKEY = "ples-stoly-hotovo";
   var HALLS = [["VS", "Velký sál"], ["LS", "Levý sál"], ["PS", "Pravý sál"], ["G", "Galerie"], ["Stání", "Stání"]];
-  var state = { data: null, q: "", st: "all", hall: "all", done: {} };
+  var HALL_IDS = HALLS.map(function (h) { return h[0]; });
+  var state = { data: null, q: "", hall: "all", todo: false, done: {}, floor: "ground" };
   try { state.done = JSON.parse(localStorage.getItem(DONEKEY) || "{}") || {}; } catch (e) { state.done = {}; }
   var $ = function (id) { return document.getElementById(id); };
 
@@ -16,14 +17,18 @@
   function words(n, a, b, c) { return n === 1 ? a : n > 1 && n < 5 ? b : c; }
   function toast(msg, bad) { var t = $("toast"); t.textContent = msg; t.className = "toast" + (bad ? " bad" : ""); t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { t.hidden = true; }, 4000); }
   function loading(on) { $("loading").hidden = !on; }
-  function kindOf(st) { return st === "zaplaceno" ? "paid" : st === "zdarma" ? "free" : (st === "rezervace" || st === "drženo") ? "wait" : null; }
-  var LABEL = { paid: "zaplaceno", free: "zdarma", wait: "čeká na platbu" };
-  var HALL_IDS = HALLS.map(function (h) { return h[0]; });
+  function active(st) { return st === "zaplaceno" || st === "zdarma" || st === "rezervace" || st === "drženo"; }
   function hallOf(t) { return t === "Stání" ? "Stání" : String(t).split(" ")[0]; }
+  function capOf(t) { return (PLAN && PLAN.seats && PLAN.seats[hallOf(t)]) || 8; }
   function tableSort(a, b) {
     var ha = HALL_IDS.indexOf(hallOf(a)), hb = HALL_IDS.indexOf(hallOf(b));
     if (ha !== hb) return ha - hb;
     return (parseInt(String(a).split(" ")[1], 10) || 0) - (parseInt(String(b).split(" ")[1], 10) || 0);
+  }
+  /* „Elizabeth Escobar (4.F)“ → jméno + třída zvlášť */
+  function splitName(n) {
+    var m = String(n || "").match(/^(.*?)\s*\(([^)]*)\)\s*$/);
+    return m ? { n: m[1], c: m[2] } : { n: String(n || "bez jména"), c: "" };
   }
 
   /* ---------- spojení se skriptem (JSONP) ---------- */
@@ -92,54 +97,84 @@
     var tables = {};
     (r.orders || []).forEach(function (o) {
       (o.rows || []).forEach(function (x) {
-        var k = kindOf(x.status || o.status);
-        if (!k || !x.table) return;
-        var t = tables[x.table] = tables[x.table] || { id: x.table, people: [] };
-        var seats = (x.seats || []).slice().sort(function (a, b) { return a - b; });
-        t.people.push({ name: o.buyer || "bez jména", kind: k, seats: seats, count: x.count || seats.length || 1, tickets: x.tickets || "" });
+        if (!active(x.status || o.status) || !x.table) return;
+        var t = tables[x.table] = tables[x.table] || { id: x.table, seat: {}, people: [] };
+        var nm = splitName(o.buyer);
+        var p = { n: nm.n, c: nm.c, count: x.count || (x.seats || []).length || 1, tickets: x.tickets || "" };
+        t.people.push(p);
+        (x.seats || []).forEach(function (s) { t.seat[s] = p; });
       });
     });
     var list = Object.keys(tables).sort(tableSort).map(function (id) {
       var t = tables[id];
-      t.people.sort(function (a, b) { return (a.seats[0] || 99) - (b.seats[0] || 99) || a.name.localeCompare(b.name, "cs"); });
-      t.hall = hallOf(id);
+      t.hall = hallOf(id); t.cap = capOf(id);
+      t.count = t.people.reduce(function (a, p) { return a + p.count; }, 0);
       return t;
     });
-    return { tables: list, now: r.now };
+    return { tables: list, byId: tables, now: r.now };
   }
 
-  /* ---------- vykreslení ---------- */
-  function peopleOf(t) { return t.people.filter(function (p) { return state.st !== "paid" || p.kind !== "wait"; }); }
+  /* ---------- přehledový plánek ---------- */
+  function renderPlan() {
+    var svg = $("splan"); if (!PLAN || !svg) return;
+    var f = PLAN.floors[state.floor], NSV = "http://www.w3.org/2000/svg", by = state.data.byId, parts = [];
+    (f.rooms || []).forEach(function (r) { parts.push('<rect class="p-room" x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.h + '"/>'); });
+    (f.zones || []).forEach(function (z) {
+      var c = (z.cls || "").split(" ")[0] || "plain";
+      parts.push('<rect class="p-zone z-' + c + '" rx=".6" x="' + z.x + '" y="' + z.y + '" width="' + z.w + '" height="' + z.h + '"/>');
+      if (z.t && !/door/.test(z.cls || "")) parts.push('<text class="p-zt" x="' + (z.x + z.w / 2) + '" y="' + (z.y + z.h / 2 + .6) + '">' + esc(z.t) + "</text>");
+    });
+    f.tables.forEach(function (t) {
+      var o = t[3], tw = o === "v" ? f.vw : o === "h" ? f.hw : f.d * 1.15, th = o === "v" ? f.vh : o === "h" ? f.hh : f.d * .7;
+      var cls = state.done[t[0]] ? "sdone" : by[t[0]] ? "sused" : "sempty";
+      parts.push('<g class="p-table ' + cls + '" data-t="' + esc(t[0]) + '"><title>' + esc(t[0]) + '</title><rect rx=".4" x="' + (t[1] - tw / 2) + '" y="' + (t[2] - th / 2) + '" width="' + tw + '" height="' + th + '"/>' +
+        '<text class="p-tn" x="' + t[1] + '" y="' + (t[2] + .55) + '">' + esc(t[0].split(" ")[1]) + "</text></g>");
+    });
+    svg.setAttribute("viewBox", "0 0 " + f.w + " " + f.h);
+    svg.innerHTML = parts.join("");
+  }
+  $("splan-tabs").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-f]"); if (!b) return;
+    state.floor = b.dataset.f;
+    Array.prototype.forEach.call(this.querySelectorAll("[data-f]"), function (x) { x.classList.toggle("on", x === b); });
+    renderPlan();
+  });
+  $("splan").addEventListener("click", function (e) {
+    var g = e.target.closest("[data-t]"); if (!g) return;
+    var id = g.getAttribute("data-t");
+    state.q = ""; $("search").value = ""; state.hall = "all"; state.todo = false; $("todo").checked = false;
+    renderList();
+    var card = document.querySelector('[data-card="' + id + '"]');
+    if (!card) { toast("U stolu " + id + " zatím nikdo nesedí."); return; }
+    card.scrollIntoView({ behavior: "smooth", block: "center" });
+    card.classList.add("flash"); setTimeout(function () { card.classList.remove("flash"); }, 1600);
+  });
+
+  /* ---------- karty stolů ---------- */
   function visibleTables() {
     var q = slug(state.q.trim());
     return state.data.tables.filter(function (t) {
       if (state.hall !== "all" && t.hall !== state.hall) return false;
-      if (state.st === "todo" && state.done[t.id]) return false;
-      var people = peopleOf(t);
-      if (!people.length) return false;
+      if (state.todo && state.done[t.id]) return false;
       if (!q) return true;
       if (slug(t.id).replace(/\s+/g, "") === q.replace(/\s+/g, "")) return true;
-      return people.some(function (p) { return slug(p.name).indexOf(q) !== -1; });
+      return t.people.some(function (p) { return slug(p.n).indexOf(q) !== -1; });
     });
   }
   function render() {
-    var all = state.data.tables, sum = { paid: 0, free: 0, wait: 0 }, done = 0, tables = 0;
-    all.forEach(function (t) {
-      if (t.id !== "Stání") { tables++; if (state.done[t.id]) done++; }
-      t.people.forEach(function (p) { sum[p.kind] += p.count; });
-    });
-    $("sum").innerHTML =
-      "<span>Zaplaceno <b>" + sum.paid + "</b> lístků</span>" +
-      "<span>Zdarma <b>" + sum.free + "</b></span>" +
-      "<span>Čeká na platbu <b>" + sum.wait + "</b></span>" +
-      "<span>Hotové stoly <b>" + done + " z " + tables + "</b></span>";
+    var all = state.data.tables, done = 0, tables = 0, people = 0;
+    all.forEach(function (t) { if (t.id !== "Stání") { tables++; if (state.done[t.id]) done++; } people += t.count; });
+    $("sum").innerHTML = "<span>Stolů s lidmi <b>" + tables + "</b></span><span>Lístků celkem <b>" + people + "</b></span><span>Hotové stoly <b>" + done + " z " + tables + "</b></span>";
     var hallsHere = HALLS.filter(function (h) { return all.some(function (t) { return t.hall === h[0]; }); });
     $("halls").innerHTML = '<button class="chip' + (state.hall === "all" ? " on" : "") + '" data-h="all">Všechny sály</button>' +
       hallsHere.map(function (h) { return '<button class="chip' + (state.hall === h[0] ? " on" : "") + '" data-h="' + h[0] + '">' + h[1] + "</button>"; }).join("");
-
+    renderPlan();
+    renderList();
+  }
+  function renderList() {
     var q = state.q.trim(), list = visibleTables();
     $("empty").hidden = list.length > 0;
-    $("list").innerHTML = list.map(function (t) { return card(t, q); }).join("");
+    $("list").innerHTML = list.map(function (t) { return t.id === "Stání" ? standingCard(t, q) : card(t, q); }).join("");
   }
   function hi(name, q) {
     if (!q) return esc(name);
@@ -147,31 +182,36 @@
     if (i === -1) return esc(name);
     return esc(name.slice(0, i)) + "<mark>" + esc(name.slice(i, i + q.length)) + "</mark>" + esc(name.slice(i + q.length));
   }
-  function card(t, q) {
-    var people = peopleOf(t);
-    var cnt = people.reduce(function (a, p) { return a + p.count; }, 0);
-    var hallName = (HALLS.filter(function (h) { return h[0] === t.hall; })[0] || [0, ""])[1];
-    var rows = people.map(function (p) {
-      var where = t.id === "Stání" || !p.seats.length ? p.count + "×" : (p.seats.length > 1 ? "místa " : "místo ") + p.seats.join(", ");
-      return '<tr><td class="n">' + esc(where) + '</td><td class="nm"><b>' + hi(p.name, q) + "</b>" +
-        '<span class="st ' + p.kind + '">' + LABEL[p.kind] + "</span>" +
-        (p.tickets ? "<small>lístky č. " + esc(p.tickets) + "</small>" : "") + "</td></tr>";
-    }).join("");
+  function seatBox(t, num, q) {
+    var p = t.seat[num];
+    if (!p) return '<div class="seat empty"><i>' + num + "</i><span>volné</span></div>";
+    var hit = q && slug(p.n).indexOf(slug(q)) !== -1;
+    return '<div class="seat' + (hit ? " hit" : "") + '"><i>' + num + "</i><span><b>" + hi(p.n, q) + "</b>" + (p.c ? "<small>" + esc(p.c) + "</small>" : "") + "</span></div>";
+  }
+  function head(t, cnt) {
     var isDone = !!state.done[t.id];
-    return '<div class="tcard' + (isDone ? " done" : "") + '"><h3>' + esc(t.id) + ' <span class="cnt">' + cnt + " " + words(cnt, "lístek", "lístky", "lístků") + "</span>" +
-      '<label><input type="checkbox" data-done="' + esc(t.id) + '"' + (isDone ? " checked" : "") + "> Hotovo</label></h3>" +
-      '<div class="thall">' + esc(hallName) + "</div>" +
-      '<table class="seats">' + rows + "</table></div>";
+    var hallName = (HALLS.filter(function (h) { return h[0] === t.hall; })[0] || [0, ""])[1];
+    return '<h3>' + esc(t.id) + ' <span class="cnt">' + esc(hallName) + " · " + cnt + " " + words(cnt, "lístek", "lístky", "lístků") + "</span>" +
+      '<label><input type="checkbox" data-done="' + esc(t.id) + '"' + (isDone ? " checked" : "") + "> Hotovo</label></h3>";
+  }
+  function card(t, q) {
+    var half = Math.ceil(t.cap / 2), top = [], bottom = [];
+    for (var i = 1; i <= t.cap; i++) (i <= half ? top : bottom).push(seatBox(t, i, q));
+    return '<div class="tcard' + (state.done[t.id] ? " done" : "") + '" data-card="' + esc(t.id) + '">' + head(t, t.count) +
+      '<div class="tgfx"><div class="srow" style="--n:' + half + '">' + top.join("") + "</div>" +
+      '<div class="tbl">' + esc(t.id) + "</div>" +
+      '<div class="srow" style="--n:' + (t.cap - half) + '">' + bottom.join("") + "</div></div></div>";
+  }
+  function standingCard(t, q) {
+    var rows = t.people.slice().sort(function (a, b) { return a.n.localeCompare(b.n, "cs"); }).map(function (p) {
+      return '<div class="sline"><b>' + hi(p.n, q) + "</b>" + (p.c ? " <small>" + esc(p.c) + "</small>" : "") + "<em>" + p.count + "×</em></div>";
+    }).join("");
+    return '<div class="tcard wide' + (state.done[t.id] ? " done" : "") + '" data-card="Stání">' + head(t, t.count) + '<div class="slist">' + rows + "</div></div>";
   }
 
-  $("search").addEventListener("input", function () { state.q = this.value; render(); });
+  $("search").addEventListener("input", function () { state.q = this.value; renderList(); });
   $("halls").addEventListener("click", function (e) { var b = e.target.closest("[data-h]"); if (b) { state.hall = b.dataset.h; render(); } });
-  $("stfilter").addEventListener("click", function (e) {
-    var b = e.target.closest("[data-st]"); if (!b) return;
-    state.st = b.dataset.st;
-    Array.prototype.forEach.call(this.querySelectorAll("[data-st]"), function (x) { x.classList.toggle("on", x === b); });
-    render();
-  });
+  $("todo").addEventListener("change", function () { state.todo = this.checked; renderList(); });
   $("list").addEventListener("change", function (e) {
     var c = e.target.closest("[data-done]"); if (!c) return;
     if (c.checked) state.done[c.dataset.done] = Date.now(); else delete state.done[c.dataset.done];

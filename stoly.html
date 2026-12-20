@@ -12,9 +12,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="admin.css?v=6">
 <link rel="stylesheet" href="skin.css?v=2">
-<link rel="stylesheet" href="stoly.css?v=2">
+<link rel="stylesheet" href="stoly.css?v=3">
 </head>
-<body>
+<body class="sp">
 
 <section class="login" id="login" hidden>
   <form class="login-card" id="login-form" autocomplete="on">
@@ -41,26 +41,35 @@
 
   <main class="wrap">
     <section class="panel intro">
-      <p>U každého stolu vidíš, kdo sedí na kterém místě. Podle toho nadepiš lístky (jméno, stůl, místo) a dej je do kupičky ke stolu.
+      <p>U každého stolu vidíš, kdo sedí na kterém místě. Podle toho nadepiš lístky a dej je do kupičky ke stolu.
         Když je stůl hotový, zaškrtni <b>Hotovo</b> (pamatuje si to jen tohle zařízení).</p>
       <div class="sumrow" id="sum"></div>
+    </section>
+
+    <section class="panel planpanel">
+      <div class="panel-head">
+        <h2>Plánek sálu</h2>
+        <div class="tools" id="splan-tabs">
+          <button class="chip on" data-f="ground">Přízemí</button>
+          <button class="chip" data-f="gallery">Galerie</button>
+        </div>
+      </div>
+      <div class="splan-wrap"><svg id="splan" class="splan" xmlns="http://www.w3.org/2000/svg"></svg></div>
+      <div class="slegend"><span><i class="u"></i>u stolu někdo sedí</span><span><i class="d"></i>hotovo</span><span><i class="e"></i>prázdný</span>
+        <span class="muted">Klepni na stůl a ukáže se jeho rozsazení.</span></div>
     </section>
 
     <section class="panel">
       <div class="tools stools">
         <input class="search" id="search" type="search" placeholder="Hledat jméno nebo stůl (např. VS 12)…">
+        <label class="todo"><input type="checkbox" id="todo"> Jen nehotové stoly</label>
       </div>
       <div class="filters" id="halls"></div>
-      <div class="filters" id="stfilter">
-        <button class="chip on" data-st="all">Všichni (i nezaplacení)</button>
-        <button class="chip" data-st="paid">Jen zaplacené a zdarma</button>
-        <button class="chip" data-st="todo">Jen nehotové stoly</button>
-      </div>
     </section>
 
     <section id="list" class="tlist"></section>
     <p class="empty" id="empty" hidden>Nic tu není.</p>
-    <p class="foot muted">Data jsou přímo z tabulky prodeje, stránka nic nemění. Obnovuje se sama každé 2 minuty.</p>
+    <p class="foot muted">Stránka nic nemění, jen ukazuje rozsazení. Obnovuje se sama každé 2 minuty.</p>
   </main>
 </div>
 
@@ -69,6 +78,7 @@
 
 <script src="config.js?v=25"></script>
 <script src="maturanti-config.js?v=25"></script>
-<script src="stoly.js?v=2"></script>
+<script src="plan.js?v=30"></script>
+<script src="stoly.js?v=3"></script>
 </body>
 </html>
