@@ -82,8 +82,10 @@
   /* režim OVLADAČ (telefon) */
   body.remote #stage { filter: brightness(.9); }
   body.remote .heroimg { display: none; }
-  body.remote #bar { position: static; transform: none !important; opacity: 1 !important; }
-  body.remote.hidebar #bar { transform: none !important; opacity: 1 !important; }
+  body.remote #bar, body.remote.hidebar #bar { transform: none !important; opacity: 1 !important; z-index: 40; gap: 12px; padding: 18px 12px; }
+  body.remote #bar button { font-size: 18px; padding: 16px 16px; }
+  body.remote .hero, body.remote .snow, body.remote .help { display: none; }
+  body.remote #stage { background: #0a0f1c; }
   .remotehint { display: none; }
   body.remote .remotehint { display: block; position: fixed; top: 3vh; left: 0; right: 0; text-align: center; color: var(--gold); font-size: 15px; z-index: 11; }
   body.remote #bar .fs { display: none; }

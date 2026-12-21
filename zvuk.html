@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zvuk – Vánoční akademie 2026 (mikrofony k vystoupením)</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+  :root { --gold: #f3d77a; --bg: #0b0f1c; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: #eaf0fb; font-family: "Segoe UI", system-ui, sans-serif; padding: 16px; max-width: 900px; margin: 0 auto; }
+  h1 { font-size: 22px; color: var(--gold); margin-bottom: 4px; }
+  .lead { color: #9fb0d0; font-size: 14px; margin-bottom: 14px; }
+  .legend { background: #121a2e; border: 1px solid #243; border-radius: 12px; padding: 12px 14px; margin-bottom: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 14px; font-size: 13px; }
+  .legend b { color: var(--gold); }
+  .card { background: #121a2e; border: 1px solid #26324d; border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
+  .card.music { border-color: #3a4a2a; }
+  .top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .t { font-size: 15px; color: var(--gold); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .a { font-size: 19px; font-weight: 700; }
+  .who { color: #9fb0d0; font-size: 14px; }
+  .mics { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .mic { display: flex; align-items: center; gap: 8px; background: #1b2740; border: 1px solid #33467a; border-radius: 10px; padding: 7px 11px; font-size: 14px; }
+  .mic .num { display: inline-grid; place-items: center; min-width: 26px; height: 26px; border-radius: 7px; background: var(--gold); color: #1a1306; font-weight: 800; padding: 0 4px; }
+  .mic.music .num { background: #7bb061; color: #0c1407; }
+  .mic.fx { background: #2a2140; border-color: #5b3a8a; }
+  .note { margin-top: 10px; font-size: 13px; color: #c7d2e8; }
+  .warn { color: #ffcf8a; }
+  .foot { color: #6f7f9f; font-size: 13px; margin-top: 10px; line-height: 1.6; }
+</style>
+</head>
+<body>
+
+<h1>Zvuk – mikrofony k vystoupením</h1>
+<div class="lead">U každého vystoupení otevři jen uvedené vstupy, ostatní nech zavřené. Zlatě mikrofony, zeleně hudba, fialově dozvuk.</div>
+
+<div class="legend" id="legend"></div>
+<div id="cards"></div>
+
+<div class="foot">
+  Dozvuk zapni jen u zpěvu, u moderátorů a mluveného slova vždy vypni. Když začne pískat, stáhni mikrofony (mute skupina 1), uber hlasitost a pusť zpět.
+  Fantom 48 V jen na kondenzátory: vstupy 7, 8, 11. Hudba teď máš jen na oba aerobiky a na doplnění – zbytek ověř u účinkujících.
+</div>
+
+<script>
+var MIC = {
+  2: "SM58 bezdrát",
+  3: "AKG bezdrát (moderátor 1)",
+  4: "AKG bezdrát (moderátor 2)",
+  5: "PG48 / náhradní zpěv",
+  6: "PG48 / náhradní zpěv",
+  7: "Røde NT5 (48 V)",
+  8: "Røde NT5 (48 V)",
+  9: "AKG nástroj",
+  10: "AKG nástroj",
+  11: "Røde NT1-A kytara (48 V)",
+  13: "Klavír",
+  17: "Hudba (USB)"
+};
+var PROG = [
+  { t: "9:05", a: "Vítěz aerobicu I.", who: "3.A", mics: [17], music: true },
+  { t: "9:09", a: "Vítěz aerobicu II.", who: "7.B", mics: [17], music: true },
+  { t: "9:13", a: "Divadelní představení se zpěvem", who: "Filip Müller · 6.B", mics: [2, 4, 7, 8, 17], note: "Moderátor 2 půjčí AKG (4) na divadlo a hned si ho vezme zpět. Mluvené slovo naživo? ověř." },
+  { t: "9:22", a: "Tanec a zpívání", who: "Vojtěch Mandys · 2.B", mics: [2, 5, 6, 17], fx: true },
+  { t: "9:28", a: "Zpěv (sólo)", who: "Elizabeth Escobar · 4.F", mics: [2, 17], fx: true },
+  { t: "9:32", a: "Zpěv jedné písně (třída)", who: "Štěpán Koupil · 4.B", mics: [2, 7, 8, 17], fx: true },
+  { t: "9:36", a: "Kytara: Blackbird, Horizons", who: "Filip Müller · 6.B", mics: [11] },
+  { t: "9:40", a: "Vánoční písničky", who: "Ema Kremlová · 3.B", mics: [2, 7, 8, 17], fx: true, note: "Hudba delší než čas – počítej s přesahem nebo ztiš na konci." },
+  { t: "9:45", a: "Dvě vánoční písničky (sestry)", who: "Markéta Zitková · 4.B", mics: [5, 6, 17], fx: true },
+  { t: "9:49", a: "Evil laugh contest", who: "Hugo Lejsek · 8.B", mics: [2, 3] },
+  { t: "10:00", a: "Zpěv a hra na nástroje", who: "Sofie Leonets · 2.A", mics: [5, 6, 9, 10, 11], note: "Nástroje a počet zpěváků ověř u 2.A." },
+  { t: "10:05", a: "Sborový zpěv", who: "Jakub Dostál · 3.H", mics: [7, 8], fx: true, note: "Má doprovod? ověř." },
+  { t: "10:09", a: "Country: Cotton Eye Joe", who: "Pavla Pokorná · 5.AB", mics: [3, 17] },
+  { t: "10:14", a: "Taneční vystoupení (učitelé)", who: "Zuzana Burianová", mics: [17], music: true }
+];
+var MOD = { a: "Moderátoři (mezi vystoupeními)", mics: [3, 4], note: "Dozvuk vypnutý." };
+
+function micChip(n) {
+  var cls = n === 17 ? "mic music" : "mic";
+  return '<span class="' + cls + '"><span class="num">' + n + '</span>' + MIC[n] + '</span>';
+}
+$ = function (id) { return document.getElementById(id); };
+$("legend").innerHTML = Object.keys(MIC).map(function (n) { return '<div><b>' + n + '</b> · ' + MIC[n] + '</div>'; }).join("") +
+  '<div><b style="color:#b197fc">dozvuk</b> · FX1 (jen zpěv)</div>';
+
+function card(p, music) {
+  var h = '<div class="card' + (p.music ? " music" : "") + '"><div class="top"><div><span class="a">' + p.a + '</span>' + (p.who ? ' <span class="who">· ' + p.who + '</span>' : '') + '</div>' + (p.t ? '<span class="t">' + p.t + '</span>' : '') + '</div>';
+  h += '<div class="mics">' + p.mics.map(micChip).join("") + (p.fx ? '<span class="mic fx"><span class="num" style="background:#9b72d6;color:#1a0f2e">FX</span>dozvuk</span>' : "") + '</div>';
+  if (p.note) h += '<div class="note warn">' + p.note + '</div>';
+  return h + '</div>';
+}
+$("cards").innerHTML = card(MOD) + PROG.map(function (p) { return card(p); }).join("");
+</script>
+</body>
+</html>
