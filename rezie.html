@@ -14,7 +14,7 @@
     background: radial-gradient(1200px 700px at 50% 18%, #16203a 0%, #0b0f1c 55%, #05060c 100%);
     opacity: 1; transition: opacity .22s ease; }
   #stage.fade { opacity: 0; }
-  #stage > * { position: relative; z-index: 2; }
+  #stage > *:not(.corner):not(.clock):not(.heroimg) { position: relative; z-index: 2; }
   .corner { position: fixed; top: 3.2vh; left: 0; right: 0; z-index: 3; text-align: center; font-family: "Cinzel", "Georgia", serif;
     letter-spacing: .14em; text-transform: uppercase; font-size: 2.1vw; color: var(--gold); text-shadow: 0 2px 20px rgba(243,215,122,.35); }
   .clock { position: fixed; top: 3vh; right: 3vw; z-index: 3; font-variant-numeric: tabular-nums; font-size: 2vw; color: #9fb0d0; }
@@ -48,8 +48,6 @@
   .sched .line .lt { color: var(--gold); font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
   .sched .line .lw { text-align: left; color: #e7eefb; }
 
-  /* zobrazit jen aktivní „mód“ */
-  #stage:not(.intro):not(.break):not(.sched) .hero, #stage:not(.intro):not(.break):not(.sched) .breakbox, #stage:not(.intro):not(.break):not(.sched) .sched { display: none; }
   #stage.intro .time, #stage.intro .who, #stage.intro .next,
   #stage.break .time, #stage.break .who, #stage.break .next,
   #stage.sched .time, #stage.sched .who, #stage.sched .next { display: none; }
@@ -88,7 +86,7 @@
 
   <div class="hero">
     <h1>Vánoční<br>akademie</h1>
-    <div class="sub">Gymnázium Pardubice · Dašická · 2026</div>
+    <div class="sub">Gymnázium Pardubice &middot; Dašická &middot; 2026</div>
   </div>
 
   <div class="time" id="t"></div>
@@ -108,7 +106,7 @@
   </div>
 </div>
 
-<div class="help" id="help">Klik = celá obrazovka · mezerník/šipky = další/zpět · pohni myší dole = ovládání</div>
+<div class="help" id="help">Klik = celá obrazovka &middot; mezerník/šipky = další/zpět &middot; pohni myší dole = ovládání</div>
 
 <div id="bar">
   <button id="prev">◀ Předchozí</button>
@@ -130,8 +128,8 @@
 
 <script>
 var PROGRAM = [
-  { t: "9:05", a: "Vítěz aerobicu I.", who: "", n: "playback" },
-  { t: "9:09", a: "Vítěz aerobicu II.", who: "", n: "playback" },
+  { t: "9:05", a: "Vítěz aerobicu I.", who: "3.A", n: "playback" },
+  { t: "9:09", a: "Vítěz aerobicu II.", who: "7.B", n: "playback" },
   { t: "9:13", a: "Divadelní představení se zpěvem", who: "Filip Müller · 6.B" },
   { t: "9:22", a: "Tanec a zpívání", who: "Vojtěch Mandys · 2.B" },
   { t: "9:28", a: "Zpěv", who: "Elizabeth Escobar · 4.F" },
@@ -161,11 +159,7 @@ var SOUNDCHECK = [
 var $ = function (id) { return document.getElementById(id); };
 var stage = $("stage"), idx = -1, mode = "intro";
 
-/* plynulý přechod: krátký fade, pak změna obsahu */
-function go(fn) {
-  stage.classList.add("fade");
-  setTimeout(function () { fn(); stage.classList.remove("fade"); }, 180);
-}
+function go(fn) { stage.classList.add("fade"); setTimeout(function () { fn(); stage.classList.remove("fade"); }, 180); }
 function apply() {
   stage.className = mode + (mode === "intro" && heroReady ? " hasimg" : "");
   if (mode === "act") {
@@ -223,11 +217,7 @@ document.addEventListener("click", function (e) {
 });
 
 var hideT;
-function activity() {
-  document.body.classList.remove("hidebar");
-  clearTimeout(hideT);
-  hideT = setTimeout(function () { document.body.classList.add("hidebar"); }, 4000);
-}
+function activity() { document.body.classList.remove("hidebar"); clearTimeout(hideT); hideT = setTimeout(function () { document.body.classList.add("hidebar"); }, 4000); }
 ["mousemove", "touchstart", "keydown"].forEach(function (ev) { document.addEventListener(ev, activity); });
 activity();
 
