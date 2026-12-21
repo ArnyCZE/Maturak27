@@ -2,7 +2,7 @@
    zápis čísel po řadě a „vydáno“. Data posílá skript v tabulce (verze 20+) přihlášenému výdejci. */
 (function () {
   "use strict";
-  var CFG = window.PLES_CONFIG || {}, API = CFG.api, NEED_VERSION = 20, PLAN = window.IDEON_PLAN;
+  var CFG = window.PLES_CONFIG || {}, API = CFG.api, NEED_VERSION = 21, PLAN = window.IDEON_PLAN;
   var SKEY = "ples-vydej-session", NKEY = "ples-vydej-name", OKEY = "ples-vydej-org", NEXTKEY = "ples-vydej-next";
   var FILTERS = [["ready", "K výdeji"], ["issued", "Vydané"], ["unpaid", "Nezaplacené"], ["all", "Všichni"]];
   var state = { data: null, q: "", filter: "ready", openKey: null, pick: {} };
@@ -22,7 +22,7 @@
   function kind(o) { return o.issued ? "issued" : paid(o) ? "ready" : "unpaid"; }
   function isStanding(x) { return x.table === "Stání"; }
   function remaining(x) { return x.seats.filter(function (s) { return x.issuedSeats.indexOf(s) === -1; }); }
-  function needNums(x) { return x.status !== "zdarma"; }
+  function needNums(x) { return false; }   // čísla lístků se nezapisují
   /* „101-104, 107“ → ["101","102","103","104","107"] */
   function parseNums(v) {
     var out = [];
@@ -245,7 +245,7 @@
     });
     var n = chosenCount(o), el = $("vd-sum"), btn = $("vd-go");
     if (el) el.innerHTML = !n ? "Vyber aspoň jeden lístek."
-      : "Vydáváš <b>" + lst(n) + "</b>" + (need ? " · čísla <b>" + esc(rangeText(all) || "–") + "</b> (" + all.length + " z " + need + ")" : " · zdarma, bez čísel");
+      : "Vydáváš <b>" + lst(n) + "</b>" + (need ? " · čísla <b>" + esc(rangeText(all) || "–") + "</b> (" + all.length + " z " + need + ")" : "");
     if (btn) { btn.disabled = !n; btn.textContent = n ? "Vydat " + lst(n) + " ✓" : "Vydat"; }
   }
 
