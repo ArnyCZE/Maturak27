@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vánoční akademie 2026 – režie na LED</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+  :root { --gold: #f3d77a; --gold2: #d4af37; --bg: #090b14; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: #000; color: #fff; font-family: "Segoe UI", system-ui, sans-serif; overflow: hidden; }
+  #stage { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+    background: radial-gradient(1200px 700px at 50% 18%, #16203a 0%, #0b0f1c 55%, #05060c 100%); }
+  .snow { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
+  #stage > * { position: relative; z-index: 2; }
+  .corner { position: fixed; top: 3.2vh; left: 0; right: 0; z-index: 3; text-align: center; font-family: "Cinzel", "Georgia", serif;
+    letter-spacing: .14em; text-transform: uppercase; font-size: 2.1vw; color: var(--gold);
+    text-shadow: 0 2px 20px rgba(243,215,122,.35); }
+  .clock { position: fixed; top: 3vh; right: 3vw; z-index: 3; font-variant-numeric: tabular-nums; font-size: 2vw; color: #9fb0d0; }
+  .time { font-size: 7vw; font-weight: 800; color: var(--gold); line-height: 1; font-variant-numeric: tabular-nums; text-shadow: 0 4px 30px rgba(243,215,122,.3); }
+  .act { font-size: 6.4vw; font-weight: 800; line-height: 1.04; margin: 2.4vh 6vw; max-width: 86vw; }
+  .who { font-size: 3.4vw; color: #c7d2e8; margin-top: 1vh; }
+  .next { position: fixed; bottom: 7vh; left: 0; right: 0; z-index: 3; font-size: 2.2vw; color: #8ea2c4; }
+  .next b { color: var(--gold); font-weight: 600; }
+  .flourish { width: 42vw; max-width: 760px; height: 2px; margin: 2vh auto; background: linear-gradient(90deg, transparent, var(--gold2), transparent); }
+
+  /* titulní (klidová) obrazovka */
+  #stage.intro .time, #stage.intro .who, #stage.intro .next { display: none; }
+  .hero { display: none; }
+  #stage.intro .hero { display: block; }
+  .hero h1 { font-family: "Cinzel", "Georgia", serif; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+    font-size: 8vw; line-height: 1.02;
+    background: linear-gradient(180deg, #fff6cf 0%, #f3d77a 42%, #d4af37 62%, #b8860b 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: 0 6px 40px rgba(212,175,55,.25); }
+  .hero .sub { margin-top: 2.6vh; font-size: 2.6vw; letter-spacing: .12em; color: #cdd8ee; text-transform: uppercase; }
+  .heroimg { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .6s; }
+  #stage.intro.hasimg .heroimg { opacity: 1; }
+  #stage.intro.hasimg .hero h1 { text-shadow: 0 4px 30px #000, 0 0 60px rgba(0,0,0,.6); }
+  #stage.intro.hasimg { background: #05060c; }
+
+  /* přestávka / technická pauza */
+  #stage.break .time, #stage.break .who, #stage.break .next, #stage.break .hero { display: none; }
+  .breakbox { display: none; }
+  #stage.break .breakbox { display: block; }
+  .breakbox .big { font-family: "Cinzel", "Georgia", serif; font-size: 7vw; color: var(--gold); letter-spacing: .06em; }
+  .breakbox .small { font-size: 2.6vw; color: #c7d2e8; margin-top: 2.2vh; }
+
+  /* ovládací lišta (schová se sama) */
+  #bar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 10; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;
+    padding: 14px; background: rgba(5,7,14,.86); border-top: 1px solid #243; transition: transform .3s, opacity .3s; }
+  #stage.hidebar ~ #bar { transform: translateY(110%); opacity: 0; }
+  #bar button { font: inherit; font-size: 16px; font-weight: 600; color: #fff; background: #1b2740; border: 1px solid #33467a; border-radius: 10px; padding: 12px 16px; cursor: pointer; }
+  #bar button:hover { border-color: var(--gold2); }
+  #bar .go { background: #24476f; border-color: #3f6aa6; min-width: 140px; font-size: 18px; }
+  #bar .warn { background: #5a3a12; border-color: #a9771f; }
+  #bar .fs { margin-left: auto; }
+
+  /* seznam vystoupení */
+  #list { position: fixed; inset: 0; z-index: 20; background: rgba(4,6,12,.94); display: none; padding: 4vh 6vw; overflow: auto; }
+  #list.on { display: block; }
+  #list h2 { font-family: "Cinzel", serif; color: var(--gold); font-size: 30px; margin-bottom: 18px; letter-spacing: .06em; }
+  .row { display: grid; grid-template-columns: 90px 1fr; gap: 16px; align-items: center; padding: 12px 14px; border-radius: 10px; cursor: pointer; border: 1px solid #1d2a44; margin-bottom: 8px; background: #0e1526; }
+  .row:hover { border-color: var(--gold2); background: #15203a; }
+  .row.cur { background: #24476f; border-color: #79a9ff; }
+  .row .t { font-size: 20px; font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums; }
+  .row .a { font-size: 19px; font-weight: 600; }
+  .row .n { font-size: 14px; color: #9fb0d0; }
+  #list .close { position: fixed; top: 3vh; right: 4vw; font-size: 34px; background: none; border: 0; color: #9fb0d0; cursor: pointer; }
+  .help { position: fixed; bottom: 86px; left: 0; right: 0; text-align: center; color: #6f7f9f; font-size: 14px; z-index: 9; }
+</style>
+</head>
+<body>
+
+<canvas class="snow" id="snow"></canvas>
+
+<div id="stage" class="intro">
+  <img class="heroimg" id="heroimg" alt="">
+  <div class="corner" id="corner">Vánoční akademie 2026</div>
+  <div class="clock" id="clock"></div>
+
+  <div class="hero">
+    <h1>Vánoční<br>akademie</h1>
+    <div class="sub">Gymnázium Pardubice · Dašická · 2026</div>
+  </div>
+
+  <div class="time" id="t"></div>
+  <div class="act" id="a"></div>
+  <div class="who" id="w"></div>
+  <div class="next" id="n"></div>
+
+  <div class="breakbox">
+    <div class="big" id="bktitle">Přestávka</div>
+    <div class="flourish"></div>
+    <div class="small" id="bktext">Za chvíli pokračujeme</div>
+  </div>
+</div>
+
+<div class="help" id="help">Klikni kamkoliv = celá obrazovka · mezerník/šipky = další/zpět · myš dole = ovládání</div>
+
+<div id="bar">
+  <button id="prev">◀ Předchozí</button>
+  <button class="go" id="next">DALŠÍ ▶</button>
+  <button id="listbtn">Seznam vystoupení</button>
+  <button id="mod">Moderátoři</button>
+  <button class="warn" id="pause">Přestávka</button>
+  <button class="warn" id="tech">Technická pauza</button>
+  <button id="title">Úvodní obrazovka</button>
+  <button class="fs" id="fs">Celá obrazovka</button>
+</div>
+
+<div id="list">
+  <button class="close" id="listclose">×</button>
+  <h2>Vyber, co jde na obrazovku</h2>
+  <div id="rows"></div>
+</div>
+
+<script>
+var PROGRAM = [
+  { t: "9:05", a: "Vítěz aerobicu I.", who: "", n: "playback" },
+  { t: "9:09", a: "Vítěz aerobicu II.", who: "", n: "playback" },
+  { t: "9:13", a: "Divadelní představení se zpěvem", who: "Filip Müller · 6.B" },
+  { t: "9:22", a: "Tanec a zpívání", who: "Vojtěch Mandys · 2.B" },
+  { t: "9:28", a: "Zpěv", who: "Elizabeth Escobar · 4.F" },
+  { t: "9:32", a: "Zpěv jedné písně", who: "Štěpán Koupil · 4.B" },
+  { t: "9:36", a: "Kytara: Blackbird, Horizons", who: "Filip Müller · 6.B" },
+  { t: "9:40", a: "Vánoční písničky", who: "Ema Kremlová · 3.B" },
+  { t: "9:45", a: "Dvě vánoční písničky, sestry", who: "Markéta Zitková · 4.B" },
+  { t: "9:49", a: "Evil laugh contest", who: "Hugo Lejsek · 8.B" },
+  { t: "10:00", a: "Zpěv a hra na nástroje", who: "Sofie Leonets · 2.A" },
+  { t: "10:05", a: "Sborový zpěv", who: "Jakub Dostál · 3.H" },
+  { t: "10:09", a: "Country: Cotton Eye Joe", who: "Pavla Pokorná · 5.AB" },
+  { t: "10:14", a: "Taneční vystoupení", who: "Zuzana Burianová · učitelé" }
+];
+
+var $ = function (id) { return document.getElementById(id); };
+var stage = $("stage"), idx = -1;
+
+function show(i) {
+  idx = i;
+  stage.className = "";
+  var p = PROGRAM[i];
+  $("t").textContent = p.t;
+  $("a").textContent = p.a;
+  $("w").textContent = p.who || "";
+  var nx = PROGRAM[i + 1];
+  $("n").innerHTML = nx ? "Další: <b>" + nx.a + "</b>" + (nx.who ? " · " + nx.who : "") : "Poslední vystoupení";
+  renderRows();
+}
+function intro() { idx = -1; stage.className = "intro" + (heroReady ? " hasimg" : ""); renderRows(); }
+function moder() { stage.className = "break"; $("bktitle").textContent = "Moderátoři"; $("bktext").textContent = "Uvádějí další vystoupení"; }
+function brk(title, text) { stage.className = "break"; $("bktitle").textContent = title; $("bktext").textContent = text; }
+
+$("next").onclick = function () { if (idx < PROGRAM.length - 1) show(idx + 1); };
+$("prev").onclick = function () { if (idx > 0) show(idx - 1); else intro(); };
+$("mod").onclick = moder;
+$("pause").onclick = function () { brk("Přestávka", "Za chvíli pokračujeme"); };
+$("tech").onclick = function () { brk("Technická pauza", "Pracujeme na tom, děkujeme za strpení"); };
+$("title").onclick = intro;
+$("listbtn").onclick = function () { $("list").classList.add("on"); renderRows(); };
+$("listclose").onclick = function () { $("list").classList.remove("on"); };
+
+function renderRows() {
+  var h = "";
+  h += '<div class="row' + (idx === -1 ? " cur" : "") + '" data-i="-1"><div class="t">—</div><div><div class="a">Úvodní obrazovka</div><div class="n">Vánoční akademie 2026</div></div></div>';
+  PROGRAM.forEach(function (p, i) {
+    h += '<div class="row' + (i === idx ? " cur" : "") + '" data-i="' + i + '"><div class="t">' + p.t + '</div><div><div class="a">' + p.a + '</div><div class="n">' + (p.who || p.n || "") + '</div></div></div>';
+  });
+  $("rows").innerHTML = h;
+}
+$("rows").onclick = function (e) {
+  var r = e.target.closest(".row"); if (!r) return;
+  var i = +r.getAttribute("data-i");
+  if (i === -1) intro(); else show(i);
+  $("list").classList.remove("on");
+};
+
+/* klávesy */
+document.addEventListener("keydown", function (e) {
+  if (e.key === " " || e.key === "ArrowRight") { e.preventDefault(); $("next").click(); }
+  else if (e.key === "ArrowLeft") { e.preventDefault(); $("prev").click(); }
+  else if (e.key === "Escape") { $("list").classList.remove("on"); }
+  else if (e.key.toLowerCase() === "l") { $("listbtn").click(); }
+});
+
+/* celá obrazovka na klik mimo ovládání */
+$("fs").onclick = function (e) { e.stopPropagation(); toggleFs(); };
+function toggleFs() {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen().catch(function () {});
+}
+document.addEventListener("click", function (e) {
+  if (e.target.closest("#bar") || e.target.closest("#list")) return;
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(function () {});
+});
+
+/* ovládací lišta se schová, když se myš nehýbe */
+var hideT;
+function activity() {
+  stage.classList.remove("hidebar");
+  $("help").style.opacity = "1";
+  clearTimeout(hideT);
+  hideT = setTimeout(function () { stage.classList.add("hidebar"); $("help").style.opacity = "0"; }, 4000);
+}
+["mousemove", "touchstart", "keydown"].forEach(function (ev) { document.addEventListener(ev, activity); });
+activity();
+/* CSS cílí #stage.hidebar ~ #bar – přesuneme bar za stage kvůli selektoru */
+
+/* hodiny */
+function tick() {
+  var d = new Date();
+  $("clock").textContent = d.getHours() + ":" + ("0" + d.getMinutes()).slice(-2);
+  setTimeout(tick, 1000);
+}
+tick();
+
+/* sváteční grafika na pozadí úvodu, když existuje */
+var heroReady = false;
+var hi = $("heroimg");
+hi.onload = function () { heroReady = true; if (idx === -1) stage.classList.add("hasimg"); };
+hi.onerror = function () { heroReady = false; };
+hi.src = "vanocni-akademie.jpg?v=1";
+
+/* padající sníh */
+(function () {
+  var c = $("snow"), x = c.getContext("2d"), W, H, flakes = [];
+  function size() { W = c.width = innerWidth; H = c.height = innerHeight; }
+  size(); addEventListener("resize", size);
+  for (var i = 0; i < 90; i++) flakes.push({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 2.4 + 0.6, s: Math.random() * 0.6 + 0.2, d: Math.random() * 1 });
+  function draw() {
+    x.clearRect(0, 0, W, H);
+    x.fillStyle = "rgba(255,255,255,.75)";
+    x.beginPath();
+    flakes.forEach(function (f) {
+      x.moveTo(f.x, f.y); x.arc(f.x, f.y, f.r, 0, 6.3);
+      f.y += f.s + f.r * 0.25; f.x += Math.sin(f.d + f.y * 0.01) * 0.3;
+      if (f.y > H + 5) { f.y = -5; f.x = Math.random() * W; }
+    });
+    x.fill();
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+intro();
+</script>
+</body>
+</html>
