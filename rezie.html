@@ -11,8 +11,7 @@
   html, body { height: 100%; background: #000; color: #fff; font-family: "Segoe UI", system-ui, sans-serif; overflow: hidden; }
   .snow { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
   #stage { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
-    background: radial-gradient(1200px 700px at 50% 18%, #16203a 0%, #0b0f1c 55%, #05060c 100%);
-    opacity: 1; transition: opacity .22s ease; }
+    background: radial-gradient(1200px 700px at 50% 18%, #16203a 0%, #0b0f1c 55%, #05060c 100%); opacity: 1; transition: opacity .22s ease; }
   #stage.fade { opacity: 0; }
   #stage > *:not(.corner):not(.clock):not(.heroimg) { position: relative; z-index: 2; }
   .corner { position: fixed; top: 3.2vh; left: 0; right: 0; z-index: 3; text-align: center; font-family: "Cinzel", "Georgia", serif;
@@ -73,6 +72,21 @@
   #list .close { position: fixed; top: 3vh; right: 4vw; font-size: 34px; background: none; border: 0; color: #9fb0d0; cursor: pointer; }
   .help { position: fixed; bottom: 86px; left: 0; right: 0; text-align: center; color: #6f7f9f; font-size: 14px; z-index: 9; transition: opacity .3s; }
   body.hidebar .help { opacity: 0; }
+
+  /* spojení s tabulí */
+  .link { position: fixed; top: 3vh; left: 3vw; z-index: 11; font-size: 14px; color: #6f86a8; display: flex; align-items: center; gap: 7px; }
+  .link .dot { width: 9px; height: 9px; border-radius: 50%; background: #e5555f; }
+  .link.on .dot { background: #46c06a; box-shadow: 0 0 8px #46c06a; }
+  body.hidebar .link { opacity: 0; transition: opacity .3s; }
+
+  /* režim OVLADAČ (telefon) */
+  body.remote #stage { filter: brightness(.9); }
+  body.remote .heroimg { display: none; }
+  body.remote #bar { position: static; transform: none !important; opacity: 1 !important; }
+  body.remote.hidebar #bar { transform: none !important; opacity: 1 !important; }
+  .remotehint { display: none; }
+  body.remote .remotehint { display: block; position: fixed; top: 3vh; left: 0; right: 0; text-align: center; color: var(--gold); font-size: 15px; z-index: 11; }
+  body.remote #bar .fs { display: none; }
 </style>
 </head>
 <body>
@@ -106,6 +120,8 @@
   </div>
 </div>
 
+<div class="link" id="link"><span class="dot"></span><span id="linktext">Připojuji…</span></div>
+<div class="remotehint">OVLADAČ · co klikneš, uvidí tabule</div>
 <div class="help" id="help">Klik = celá obrazovka &middot; mezerník/šipky = další/zpět &middot; pohni myší dole = ovládání</div>
 
 <div id="bar">
@@ -144,23 +160,24 @@ var PROGRAM = [
   { t: "10:14", a: "Taneční vystoupení", who: "Zuzana Burianová · učitelé" }
 ];
 var SOUNDCHECK = [
-  ["7:00", "Sofie Leonets – zpěv a nástroje"],
-  ["7:10", "Jakub Dostál – sborový zpěv"],
-  ["7:20", "Markéta Zitková – sestry, vánoční písničky"],
-  ["7:30", "Filip Müller – kytara"],
-  ["7:40", "Filip Müller – divadlo se zpěvem"],
-  ["7:50", "Zuzana Burianová – taneční vystoupení"],
-  ["8:00", "Vojtěch Mandys – tanec a zpívání"],
-  ["8:10", "Ema Kremlová – vánoční písničky"],
-  ["8:20", "Štěpán Koupil – zpěv jedné písně"],
-  ["8:30", "Elizabeth Escobar – zpěv"]
+  ["7:00", "Sofie Leonets – zpěv a nástroje"], ["7:10", "Jakub Dostál – sborový zpěv"],
+  ["7:20", "Markéta Zitková – sestry, vánoční písničky"], ["7:30", "Filip Müller – kytara"],
+  ["7:40", "Filip Müller – divadlo se zpěvem"], ["7:50", "Zuzana Burianová – taneční vystoupení"],
+  ["8:00", "Vojtěch Mandys – tanec a zpívání"], ["8:10", "Ema Kremlová – vánoční písničky"],
+  ["8:20", "Štěpán Koupil – zpěv jedné písně"], ["8:30", "Elizabeth Escobar – zpěv"]
 ];
 
 var $ = function (id) { return document.getElementById(id); };
 var stage = $("stage"), idx = -1, mode = "intro";
 
-function go(fn) { stage.classList.add("fade"); setTimeout(function () { fn(); stage.classList.remove("fade"); }, 180); }
-function apply() {
+var params = new URLSearchParams(location.search);
+var isRemote = params.has("ovladac") || params.has("telefon");
+var ROOM = (params.get("room") || "mat-dasak-akademie-2026-r9x7qk2").replace(/[^a-zA-Z0-9_-]/g, "");
+var NTFY = "https://ntfy.sh/" + ROOM;
+var selfId = Math.random().toString(36).slice(2);
+if (isRemote) document.body.classList.add("remote");
+
+function render() {
   stage.className = mode + (mode === "intro" && heroReady ? " hasimg" : "");
   if (mode === "act") {
     var p = PROGRAM[idx];
@@ -170,19 +187,28 @@ function apply() {
   }
   renderRows();
 }
-function show(i) { go(function () { mode = "act"; idx = i; apply(); }); }
-function intro() { go(function () { mode = "intro"; idx = -1; apply(); }); }
-function moder() { go(function () { mode = "break"; $("bktitle").textContent = "Moderátoři"; $("bktext").textContent = "Uvádějí další vystoupení"; apply(); }); }
-function brk(title, text) { go(function () { mode = "break"; $("bktitle").textContent = title; $("bktext").textContent = text; apply(); }); }
-function sched() { go(function () { mode = "sched"; apply(); }); }
+function fade(fn) { stage.classList.add("fade"); setTimeout(function () { fn(); stage.classList.remove("fade"); }, 180); }
 
-$("next").onclick = function () { if (mode === "act" && idx < PROGRAM.length - 1) show(idx + 1); else if (mode !== "act") show(Math.max(0, idx)); };
-$("prev").onclick = function () { if (mode === "act" && idx > 0) show(idx - 1); else intro(); };
-$("mod").onclick = moder;
-$("pause").onclick = function () { brk("Přestávka", "Za chvíli pokračujeme"); };
-$("tech").onclick = function () { brk("Technická pauza", "Pracujeme na tom, děkujeme za strpení"); };
-$("schedbtn").onclick = sched;
-$("title").onclick = intro;
+/* jediné místo, kam míří ovládání – projeví se lokálně i na druhém zařízení */
+function dispatch(cmd, fromRemote) {
+  fade(function () {
+    if (cmd.t === "act") { mode = "act"; idx = cmd.i; }
+    else if (cmd.t === "intro") { mode = "intro"; idx = -1; }
+    else if (cmd.t === "sched") { mode = "sched"; }
+    else if (cmd.t === "mod") { mode = "break"; $("bktitle").textContent = "Moderátoři"; $("bktext").textContent = "Uvádějí další vystoupení"; }
+    else if (cmd.t === "break") { mode = "break"; $("bktitle").textContent = cmd.title; $("bktext").textContent = cmd.text; }
+    render();
+  });
+  if (!fromRemote) publish(cmd);
+}
+
+$("next").onclick = function () { if (mode === "act" && idx < PROGRAM.length - 1) dispatch({ t: "act", i: idx + 1 }); else if (mode !== "act") dispatch({ t: "act", i: Math.max(0, idx) }); };
+$("prev").onclick = function () { if (mode === "act" && idx > 0) dispatch({ t: "act", i: idx - 1 }); else dispatch({ t: "intro" }); };
+$("mod").onclick = function () { dispatch({ t: "mod" }); };
+$("pause").onclick = function () { dispatch({ t: "break", title: "Přestávka", text: "Za chvíli pokračujeme" }); };
+$("tech").onclick = function () { dispatch({ t: "break", title: "Technická pauza", text: "Pracujeme na tom, děkujeme za strpení" }); };
+$("schedbtn").onclick = function () { dispatch({ t: "sched" }); };
+$("title").onclick = function () { dispatch({ t: "intro" }); };
 $("listbtn").onclick = function () { $("list").classList.add("on"); renderRows(); };
 $("listclose").onclick = function () { $("list").classList.remove("on"); };
 
@@ -198,7 +224,7 @@ function renderRows() {
 $("rows").onclick = function (e) {
   var r = e.target.closest(".row"); if (!r) return;
   var i = +r.getAttribute("data-i");
-  if (i === -1) intro(); else if (i === -2) sched(); else show(i);
+  if (i === -1) dispatch({ t: "intro" }); else if (i === -2) dispatch({ t: "sched" }); else dispatch({ t: "act", i: i });
   $("list").classList.remove("on");
 };
 
@@ -209,15 +235,15 @@ document.addEventListener("keydown", function (e) {
   else if (e.key.toLowerCase() === "l") { $("listbtn").click(); }
 });
 
-$("fs").onclick = function (e) { e.stopPropagation(); toggleFs(); };
-function toggleFs() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(function () {}); }
-document.addEventListener("click", function (e) {
+/* celá obrazovka jen na displeji, ne na ovladači */
+$("fs").onclick = function (e) { e.stopPropagation(); if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(function () {}); };
+if (!isRemote) document.addEventListener("click", function (e) {
   if (e.target.closest("#bar") || e.target.closest("#list")) return;
   if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(function () {});
 });
 
 var hideT;
-function activity() { document.body.classList.remove("hidebar"); clearTimeout(hideT); hideT = setTimeout(function () { document.body.classList.add("hidebar"); }, 4000); }
+function activity() { document.body.classList.remove("hidebar"); clearTimeout(hideT); hideT = setTimeout(function () { if (!isRemote) document.body.classList.add("hidebar"); }, 4000); }
 ["mousemove", "touchstart", "keydown"].forEach(function (ev) { document.addEventListener(ev, activity); });
 activity();
 
@@ -229,6 +255,30 @@ hi.onload = function () { heroReady = true; if (mode === "intro") stage.classLis
 hi.onerror = function () { heroReady = false; };
 hi.src = "vanocni-akademie.jpg?v=1";
 
+/* ---------- propojení telefon ↔ tabule přes ntfy.sh (bez instalace) ---------- */
+function publish(cmd) {
+  try { fetch(NTFY, { method: "POST", body: JSON.stringify({ id: selfId, cmd: cmd }) }); } catch (e) {}
+}
+var es;
+function connect() {
+  try { es = new EventSource(NTFY + "/sse"); } catch (e) { setLink(false); return; }
+  es.onopen = function () { setLink(true); };
+  es.onerror = function () { setLink(false); };
+  es.onmessage = function (ev) {
+    var d; try { d = JSON.parse(ev.data); } catch (e) { return; }
+    if (d.event && d.event !== "message") { if (d.event === "open") setLink(true); return; }
+    var body; try { body = JSON.parse(d.message); } catch (e) { return; }
+    if (!body || body.id === selfId || !body.cmd) return;
+    dispatch(body.cmd, true);
+  };
+}
+function setLink(ok) {
+  $("link").classList.toggle("on", ok);
+  $("linktext").textContent = ok ? (isRemote ? "Ovládáš tabuli" : "Tabule připravená") : "Spojuji…";
+}
+connect();
+setInterval(function () { if (es && es.readyState === 2) connect(); }, 8000);
+
 (function () {
   var c = $("snow"), x = c.getContext("2d"), W, H, flakes = [];
   function size() { W = c.width = innerWidth; H = c.height = innerHeight; }
@@ -236,17 +286,13 @@ hi.src = "vanocni-akademie.jpg?v=1";
   for (var i = 0; i < 90; i++) flakes.push({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 2.4 + 0.6, s: Math.random() * 0.6 + 0.2, d: Math.random() * 6 });
   function draw() {
     x.clearRect(0, 0, W, H); x.fillStyle = "rgba(255,255,255,.75)"; x.beginPath();
-    flakes.forEach(function (f) {
-      x.moveTo(f.x, f.y); x.arc(f.x, f.y, f.r, 0, 6.3);
-      f.y += f.s + f.r * 0.25; f.x += Math.sin(f.d + f.y * 0.01) * 0.3;
-      if (f.y > H + 5) { f.y = -5; f.x = Math.random() * W; }
-    });
+    flakes.forEach(function (f) { x.moveTo(f.x, f.y); x.arc(f.x, f.y, f.r, 0, 6.3); f.y += f.s + f.r * 0.25; f.x += Math.sin(f.d + f.y * 0.01) * 0.3; if (f.y > H + 5) { f.y = -5; f.x = Math.random() * W; } });
     x.fill(); requestAnimationFrame(draw);
   }
   draw();
 })();
 
-apply();
+render();
 </script>
 </body>
 </html>
