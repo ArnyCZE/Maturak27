@@ -92,6 +92,7 @@
   .remotehint { display: none; }
   body.remote .remotehint { display: block; position: fixed; top: 3vh; left: 0; right: 0; text-align: center; color: var(--gold); font-size: 15px; z-index: 11; }
   body.remote #bar .fs { display: none; }
+  .link, .remotehint { display: none !important; }
 </style>
 </head>
 <body>
@@ -261,9 +262,7 @@ hi.onerror = function () { heroReady = false; };
 hi.src = "vanocni-akademie.jpg?v=1";
 
 /* ---------- propojení telefon ↔ tabule přes ntfy.sh (bez instalace) ---------- */
-function publish(cmd) {
-  try { fetch(NTFY, { method: "POST", body: JSON.stringify({ id: selfId, cmd: cmd }) }); } catch (e) {}
-}
+function publish(cmd) {}
 var es;
 function connect() {
   try { es = new EventSource(NTFY + "/sse"); } catch (e) { setLink(false); return; }
@@ -281,8 +280,7 @@ function setLink(ok) {
   $("link").classList.toggle("on", ok);
   $("linktext").textContent = ok ? (isRemote ? "Ovládáš tabuli" : "Tabule připravená") : "Spojuji…";
 }
-connect();
-setInterval(function () { if (es && es.readyState === 2) connect(); }, 8000);
+/* ovladač vypnutý – stránka jen promítá, přepínáš ji přímo na notebooku (mezerník/šipky/tlačítka) */
 
 (function () {
   var c = $("snow"), x = c.getContext("2d"), W, H, flakes = [];
