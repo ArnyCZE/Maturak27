@@ -3,101 +3,83 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vánoční akademie 2026 – režie na LED</title>
+<title>Vánoční akademie 2026 – režie na projekci</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-  :root { --gold: #f3d77a; --gold2: #d4af37; }
+  :root { --red: #e3263b; --navy: #10113b; }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-  html, body { height: 100%; background: #000; color: #fff; font-family: "Outfit", "Segoe UI", system-ui, sans-serif; overflow: hidden; }
-  .snow { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
-  #stage { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
-    background: radial-gradient(1200px 700px at 50% 18%, #16203a 0%, #0b0f1c 55%, #05060c 100%); opacity: 1; transition: opacity .22s ease; }
+  html, body { height: 100%; background: #000; color: #f5f6f8; font-family: "Inter", system-ui, sans-serif; overflow: hidden; }
+  #stage { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; opacity: 1; transition: opacity .22s ease; }
+  #stage::before { content: ""; position: fixed; inset: 0; z-index: -2; background:
+    radial-gradient(ellipse 65% 45% at 50% -5%, rgba(38,42,140,.5), transparent 70%),
+    radial-gradient(ellipse 45% 45% at 8% 100%, rgba(227,38,59,.14), transparent 70%),
+    radial-gradient(ellipse 45% 45% at 92% 100%, rgba(46,110,224,.12), transparent 70%),
+    repeating-linear-gradient(115deg, transparent 0 150px, rgba(120,140,255,.028) 150px 230px), #000; }
   #stage.fade { opacity: 0; }
   #stage > *:not(.corner):not(.clock):not(.heroimg) { position: relative; z-index: 2; }
-  .corner { position: fixed; top: 3.2vh; left: 0; right: 0; z-index: 3; text-align: center; font-family: "Cinzel", "Georgia", serif;
-    letter-spacing: .14em; text-transform: uppercase; font-size: 2.1vw; color: var(--gold); text-shadow: 0 2px 20px rgba(243,215,122,.35); }
-  .clock { position: fixed; top: 3vh; right: 3vw; z-index: 3; font-variant-numeric: tabular-nums; font-size: 2vw; color: #9fb0d0; }
-  .time { font-size: 7vw; font-weight: 800; color: var(--gold); line-height: 1; font-variant-numeric: tabular-nums; text-shadow: 0 4px 30px rgba(243,215,122,.3); }
-  .act { font-size: 6.2vw; font-weight: 800; line-height: 1.04; margin: 2.4vh 6vw; max-width: 86vw; }
-  .who { font-size: 3.2vw; color: #c7d2e8; margin-top: 1vh; }
-  .next { margin-top: 3.2vh; font-size: 2.1vw; color: #8ea2c4; }
-  .next b { color: var(--gold); font-weight: 600; }
-  .flourish { width: 42vw; max-width: 760px; height: 2px; margin: 2vh auto; background: linear-gradient(90deg, transparent, var(--gold2), transparent); }
+  .heroimg { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .6s; }
+  #stage.intro.hasimg .heroimg { opacity: .32; }
+
+  .corner { position: fixed; top: 4vh; left: 0; right: 0; z-index: 3; text-align: center; font-weight: 800; text-transform: uppercase;
+    letter-spacing: .22em; font-size: 1.5vw; color: #fff; }
+  .clock { position: fixed; top: 3.6vh; right: 3vw; z-index: 3; font-variant-numeric: tabular-nums; font-size: 1.7vw; color: #8a90a0; font-weight: 700; }
+
+  .time { font-family: "Bebas Neue", "Arial Narrow", sans-serif; font-size: 11vw; line-height: .9; color: var(--red); font-variant-numeric: tabular-nums; }
+  .act { font-family: "Bebas Neue", "Arial Narrow", sans-serif; font-size: 9vw; line-height: .9; text-transform: uppercase; letter-spacing: .01em; margin: 1.5vh 5vw 0; max-width: 90vw; }
+  .who { font-weight: 700; font-size: 2.6vw; color: #c3c8da; margin-top: 2.2vh; text-transform: uppercase; letter-spacing: .06em; }
+  .next { margin-top: 3.4vh; font-size: 1.7vw; color: #8a90a0; font-weight: 600; }
+  .next b { color: #fff; }
+  .redline { width: 36vw; max-width: 620px; height: 4px; margin: 2.4vh auto 0; background: var(--red); transform: skewX(-20deg); }
 
   .hero { display: none; }
   #stage.intro .hero { display: block; }
-  .hero h1 { font-family: "Cinzel", "Georgia", serif; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; font-size: 8vw; line-height: 1.02;
-    background: linear-gradient(180deg, #fff6cf 0%, #f3d77a 42%, #d4af37 62%, #b8860b 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
-    text-shadow: 0 6px 40px rgba(212,175,55,.25); }
-  .hero .sub { margin-top: 2.6vh; font-size: 2.6vw; letter-spacing: .12em; color: #cdd8ee; text-transform: uppercase; }
-  .heroimg { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .6s; }
-  #stage.intro.hasimg .heroimg { opacity: 1; }
-  #stage.intro.hasimg .hero h1 { text-shadow: 0 4px 30px #000, 0 0 60px rgba(0,0,0,.7); }
-  #stage.intro.hasimg { background: #05060c; }
+  .hero h1 { font-family: "Bebas Neue", "Arial Narrow", sans-serif; text-transform: uppercase; font-size: 15vw; line-height: .82; color: #fff; text-shadow: 0 8px 40px rgba(0,0,0,.6); }
+  .hero .sub { margin-top: 2.4vh; font-weight: 800; text-transform: uppercase; letter-spacing: .18em; font-size: 1.9vw; color: #c3c8da; }
+  .hero .sub .red { color: var(--red); }
 
   .breakbox { display: none; }
   #stage.break .breakbox { display: block; }
-  .breakbox .big { font-family: "Cinzel", "Georgia", serif; font-size: 7vw; color: var(--gold); letter-spacing: .06em; }
-  .breakbox .small { font-size: 2.6vw; color: #c7d2e8; margin-top: 2.2vh; }
+  .breakbox .big { font-family: "Bebas Neue", "Arial Narrow", sans-serif; font-size: 11vw; line-height: .9; text-transform: uppercase; color: #fff; }
+  .breakbox .small { font-size: 2.4vw; color: #c3c8da; margin-top: 2.4vh; text-transform: uppercase; letter-spacing: .05em; font-weight: 600; }
 
-  .sched { display: none; width: 86vw; max-width: 1100px; }
+  .sched { display: none; width: 88vw; max-width: 1150px; }
   #stage.sched .sched { display: block; }
-  .sched h2 { font-family: "Cinzel", serif; color: var(--gold); font-size: 4.4vw; letter-spacing: .06em; margin-bottom: 2.4vh; }
-  .sched .line { display: grid; grid-template-columns: 2.6fr 7fr; gap: 1.6vw; padding: 0.7vh 0; font-size: 2.1vw; border-bottom: 1px solid rgba(255,255,255,.08); }
-  .sched .line .lt { color: var(--gold); font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
-  .sched .line .lw { text-align: left; color: #e7eefb; }
+  .sched h2 { font-family: "Bebas Neue", "Arial Narrow", sans-serif; font-size: 6vw; line-height: 1; text-transform: uppercase; color: #fff; margin-bottom: 3vh; }
+  .sched .line { display: grid; grid-template-columns: 2.4fr 7fr; gap: 1.6vw; padding: .75vh 0; font-size: 2.1vw; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .sched .line .lt { font-family: "Bebas Neue", "Arial Narrow", sans-serif; color: var(--red); font-size: 2.6vw; text-align: right; font-variant-numeric: tabular-nums; }
+  .sched .line .lw { text-align: left; color: #e7eefb; font-weight: 600; }
 
-  #stage.intro .time, #stage.intro .who, #stage.intro .next,
-  #stage.break .time, #stage.break .who, #stage.break .next,
-  #stage.sched .time, #stage.sched .who, #stage.sched .next { display: none; }
+  #stage.intro .time, #stage.intro .who, #stage.intro .next, #stage.intro .redline,
+  #stage.break .time, #stage.break .who, #stage.break .next, #stage.break .redline,
+  #stage.sched .time, #stage.sched .who, #stage.sched .next, #stage.sched .redline { display: none; }
 
   #bar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 10; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;
-    padding: 14px; background: rgba(5,7,14,.88); border-top: 1px solid #243; transition: transform .3s, opacity .3s; }
-  body.hidebar #bar { transform: translateY(115%); opacity: 0; }
-  #bar button { font: inherit; font-size: 16px; font-weight: 600; color: #fff; background: #1b2740; border: 1px solid #33467a; border-radius: 10px; padding: 12px 15px; cursor: pointer; }
-  #bar button:hover { border-color: var(--gold2); }
-  #bar .go { background: #24476f; border-color: #3f6aa6; min-width: 140px; font-size: 18px; }
-  #bar .warn { background: #5a3a12; border-color: #a9771f; }
+    padding: 14px; background: rgba(4,4,8,.9); border-top: 3px solid var(--red); transition: transform .3s, opacity .3s; }
+  body.hidebar #bar { transform: translateY(120%); opacity: 0; }
+  #bar button { font: inherit; font-size: 16px; font-weight: 700; color: #fff; background: #15161b; border: 1px solid #333; border-radius: 10px; padding: 12px 15px; cursor: pointer; }
+  #bar button:hover { border-color: var(--red); }
+  #bar .go { background: var(--red); border-color: var(--red); min-width: 140px; font-size: 18px; }
+  #bar .warn { background: #1f1f26; border-color: #6a6a7a; }
   #bar .fs { margin-left: auto; }
 
-  #list { position: fixed; inset: 0; z-index: 20; background: rgba(4,6,12,.95); display: none; padding: 4vh 6vw; overflow: auto; }
+  #list { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.95); display: none; padding: 4vh 6vw; overflow: auto; }
   #list.on { display: block; }
-  #list h2 { font-family: "Cinzel", serif; color: var(--gold); font-size: 30px; margin-bottom: 18px; letter-spacing: .06em; }
-  .row { display: grid; grid-template-columns: 90px 1fr; gap: 16px; align-items: center; padding: 12px 14px; border-radius: 10px; cursor: pointer; border: 1px solid #1d2a44; margin-bottom: 8px; background: #0e1526; }
-  .row:hover { border-color: var(--gold2); background: #15203a; }
-  .row.cur { background: #24476f; border-color: #79a9ff; }
-  .row .t { font-size: 20px; font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums; }
-  .row .a { font-size: 19px; font-weight: 600; }
-  .row .n { font-size: 14px; color: #9fb0d0; }
-  #list .close { position: fixed; top: 3vh; right: 4vw; font-size: 34px; background: none; border: 0; color: #9fb0d0; cursor: pointer; }
-  .help { position: fixed; bottom: 86px; left: 0; right: 0; text-align: center; color: #6f7f9f; font-size: 14px; z-index: 9; transition: opacity .3s; }
+  #list h2 { font-family: "Bebas Neue", "Arial Narrow", sans-serif; color: #fff; font-size: 40px; margin-bottom: 18px; }
+  .row { display: grid; grid-template-columns: 90px 1fr; gap: 16px; align-items: center; padding: 12px 14px; border-radius: 10px; cursor: pointer; border: 1px solid #222; margin-bottom: 8px; background: #0c0c0e; }
+  .row:hover { border-color: var(--red); background: #141418; }
+  .row.cur { background: #2a0e12; border-color: var(--red); }
+  .row .t { font-family: "Bebas Neue", "Arial Narrow", sans-serif; font-size: 26px; color: var(--red); font-variant-numeric: tabular-nums; }
+  .row .a { font-size: 19px; font-weight: 700; }
+  .row .n { font-size: 14px; color: #9ba1aa; }
+  #list .close { position: fixed; top: 3vh; right: 4vw; font-size: 34px; background: none; border: 0; color: #9ba1aa; cursor: pointer; }
+  .help { position: fixed; bottom: 86px; left: 0; right: 0; text-align: center; color: #5f646c; font-size: 14px; z-index: 9; transition: opacity .3s; }
   body.hidebar .help { opacity: 0; }
-
-  /* spojení s tabulí */
-  .link { position: fixed; top: 3vh; left: 3vw; z-index: 11; font-size: 14px; color: #6f86a8; display: flex; align-items: center; gap: 7px; }
-  .link .dot { width: 9px; height: 9px; border-radius: 50%; background: #e5555f; }
-  .link.on .dot { background: #46c06a; box-shadow: 0 0 8px #46c06a; }
-  body.hidebar .link { opacity: 0; transition: opacity .3s; }
-
-  /* režim OVLADAČ (telefon) */
-  body.remote #stage { filter: brightness(.9); }
-  body.remote .heroimg { display: none; }
-  body.remote #bar, body.remote.hidebar #bar { transform: none !important; opacity: 1 !important; z-index: 40; gap: 12px; padding: 18px 12px; }
-  body.remote #bar button { font-size: 18px; padding: 16px 16px; }
-  body.remote .hero, body.remote .snow, body.remote .help { display: none; }
-  body.remote #stage { background: #0a0f1c; }
-  .remotehint { display: none; }
-  body.remote .remotehint { display: block; position: fixed; top: 3vh; left: 0; right: 0; text-align: center; color: var(--gold); font-size: 15px; z-index: 11; }
-  body.remote #bar .fs { display: none; }
-  .link, .remotehint { display: none !important; }
 </style>
 </head>
 <body>
-
-<canvas class="snow" id="snow"></canvas>
 
 <div id="stage" class="intro">
   <img class="heroimg" id="heroimg" alt="">
@@ -106,17 +88,18 @@
 
   <div class="hero">
     <h1>Vánoční<br>akademie</h1>
-    <div class="sub">Gymnázium Pardubice &middot; Dašická &middot; 2026</div>
+    <div class="sub">Gymnázium Pardubice <span class="red">&middot;</span> Dašická <span class="red">&middot;</span> 2026</div>
   </div>
 
   <div class="time" id="t"></div>
   <div class="act" id="a"></div>
   <div class="who" id="w"></div>
+  <div class="redline"></div>
   <div class="next" id="n"></div>
 
   <div class="breakbox">
     <div class="big" id="bktitle">Přestávka</div>
-    <div class="flourish"></div>
+    <div class="redline"></div>
     <div class="small" id="bktext">Za chvíli pokračujeme</div>
   </div>
 
@@ -126,8 +109,6 @@
   </div>
 </div>
 
-<div class="link" id="link"><span class="dot"></span><span id="linktext">Připojuji…</span></div>
-<div class="remotehint">OVLADAČ · co klikneš, uvidí tabule</div>
 <div class="help" id="help">Klik = celá obrazovka &middot; mezerník/šipky = další/zpět &middot; pohni myší dole = ovládání</div>
 
 <div id="bar">
@@ -176,13 +157,6 @@ var SOUNDCHECK = [
 var $ = function (id) { return document.getElementById(id); };
 var stage = $("stage"), idx = -1, mode = "intro";
 
-var params = new URLSearchParams(location.search);
-var isRemote = params.has("ovladac") || params.has("telefon");
-var ROOM = (params.get("room") || "mat-dasak-akademie-2026-r9x7qk2").replace(/[^a-zA-Z0-9_-]/g, "");
-var NTFY = "https://ntfy.sh/" + ROOM;
-var selfId = Math.random().toString(36).slice(2);
-if (isRemote) document.body.classList.add("remote");
-
 function render() {
   stage.className = mode + (mode === "intro" && heroReady ? " hasimg" : "");
   if (mode === "act") {
@@ -193,28 +167,20 @@ function render() {
   }
   renderRows();
 }
-function fade(fn) { stage.classList.add("fade"); setTimeout(function () { fn(); stage.classList.remove("fade"); }, 180); }
+function go(fn) { stage.classList.add("fade"); setTimeout(function () { fn(); render(); stage.classList.remove("fade"); }, 180); }
+function show(i) { go(function () { mode = "act"; idx = i; }); }
+function intro() { go(function () { mode = "intro"; idx = -1; }); }
+function moder() { go(function () { mode = "break"; $("bktitle").textContent = "Moderátoři"; $("bktext").textContent = "Uvádějí další vystoupení"; }); }
+function brk(a, b) { go(function () { mode = "break"; $("bktitle").textContent = a; $("bktext").textContent = b; }); }
+function sched() { go(function () { mode = "sched"; }); }
 
-/* jediné místo, kam míří ovládání – projeví se lokálně i na druhém zařízení */
-function dispatch(cmd, fromRemote) {
-  fade(function () {
-    if (cmd.t === "act") { mode = "act"; idx = cmd.i; }
-    else if (cmd.t === "intro") { mode = "intro"; idx = -1; }
-    else if (cmd.t === "sched") { mode = "sched"; }
-    else if (cmd.t === "mod") { mode = "break"; $("bktitle").textContent = "Moderátoři"; $("bktext").textContent = "Uvádějí další vystoupení"; }
-    else if (cmd.t === "break") { mode = "break"; $("bktitle").textContent = cmd.title; $("bktext").textContent = cmd.text; }
-    render();
-  });
-  if (!fromRemote) publish(cmd);
-}
-
-$("next").onclick = function () { if (mode === "act" && idx < PROGRAM.length - 1) dispatch({ t: "act", i: idx + 1 }); else if (mode !== "act") dispatch({ t: "act", i: Math.max(0, idx) }); };
-$("prev").onclick = function () { if (mode === "act" && idx > 0) dispatch({ t: "act", i: idx - 1 }); else dispatch({ t: "intro" }); };
-$("mod").onclick = function () { dispatch({ t: "mod" }); };
-$("pause").onclick = function () { dispatch({ t: "break", title: "Přestávka", text: "Za chvíli pokračujeme" }); };
-$("tech").onclick = function () { dispatch({ t: "break", title: "Technická pauza", text: "Pracujeme na tom, děkujeme za strpení" }); };
-$("schedbtn").onclick = function () { dispatch({ t: "sched" }); };
-$("title").onclick = function () { dispatch({ t: "intro" }); };
+$("next").onclick = function () { if (mode === "act" && idx < PROGRAM.length - 1) show(idx + 1); else if (mode !== "act") show(Math.max(0, idx)); };
+$("prev").onclick = function () { if (mode === "act" && idx > 0) show(idx - 1); else intro(); };
+$("mod").onclick = moder;
+$("pause").onclick = function () { brk("Přestávka", "Za chvíli pokračujeme"); };
+$("tech").onclick = function () { brk("Technická pauza", "Pracujeme na tom, děkujeme za strpení"); };
+$("schedbtn").onclick = sched;
+$("title").onclick = intro;
 $("listbtn").onclick = function () { $("list").classList.add("on"); renderRows(); };
 $("listclose").onclick = function () { $("list").classList.remove("on"); };
 
@@ -230,7 +196,7 @@ function renderRows() {
 $("rows").onclick = function (e) {
   var r = e.target.closest(".row"); if (!r) return;
   var i = +r.getAttribute("data-i");
-  if (i === -1) dispatch({ t: "intro" }); else if (i === -2) dispatch({ t: "sched" }); else dispatch({ t: "act", i: i });
+  if (i === -1) intro(); else if (i === -2) sched(); else show(i);
   $("list").classList.remove("on");
 };
 
@@ -241,15 +207,14 @@ document.addEventListener("keydown", function (e) {
   else if (e.key.toLowerCase() === "l") { $("listbtn").click(); }
 });
 
-/* celá obrazovka jen na displeji, ne na ovladači */
 $("fs").onclick = function (e) { e.stopPropagation(); if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(function () {}); };
-if (!isRemote) document.addEventListener("click", function (e) {
+document.addEventListener("click", function (e) {
   if (e.target.closest("#bar") || e.target.closest("#list")) return;
   if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(function () {});
 });
 
 var hideT;
-function activity() { document.body.classList.remove("hidebar"); clearTimeout(hideT); hideT = setTimeout(function () { if (!isRemote) document.body.classList.add("hidebar"); }, 4000); }
+function activity() { document.body.classList.remove("hidebar"); clearTimeout(hideT); hideT = setTimeout(function () { document.body.classList.add("hidebar"); }, 4000); }
 ["mousemove", "touchstart", "keydown"].forEach(function (ev) { document.addEventListener(ev, activity); });
 activity();
 
@@ -260,40 +225,6 @@ var heroReady = false, hi = $("heroimg");
 hi.onload = function () { heroReady = true; if (mode === "intro") stage.classList.add("hasimg"); };
 hi.onerror = function () { heroReady = false; };
 hi.src = "vanocni-akademie.jpg?v=1";
-
-/* ---------- propojení telefon ↔ tabule přes ntfy.sh (bez instalace) ---------- */
-function publish(cmd) {}
-var es;
-function connect() {
-  try { es = new EventSource(NTFY + "/sse"); } catch (e) { setLink(false); return; }
-  es.onopen = function () { setLink(true); };
-  es.onerror = function () { setLink(false); };
-  es.onmessage = function (ev) {
-    var d; try { d = JSON.parse(ev.data); } catch (e) { return; }
-    if (d.event && d.event !== "message") { if (d.event === "open") setLink(true); return; }
-    var body; try { body = JSON.parse(d.message); } catch (e) { return; }
-    if (!body || body.id === selfId || !body.cmd) return;
-    dispatch(body.cmd, true);
-  };
-}
-function setLink(ok) {
-  $("link").classList.toggle("on", ok);
-  $("linktext").textContent = ok ? (isRemote ? "Ovládáš tabuli" : "Tabule připravená") : "Spojuji…";
-}
-/* ovladač vypnutý – stránka jen promítá, přepínáš ji přímo na notebooku (mezerník/šipky/tlačítka) */
-
-(function () {
-  var c = $("snow"), x = c.getContext("2d"), W, H, flakes = [];
-  function size() { W = c.width = innerWidth; H = c.height = innerHeight; }
-  size(); addEventListener("resize", size);
-  for (var i = 0; i < 90; i++) flakes.push({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 2.4 + 0.6, s: Math.random() * 0.6 + 0.2, d: Math.random() * 6 });
-  function draw() {
-    x.clearRect(0, 0, W, H); x.fillStyle = "rgba(255,255,255,.75)"; x.beginPath();
-    flakes.forEach(function (f) { x.moveTo(f.x, f.y); x.arc(f.x, f.y, f.r, 0, 6.3); f.y += f.s + f.r * 0.25; f.x += Math.sin(f.d + f.y * 0.01) * 0.3; if (f.y > H + 5) { f.y = -5; f.x = Math.random() * W; } });
-    x.fill(); requestAnimationFrame(draw);
-  }
-  draw();
-})();
 
 render();
 </script>
