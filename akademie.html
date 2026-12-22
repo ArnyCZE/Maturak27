@@ -170,10 +170,10 @@
 /* ---------- PROGRAM (čas, název, kdo, třída, ikona) ---------- */
 var DATE = "2026-12-22";
 var START = "09:00";
-var END = "10:22";
+var END = "10:19";
 var ACTS = [
-  ["09:05", "Vítěz aerobiku I.",            "",                           "",     "🤸"],
-  ["09:09", "Vítěz aerobiku II.",           "",                           "",     "🏅"],
+  ["09:05", "Vítěz aerobiku I.",            "",                           "3.A",  "🤸"],
+  ["09:09", "Vítěz aerobiku II.",           "",                           "7.B",  "🏅"],
   ["09:13", "Divadlo se zpěvem",            "Filip Müller a spol.",       "6.B",  "🎭"],
   ["09:22", "Tanec a zpívání",              "Vojtěch Mandys a spol.",     "2.B",  "💃"],
   ["09:28", "Zpěv sólo",                    "Elizabeth Escobar",          "4.F",  "🎤"],
@@ -183,10 +183,9 @@ var ACTS = [
   ["09:45", "Vánoční písničky",             "Markéta Zitková a sestra",   "4.B",  "🔔"],
   ["09:49", "Evil laugh contest",           "Hugo Lejsek",                "8.B",  "😈"],
   ["10:00", "Píseň a nástroje",             "Sofie Leonets a spol.",      "2.A",  "🥁"],
-  ["10:05", "Klavír: Bystřina",             "Jaromír Pouzar",             "1.F",  "🎹"],
-  ["10:08", "Sborový zpěv",                 "Jakub Dostál a spol.",       "3.H",  "🎼"],
-  ["10:12", "Country: Cotton Eye Joe",      "Pavla Pokorná a spol.",      "5.AB", "🤠"],
-  ["10:17", "Taneční vystoupení učitelů",   "Zuzana Burianová a kolegové","",     "⭐"]
+  ["10:05", "Sborový zpěv",                 "Jakub Dostál a spol.",       "3.H",  "🎼"],
+  ["10:09", "Country: Cotton Eye Joe",      "Pavla Pokorná a spol.",      "5.AB", "🤠"],
+  ["10:14", "Taneční vystoupení učitelů",   "Zuzana Burianová a kolegové","",     "⭐"]
 ];
 var GAP = 60;  // sekund před dalším vystoupením se ukáže „Za chvíli“
 
@@ -213,7 +212,7 @@ ACTS.forEach(function(a,i){
   if(i<ACTS.length-1){var n=ACTS[i+1];
     a.gapIdx=add("gap"+i, big("ZA CHVÍLI")+'<div class="ic a0">'+n[4]+'</div>'+gold("Za chvíli","a1")+title(n[1],"a2")+who(n,"a3"));}
 });
-add("end", big("VESELÉ VÁNOCE")+LOGO+gold("Děkujeme všem účinkujícím","a1")+title("Krásné Vánoce","a2")+'<div class="row a3"><div class="plate p-red"><span>a šťastný nový rok 2027</span></div></div>');
+var END_IDX=add("end", big("VESELÉ VÁNOCE")+LOGO+gold("Děkujeme všem účinkujícím","a1")+title("Krásné Vánoce","a2")+'<div class="row a3"><div class="plate p-red"><span>a šťastný nový rok 2027</span></div></div>');
 
 /* ---------- přepínání ---------- */
 var cur=-1, auto=true, shift=0, wipeT=null;
@@ -229,7 +228,7 @@ function autoIndex(now){
   now-=shift;
   if(now<at(START))return 0;
   if(now<at(ACTS[0][0]))return 1;
-  if(now>=at(END))return scenes.length-1;
+  if(now>=at(END))return END_IDX;
   for(var i=ACTS.length-1;i>=0;i--){
     if(now>=at(ACTS[i][0])){
       if(i<ACTS.length-1 && now>=at(ACTS[i+1][0])-GAP*1000) return ACTS[i].gapIdx;
