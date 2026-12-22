@@ -135,22 +135,22 @@
 <div class="help" id="help">Klik = celá obrazovka &middot; mezerník/šipky = další/zpět &middot; pohni myší dole = ovládání</div>
 
 <div id="bar">
-  <button id="prev">◀ Předchozí</button>
-  <button class="go" id="next">DALŠÍ ▶</button>
-  <button id="listbtn">Seznam vystoupení</button>
-  <button id="cd">Odpočet</button>
-  <button id="allbtn">Celý program</button>
-  <button id="mod">Moderátoři</button>
-  <button class="warn" id="pause">Přestávka</button>
-  <button class="warn" id="tech">Technická pauza</button>
-  <button id="schedbtn">Zvukové zkoušky</button>
-  <button id="fin">Závěr</button>
-  <button id="title">Úvodní obrazovka</button>
-  <button id="fs">Celá obrazovka</button>
+  <button data-go="prev">◀ Předchozí</button>
+  <button class="go" data-go="next">DALŠÍ ▶</button>
+  <button data-go="listbtn">Seznam vystoupení</button>
+  <button data-go="cd">Odpočet</button>
+  <button data-go="allbtn">Celý program</button>
+  <button data-go="mod">Moderátoři</button>
+  <button class="warn" data-go="pause">Přestávka</button>
+  <button class="warn" data-go="tech">Technická pauza</button>
+  <button data-go="schedbtn">Zvukové zkoušky</button>
+  <button data-go="fin">Závěr</button>
+  <button data-go="title">Úvodní obrazovka</button>
+  <button data-go="fs">Celá obrazovka</button>
 </div>
 
 <div id="list">
-  <button class="close" id="listclose">×</button>
+  <button class="close" data-go="listclose">×</button>
   <h2>Vyber, co jde na obrazovku</h2>
   <div id="rows"></div>
 </div>
@@ -214,18 +214,38 @@ function updateCd() {
   else { $("cdnum").textContent = s; $("cdlbl").textContent = "sekund"; }
 }
 
-$("next").onclick = function () { if (mode === "act" && idx < PROGRAM.length - 1) show(idx + 1); else if (mode !== "act") show(Math.max(0, idx)); };
-$("prev").onclick = function () { if (mode === "act" && idx > 0) show(idx - 1); else intro(); };
-$("mod").onclick = moder;
-$("pause").onclick = function () { brk("Přestávka", "Za chvíli pokračujeme"); };
-$("tech").onclick = function () { brk("Technická pauza", "Pracujeme na tom, děkujeme za strpení"); };
-$("schedbtn").onclick = sched;
-$("allbtn").onclick = allprog;
-$("cd").onclick = countdown;
-$("fin").onclick = finale;
-$("title").onclick = intro;
-$("listbtn").onclick = function () { $("list").classList.add("on"); renderRows(); };
-$("listclose").onclick = function () { $("list").classList.remove("on"); };
+function fullToggle() { try { if (document.fullscreenElement) { document.exitFullscreen(); } else { document.documentElement.requestFullscreen(); } } catch (e) {} }
+
+function action(a) {
+  if (a === "next") { if (mode === "act" && idx < PROGRAM.length - 1) show(idx + 1); else if (mode !== "act") show(Math.max(0, idx)); }
+  else if (a === "prev") { if (mode === "act" && idx > 0) show(idx - 1); else intro(); }
+  else if (a === "mod") moder();
+  else if (a === "pause") brk("Přestávka", "Za chvíli pokračujeme");
+  else if (a === "tech") brk("Technická pauza", "Pracujeme na tom, děkujeme za strpení");
+  else if (a === "schedbtn") sched();
+  else if (a === "allbtn") allprog();
+  else if (a === "cd") countdown();
+  else if (a === "fin") finale();
+  else if (a === "title") intro();
+  else if (a === "listbtn") { $("list").classList.add("on"); renderRows(); }
+  else if (a === "listclose") { $("list").classList.remove("on"); }
+  else if (a === "fs") fullToggle();
+}
+
+// jedno kliknutí kdekoli v liště nebo v seznamu -> akce podle data-go
+document.addEventListener("click", function (e) {
+  var btn = e.target.closest("[data-go]");
+  if (btn) { e.stopPropagation(); action(btn.getAttribute("data-go")); return; }
+  var row = e.target.closest(".row");
+  if (row) { e.stopPropagation(); pick(+row.getAttribute("data-i")); $("list").classList.remove("on"); return; }
+  if (e.target.closest("#bar") || e.target.closest("#list")) return;
+  fullToggle();
+});
+
+function pick(i) {
+  if (i === -1) intro(); else if (i === -2) sched(); else if (i === -3) countdown();
+  else if (i === -4) allprog(); else if (i === -5) finale(); else show(i);
+}
 
 function renderRows() {
   var h = '<div class="row' + (mode === "intro" ? " cur" : "") + '" data-i="-1"><div class="t">—</div><div><div class="a">Úvodní obrazovka</div><div class="n">Vánoční akademie 2026</div></div></div>';
@@ -240,24 +260,12 @@ function renderRows() {
   $("schedrows").innerHTML = SOUNDCHECK.map(function (s) { return '<div class="line"><div class="lt">' + s[0] + '</div><div class="lw">' + s[1] + '</div></div>'; }).join("");
   $("allrows").innerHTML = PROGRAM.map(function (p) { return '<div class="line"><div class="lt">' + p.t + '</div><div class="lw"><b>' + p.a + '</b>' + (p.who ? ' <span>· ' + p.who + '</span>' : '') + '</div></div>'; }).join("");
 }
-$("rows").onclick = function (e) {
-  var r = e.target.closest(".row"); if (!r) return;
-  var i = +r.getAttribute("data-i");
-  if (i === -1) intro(); else if (i === -2) sched(); else if (i === -3) countdown(); else if (i === -4) allprog(); else if (i === -5) finale(); else show(i);
-  $("list").classList.remove("on");
-};
 
 document.addEventListener("keydown", function (e) {
-  if (e.key === " " || e.key === "ArrowRight") { e.preventDefault(); $("next").click(); }
-  else if (e.key === "ArrowLeft") { e.preventDefault(); $("prev").click(); }
+  if (e.key === " " || e.key === "ArrowRight") { e.preventDefault(); action("next"); }
+  else if (e.key === "ArrowLeft") { e.preventDefault(); action("prev"); }
   else if (e.key === "Escape") { $("list").classList.remove("on"); }
-  else if (e.key.toLowerCase() === "l") { $("listbtn").click(); }
-});
-
-$("fs").onclick = function (e) { e.stopPropagation(); if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(function () {}); };
-document.addEventListener("click", function (e) {
-  if (e.target.closest("#bar") || e.target.closest("#list")) return;
-  if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(function () {});
+  else if (e.key.toLowerCase() === "l") { action("listbtn"); }
 });
 
 var hideT;
