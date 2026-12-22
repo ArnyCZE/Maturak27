@@ -12,6 +12,7 @@
   :root { --red: #e3263b; --navy: #10113b; }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; background: #000; color: #f5f6f8; font-family: "Inter", system-ui, sans-serif; overflow: hidden; }
+  canvas#snow { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
   #stage { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; opacity: 1; transition: opacity .22s ease; }
   #stage::before { content: ""; position: fixed; inset: 0; z-index: -2; background:
     radial-gradient(ellipse 65% 45% at 50% -5%, rgba(38,42,140,.5), transparent 70%),
@@ -21,7 +22,7 @@
   #stage.fade { opacity: 0; }
   #stage > *:not(.corner):not(.clock):not(.heroimg) { position: relative; z-index: 2; }
   .heroimg { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .6s; }
-  #stage.intro.hasimg .heroimg { opacity: .32; }
+  #stage.hasimg .heroimg { opacity: .34; }
 
   .corner { position: fixed; top: 4vh; left: 0; right: 0; z-index: 3; text-align: center; font-weight: 800; text-transform: uppercase;
     letter-spacing: .22em; font-size: 1.5vw; color: #fff; }
@@ -34,36 +35,39 @@
   .next b { color: #fff; }
   .redline { width: 36vw; max-width: 620px; height: 4px; margin: 2.4vh auto 0; background: var(--red); transform: skewX(-20deg); }
 
-  .hero { display: none; }
-  #stage.intro .hero { display: block; }
-  .hero h1 { font-family: "Bebas Neue", "Arial Narrow", sans-serif; text-transform: uppercase; font-size: 15vw; line-height: .82; color: #fff; text-shadow: 0 8px 40px rgba(0,0,0,.6); }
-  .hero .sub { margin-top: 2.4vh; font-weight: 800; text-transform: uppercase; letter-spacing: .18em; font-size: 1.9vw; color: #c3c8da; }
-  .hero .sub .red { color: var(--red); }
+  .box { display: none; }
+  #stage.intro .intro-b, #stage.act .act-b, #stage.break .break-b, #stage.sched .sched-b,
+  #stage.countdown .cd-b, #stage.allprog .all-b, #stage.finale .fin-b { display: block; }
 
-  .breakbox { display: none; }
-  #stage.break .breakbox { display: block; }
-  .breakbox .big { font-family: "Bebas Neue", "Arial Narrow", sans-serif; font-size: 11vw; line-height: .9; text-transform: uppercase; color: #fff; }
-  .breakbox .small { font-size: 2.4vw; color: #c3c8da; margin-top: 2.4vh; text-transform: uppercase; letter-spacing: .05em; font-weight: 600; }
+  .intro-b h1 { font-family: "Bebas Neue", "Arial Narrow", sans-serif; text-transform: uppercase; font-size: 15vw; line-height: .82; color: #fff; text-shadow: 0 8px 40px rgba(0,0,0,.6); }
+  .intro-b .sub { margin-top: 2.4vh; font-weight: 800; text-transform: uppercase; letter-spacing: .18em; font-size: 1.9vw; color: #c3c8da; }
+  .intro-b .sub .red { color: var(--red); }
 
-  .sched { display: none; width: 88vw; max-width: 1150px; }
-  #stage.sched .sched { display: block; }
-  .sched h2 { font-family: "Bebas Neue", "Arial Narrow", sans-serif; font-size: 6vw; line-height: 1; text-transform: uppercase; color: #fff; margin-bottom: 3vh; }
-  .sched .line { display: grid; grid-template-columns: 2.4fr 7fr; gap: 1.6vw; padding: .75vh 0; font-size: 2.1vw; border-bottom: 1px solid rgba(255,255,255,.08); }
-  .sched .line .lt { font-family: "Bebas Neue", "Arial Narrow", sans-serif; color: var(--red); font-size: 2.6vw; text-align: right; font-variant-numeric: tabular-nums; }
-  .sched .line .lw { text-align: left; color: #e7eefb; font-weight: 600; }
+  .break-b .big, .fin-b .big { font-family: "Bebas Neue", "Arial Narrow", sans-serif; font-size: 13vw; line-height: .88; text-transform: uppercase; color: #fff; }
+  .break-b .small { font-size: 2.4vw; color: #c3c8da; margin-top: 2.4vh; text-transform: uppercase; letter-spacing: .05em; font-weight: 600; }
+  .fin-b .small { font-family: "Bebas Neue", "Arial Narrow", sans-serif; font-size: 5vw; color: var(--red); margin-top: 2vh; text-transform: uppercase; letter-spacing: .02em; }
 
-  #stage.intro .time, #stage.intro .who, #stage.intro .next, #stage.intro .redline,
-  #stage.break .time, #stage.break .who, #stage.break .next, #stage.break .redline,
-  #stage.sched .time, #stage.sched .who, #stage.sched .next, #stage.sched .redline { display: none; }
+  .cd-b .kick { font-weight: 800; text-transform: uppercase; letter-spacing: .2em; font-size: 2vw; color: #c3c8da; }
+  .cd-b .num { font-family: "Bebas Neue", "Arial Narrow", sans-serif; font-size: 20vw; line-height: .85; color: var(--red); font-variant-numeric: tabular-nums; margin-top: 1vh; }
+  .cd-b .lbl { font-family: "Bebas Neue", "Arial Narrow", sans-serif; font-size: 5vw; color: #fff; text-transform: uppercase; }
 
-  #bar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 10; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;
-    padding: 14px; background: rgba(4,4,8,.9); border-top: 3px solid var(--red); transition: transform .3s, opacity .3s; }
+  .sched, .allp { width: 90vw; max-width: 1250px; }
+  .sched h2, .allp h2 { font-family: "Bebas Neue", "Arial Narrow", sans-serif; font-size: 5.5vw; line-height: 1; text-transform: uppercase; color: #fff; margin-bottom: 2.4vh; }
+  .line { display: grid; grid-template-columns: 2.4fr 7fr; gap: 1.6vw; padding: .7vh 0; font-size: 2vw; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .line .lt { font-family: "Bebas Neue", "Arial Narrow", sans-serif; color: var(--red); font-size: 2.5vw; text-align: right; font-variant-numeric: tabular-nums; }
+  .line .lw { text-align: left; color: #e7eefb; font-weight: 600; }
+  .allp .line { font-size: 1.7vw; padding: .45vh 0; }
+  .allp .line .lt { font-size: 2vw; }
+  .allp .line .lw b { color: #fff; }
+  .allp .line .lw span { color: #9ba1aa; font-weight: 500; }
+
+  #bar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 10; display: flex; gap: 9px; flex-wrap: wrap; justify-content: center;
+    padding: 12px; background: rgba(4,4,8,.9); border-top: 3px solid var(--red); transition: transform .3s, opacity .3s; }
   body.hidebar #bar { transform: translateY(120%); opacity: 0; }
-  #bar button { font: inherit; font-size: 16px; font-weight: 700; color: #fff; background: #15161b; border: 1px solid #333; border-radius: 10px; padding: 12px 15px; cursor: pointer; }
+  #bar button { font: inherit; font-size: 15px; font-weight: 700; color: #fff; background: #15161b; border: 1px solid #333; border-radius: 10px; padding: 11px 14px; cursor: pointer; }
   #bar button:hover { border-color: var(--red); }
-  #bar .go { background: var(--red); border-color: var(--red); min-width: 140px; font-size: 18px; }
+  #bar .go { background: var(--red); border-color: var(--red); min-width: 130px; font-size: 17px; }
   #bar .warn { background: #1f1f26; border-color: #6a6a7a; }
-  #bar .fs { margin-left: auto; }
 
   #list { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.95); display: none; padding: 4vh 6vw; overflow: auto; }
   #list.on { display: block; }
@@ -81,31 +85,50 @@
 </head>
 <body>
 
+<canvas id="snow"></canvas>
+
 <div id="stage" class="intro">
   <img class="heroimg" id="heroimg" alt="">
   <div class="corner">Vánoční akademie 2026</div>
   <div class="clock" id="clock"></div>
 
-  <div class="hero">
+  <div class="box intro-b">
     <h1>Vánoční<br>akademie</h1>
     <div class="sub">Gymnázium Pardubice <span class="red">&middot;</span> Dašická <span class="red">&middot;</span> 2026</div>
   </div>
 
-  <div class="time" id="t"></div>
-  <div class="act" id="a"></div>
-  <div class="who" id="w"></div>
-  <div class="redline"></div>
-  <div class="next" id="n"></div>
+  <div class="box act-b">
+    <div class="time" id="t"></div>
+    <div class="act" id="a"></div>
+    <div class="who" id="w"></div>
+    <div class="redline"></div>
+    <div class="next" id="n"></div>
+  </div>
 
-  <div class="breakbox">
+  <div class="box break-b">
     <div class="big" id="bktitle">Přestávka</div>
     <div class="redline"></div>
     <div class="small" id="bktext">Za chvíli pokračujeme</div>
   </div>
 
-  <div class="sched">
-    <h2>Zvukové zkoušky</h2>
-    <div id="schedrows"></div>
+  <div class="box cd-b">
+    <div class="kick">Začínáme za</div>
+    <div class="num" id="cdnum">–</div>
+    <div class="lbl" id="cdlbl">minut</div>
+  </div>
+
+  <div class="box sched-b">
+    <div class="sched"><h2>Zvukové zkoušky</h2><div id="schedrows"></div></div>
+  </div>
+
+  <div class="box all-b">
+    <div class="allp"><h2>Program akademie</h2><div id="allrows"></div></div>
+  </div>
+
+  <div class="box fin-b">
+    <div class="big">Děkujeme</div>
+    <div class="redline"></div>
+    <div class="small">Veselé Vánoce a šťastný nový rok</div>
   </div>
 </div>
 
@@ -115,12 +138,15 @@
   <button id="prev">◀ Předchozí</button>
   <button class="go" id="next">DALŠÍ ▶</button>
   <button id="listbtn">Seznam vystoupení</button>
+  <button id="cd">Odpočet</button>
+  <button id="allbtn">Celý program</button>
   <button id="mod">Moderátoři</button>
   <button class="warn" id="pause">Přestávka</button>
   <button class="warn" id="tech">Technická pauza</button>
   <button id="schedbtn">Zvukové zkoušky</button>
+  <button id="fin">Závěr</button>
   <button id="title">Úvodní obrazovka</button>
-  <button class="fs" id="fs">Celá obrazovka</button>
+  <button id="fs">Celá obrazovka</button>
 </div>
 
 <div id="list">
@@ -130,6 +156,8 @@
 </div>
 
 <script>
+var START = new Date("2026-12-22T09:00:00+01:00");
+
 var PROGRAM = [
   { t: "9:05", a: "Vítěz aerobicu I.", who: "3.A", n: "playback" },
   { t: "9:09", a: "Vítěz aerobicu II.", who: "7.B", n: "playback" },
@@ -158,13 +186,14 @@ var $ = function (id) { return document.getElementById(id); };
 var stage = $("stage"), idx = -1, mode = "intro";
 
 function render() {
-  stage.className = mode + (mode === "intro" && heroReady ? " hasimg" : "");
+  stage.className = mode + (heroReady ? " hasimg" : "");
   if (mode === "act") {
     var p = PROGRAM[idx];
     $("t").textContent = p.t; $("a").textContent = p.a; $("w").textContent = p.who || "";
     var nx = PROGRAM[idx + 1];
     $("n").innerHTML = nx ? "Další: <b>" + nx.a + "</b>" + (nx.who ? " · " + nx.who : "") : "Poslední vystoupení";
   }
+  if (mode === "countdown") updateCd();
   renderRows();
 }
 function go(fn) { stage.classList.add("fade"); setTimeout(function () { fn(); render(); stage.classList.remove("fade"); }, 180); }
@@ -173,6 +202,17 @@ function intro() { go(function () { mode = "intro"; idx = -1; }); }
 function moder() { go(function () { mode = "break"; $("bktitle").textContent = "Moderátoři"; $("bktext").textContent = "Uvádějí další vystoupení"; }); }
 function brk(a, b) { go(function () { mode = "break"; $("bktitle").textContent = a; $("bktext").textContent = b; }); }
 function sched() { go(function () { mode = "sched"; }); }
+function allprog() { go(function () { mode = "allprog"; }); }
+function countdown() { go(function () { mode = "countdown"; }); }
+function finale() { go(function () { mode = "finale"; }); }
+
+function updateCd() {
+  var ms = START.getTime() - Date.now();
+  if (ms <= 0) { $("cdnum").textContent = "·"; $("cdlbl").textContent = "Začínáme!"; return; }
+  var total = Math.floor(ms / 1000), m = Math.floor(total / 60), s = total % 60;
+  if (m >= 1) { $("cdnum").textContent = (m + 1); $("cdlbl").textContent = "minut"; }
+  else { $("cdnum").textContent = s; $("cdlbl").textContent = "sekund"; }
+}
 
 $("next").onclick = function () { if (mode === "act" && idx < PROGRAM.length - 1) show(idx + 1); else if (mode !== "act") show(Math.max(0, idx)); };
 $("prev").onclick = function () { if (mode === "act" && idx > 0) show(idx - 1); else intro(); };
@@ -180,23 +220,30 @@ $("mod").onclick = moder;
 $("pause").onclick = function () { brk("Přestávka", "Za chvíli pokračujeme"); };
 $("tech").onclick = function () { brk("Technická pauza", "Pracujeme na tom, děkujeme za strpení"); };
 $("schedbtn").onclick = sched;
+$("allbtn").onclick = allprog;
+$("cd").onclick = countdown;
+$("fin").onclick = finale;
 $("title").onclick = intro;
 $("listbtn").onclick = function () { $("list").classList.add("on"); renderRows(); };
 $("listclose").onclick = function () { $("list").classList.remove("on"); };
 
 function renderRows() {
   var h = '<div class="row' + (mode === "intro" ? " cur" : "") + '" data-i="-1"><div class="t">—</div><div><div class="a">Úvodní obrazovka</div><div class="n">Vánoční akademie 2026</div></div></div>';
+  h += '<div class="row' + (mode === "countdown" ? " cur" : "") + '" data-i="-3"><div class="t">⏱</div><div><div class="a">Odpočet do začátku</div><div class="n">do 9:00</div></div></div>';
+  h += '<div class="row' + (mode === "allprog" ? " cur" : "") + '" data-i="-4"><div class="t">▦</div><div><div class="a">Celý program</div><div class="n">všechna vystoupení</div></div></div>';
   h += '<div class="row' + (mode === "sched" ? " cur" : "") + '" data-i="-2"><div class="t">7–8</div><div><div class="a">Zvukové zkoušky</div><div class="n">rozpis</div></div></div>';
   PROGRAM.forEach(function (p, i) {
     h += '<div class="row' + (mode === "act" && i === idx ? " cur" : "") + '" data-i="' + i + '"><div class="t">' + p.t + '</div><div><div class="a">' + p.a + '</div><div class="n">' + (p.who || p.n || "") + '</div></div></div>';
   });
+  h += '<div class="row' + (mode === "finale" ? " cur" : "") + '" data-i="-5"><div class="t">★</div><div><div class="a">Závěr – Děkujeme</div><div class="n">Veselé Vánoce</div></div></div>';
   $("rows").innerHTML = h;
   $("schedrows").innerHTML = SOUNDCHECK.map(function (s) { return '<div class="line"><div class="lt">' + s[0] + '</div><div class="lw">' + s[1] + '</div></div>'; }).join("");
+  $("allrows").innerHTML = PROGRAM.map(function (p) { return '<div class="line"><div class="lt">' + p.t + '</div><div class="lw"><b>' + p.a + '</b>' + (p.who ? ' <span>· ' + p.who + '</span>' : '') + '</div></div>'; }).join("");
 }
 $("rows").onclick = function (e) {
   var r = e.target.closest(".row"); if (!r) return;
   var i = +r.getAttribute("data-i");
-  if (i === -1) intro(); else if (i === -2) sched(); else show(i);
+  if (i === -1) intro(); else if (i === -2) sched(); else if (i === -3) countdown(); else if (i === -4) allprog(); else if (i === -5) finale(); else show(i);
   $("list").classList.remove("on");
 };
 
@@ -218,13 +265,26 @@ function activity() { document.body.classList.remove("hidebar"); clearTimeout(hi
 ["mousemove", "touchstart", "keydown"].forEach(function (ev) { document.addEventListener(ev, activity); });
 activity();
 
-function tick() { var d = new Date(); $("clock").textContent = d.getHours() + ":" + ("0" + d.getMinutes()).slice(-2); setTimeout(tick, 1000); }
+function tick() { var d = new Date(); $("clock").textContent = d.getHours() + ":" + ("0" + d.getMinutes()).slice(-2); if (mode === "countdown") updateCd(); setTimeout(tick, 1000); }
 tick();
 
 var heroReady = false, hi = $("heroimg");
-hi.onload = function () { heroReady = true; if (mode === "intro") stage.classList.add("hasimg"); };
+hi.onload = function () { heroReady = true; stage.classList.add("hasimg"); };
 hi.onerror = function () { heroReady = false; };
-hi.src = "vanocni-akademie.jpg?v=1";
+hi.src = "vanocni-akademie.jpg?v=2";
+
+// jemné padající vločky
+var cv = $("snow"), cx = cv.getContext("2d"), fl = [];
+function sz() { cv.width = innerWidth; cv.height = innerHeight; }
+sz(); addEventListener("resize", sz);
+for (var k = 0; k < 70; k++) fl.push({ x: Math.random() * cv.width, y: Math.random() * cv.height, r: Math.random() * 2 + 0.6, s: Math.random() * 0.6 + 0.2, d: Math.random() * 6 });
+function snow() {
+  cx.clearRect(0, 0, cv.width, cv.height); cx.fillStyle = "rgba(255,255,255,.7)";
+  cx.beginPath();
+  for (var i = 0; i < fl.length; i++) { var f = fl[i]; cx.moveTo(f.x, f.y); cx.arc(f.x, f.y, f.r, 0, 6.28); f.y += f.s; f.x += Math.sin((f.y + f.d) / 50) * 0.3; if (f.y > cv.height) { f.y = -5; f.x = Math.random() * cv.width; } }
+  cx.fill(); requestAnimationFrame(snow);
+}
+snow();
 
 render();
 </script>
