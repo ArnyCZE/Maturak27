@@ -25,8 +25,10 @@
   #stage.hasimg .heroimg { opacity: .34; }
 
   .emb { filter: brightness(0) invert(1); display: block; margin: 0 auto; }
-  .emb-big { height: 17vh; width: auto; margin-bottom: 3.2vh; }
-  .emb-corner { position: fixed; top: 3vh; left: 3vw; z-index: 3; height: 6.5vh; width: auto; opacity: .9; }
+  .embw { overflow: hidden; margin: 0 auto; }
+  .embw .emb { height: 100%; width: auto; max-width: none; margin: 0; }
+  .emb-big { height: 17vh; width: 18.3vh; margin-bottom: 3.2vh; }
+  .emb-corner { position: fixed; top: 3vh; left: 3vw; z-index: 3; height: 6.5vh; width: 7vh; opacity: .9; }
   #stage.intro .emb-corner, #stage.finale .emb-corner { display: none; }
   #stage.allprog .corner { display: none; }
 
@@ -98,12 +100,12 @@
 
 <div id="stage" class="intro">
   <img class="heroimg" id="heroimg" alt="">
-  <img class="emb emb-corner" src="gypce-logo.svg#svgView(viewBox(0,0,135,127))" alt="">
+  <div class="embw emb-corner"><img class="emb" src="gypce-logo.svg" alt=""></div>
   <div class="corner">Vánoční akademie 2026</div>
   <div class="clock" id="clock"></div>
 
   <div class="box intro-b">
-    <img class="emb emb-big" src="gypce-logo.svg#svgView(viewBox(0,0,135,127))" alt="Gymnázium Pardubice">
+    <div class="embw emb-big"><img class="emb" src="gypce-logo.svg" alt="Gymnázium Pardubice"></div>
     <h1>Vánoční<br>akademie</h1>
     <div class="sub">Gymnázium Pardubice <span class="red">&middot;</span> Dašická <span class="red">&middot;</span> 2026</div>
   </div>
@@ -137,7 +139,7 @@
   </div>
 
   <div class="box fin-b">
-    <img class="emb emb-big" src="gypce-logo.svg#svgView(viewBox(0,0,135,127))" alt="">
+    <div class="embw emb-big"><img class="emb" src="gypce-logo.svg" alt=""></div>
     <div class="big">Děkujeme</div>
     <div class="redline"></div>
     <div class="small">Veselé Vánoce a šťastný nový rok</div>
