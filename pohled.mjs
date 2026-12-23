@@ -1169,8 +1169,12 @@ const places = (n) => n + (n === 1 ? " volné místo" : n > 1 && n < 5 ? " voln�
 function frameOf(list, dir, pad) {
   const b = new THREE.Box3(); list.forEach((i) => { const t = tables[i]; b.expandByPoint(D.position.set(t.x - pad, t.base, t.z - pad)); b.expandByPoint(D.position.set(t.x + pad, t.base, t.z + pad)); });
   const c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3()), tan = Math.tan(22.5 * Math.PI / 180), asp = innerWidth / innerHeight, tall = asp < 1;
+  if (tall && list.length > 1) {                            // na výšku se sál otočí: díváme se od baru k pódiu
+    const v2 = new THREE.Vector3(0.5, 1, 0.0001).normalize(), d2 = Math.max(z.z * 1.12 / 2 / (tan * asp), z.x * 0.92 / 2 / (tan * 0.7)) + 1.5;
+    c.x += d2 * 0.015; return { p: c.clone().addScaledVector(v2, d2), t: c };
+  }
   const d = Math.max(z.x / 2 / (tan * asp), z.z / 2 / (tan * 0.62)) + z.z * 0.25 + 1.5, v = new THREE.Vector3(...dir).normalize();
-  c.z += d * (tall ? 0.13 : 0.05); if (!tall) c.x -= d * 0.1; return { p: c.clone().addScaledVector(v, d), t: c };
+  c.z += d * (tall ? 0.04 : 0.05); if (!tall) c.x -= d * 0.1; return { p: c.clone().addScaledVector(v, d), t: c };
 }
 function selFly(f, ms) {
   hideGuest(null); seated = false; standing = false; orbit.autoRotate = false; if (mode !== "over") setMode("over");
@@ -1200,7 +1204,10 @@ function selTags() {
   const k = SL.view + SL.hall + SL.id + dataState; if (k !== SL.key) { SL.key = k; buildTags(); }
   if (SL.dots) SL.dots.visible = mode === "over" && SL.view !== "seat";
   camera.updateMatrixWorld();
-  SL.tags.forEach((q) => { dv.copy(q.p).project(camera); q.b.style.visibility = dv.z < 1 ? "" : "hidden"; q.b.style.transform = "translate(" + ((dv.x + 1) / 2 * innerWidth).toFixed(1) + "px," + ((1 - dv.y) / 2 * innerHeight).toFixed(1) + "px) translate(-50%,-50%)"; });
+  // štítky se nesmí překrývat: níž položený se posune pod ten nad ním
+  SL.tags.forEach((q) => { if (!q.w) { q.w = q.b.offsetWidth; q.h = q.b.offsetHeight; } dv.copy(q.p).project(camera); q.v = dv.z < 1; q.x = (dv.x + 1) / 2 * innerWidth; q.y = (1 - dv.y) / 2 * innerHeight; });
+  if (SL.view !== "table") { const done = []; SL.tags.slice().sort((a, b) => a.y - b.y).forEach((q) => { for (let i = 0; i < done.length; i++) { const o = done[i]; if (Math.abs(o.x - q.x) < (o.w + q.w) / 2 + 2 && Math.abs(o.y - q.y) < (o.h + q.h) / 2 + 2) { q.y = o.y + (o.h + q.h) / 2 + 3; i = -1; } } done.push(q); }); }
+  SL.tags.forEach((q) => { q.b.style.visibility = q.v ? "" : "hidden"; q.b.style.transform = "translate(" + q.x.toFixed(1) + "px," + q.y.toFixed(1) + "px) translate(-50%,-50%)"; });
 }
 function sheet() {
   const c = $("card"), t = SL.id && tables[SL.id], load = dataState === "load" ? "Načítám volná místa…" : dataState === "err" ? "Obsazenost se nepodařilo načíst." : "";
@@ -1213,7 +1220,7 @@ function sheet() {
     const taken = t.seats.indexOf(seat) !== -1 || !offered(t), tile = (k, n) => { const w = word(info.v[k]); return "<div><b>" + Math.round(info.d[k]) + " m</b><span>" + n + '</span><i class="' + w[0] + '">' + w[1] + "</i></div>"; };
     c.innerHTML = "<h2>Stůl " + SL.id + ", místo " + seat + "</h2><p>" + hallName(SL.hall) + (taken ? ", obsazené" : dataState === "ok" ? ", volné" : "") + '</p><div class="tiles">' + tile("stage", "k pódiu") + tile("floor", "na parket") + tile("screen", "k plátnu") + "</div>" +
       (SL.note ? '<p class="note">Volný prodej začne na začátku ledna, o velkých přestávkách ve škole. Zapamatuj si stůl ' + SL.id + " a místo " + seat + ".</p>" : "") +
-      '<div class="acts"><button data-s="back">Jiné místo</button>' + (t.base ? '<button data-s="stand">' + (standing ? "Sednout" : "Postavit se") + "</button>" : "") + (taken ? "" : '<button class="main" data-s="buy">' + (CFG.price || 450) + " Kč</button>") + "</div>";
+      '<div class="acts"><button data-s="back">Jiné místo</button>' + (t.base ? '<button data-s="stand">' + (standing ? "Sednout" : "Postavit se") + "</button>" : "") + (taken ? "" : '<button class="main" data-s="buy">' + "Vstupenka " + (CFG.price || 450) + " Kč</button>") + "</div>";
   }
 }
 function selInit() {
