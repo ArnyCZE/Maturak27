@@ -15,16 +15,20 @@ const $ = (id) => document.getElementById(id);
 const MOBILE = matchMedia("(pointer: coarse)").matches || innerWidth < 760;
 const Q = new URLSearchParams(location.search);
 
-/* ---------- měřítko: 1 jednotka plánku = 0,42 m ---------- */
-const S = 0.42;
-const X = (x) => (x - 66.5) * S, Z = (y) => (y - 36) * S;
+/* ---------- PLESOVÉ USPOŘÁDÁNÍ v2: souřadnice = pixely oficiálního půdorysu z ideon-pardubice.cz ----------
+   (.openclaw/tmp/ideon-pudorys-ples.jpg); měřítko z popsaného pódia 8 × 5 m: 1 px = 0,1525 m. Výšky jsou odhad z fotek. */
+const S = 0.1525;
+const X = (x) => (x - 631) * S, Z = (y) => (y - 422) * S;
 const FG = 3.5;            // podlaha galerie
 const HC = 8;              // strop velkého sálu
 const HS = 3.2;            // strop bočních sálů
 const EYE = 1.2;           // oči sedícího
-const RAIL_W = 15, RAIL_E = 108, RAIL_S = 37.5;     // hrany galerie v plánku
+const H = { x0: 494, x1: 768, y0: 309, y1: 454 };   // velký sál
+const RAIL_W = 534, RAIL_E = 727, RAIL_S = 415.5;   // hrany galerie
+const SY = 386, FX = 590;                           // osa pódia, střed parketu
 const TL = 2.4, TW = 0.85;                          // stůl pro 8
 
+let dirty = 4;                                      // kolik snímků ještě vykreslit v úsporném režimu
 let seed = 7;
 const R = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 const pick = (a) => a[Math.floor(R() * a.length)];
@@ -41,6 +45,9 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate = false;
 host.appendChild(renderer.domElement);
 const canvas = renderer.domElement;
+const SOFT = (() => { try { const g = renderer.getContext(), e = g.getExtension("WEBGL_debug_renderer_info"); return /swiftshader|llvmpipe|software|basic render/i.test(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER)); } catch (e) { return false; } })();
+let still = SOFT || Q.get("kvalita") === "nizka";   // úsporný režim: kreslí se jen při změně, bez animací
+if (still) ratio = Math.min(1, ratio);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0a0907);
@@ -116,57 +123,59 @@ const drape = (w) => new THREE.MeshStandardMaterial({ map: canvasTex(256, 4, fol
 const wallM = mat(0xe4d9c6, 0.95), wallIn = mat(0xd9cebb, 0.95), white = mat(0xf0e9db, 0.85), woodM = mat(0xa9682f, 0.5), capM = mat(0xd9b27a, 0.5);
 
 /* ---------- podlahy ---------- */
-slab(0, 1, 122, 73, -0.2, 0, carpet, { occ: true });
-slab(38.1, 11.8, 62.9, 36.2, 0, 0.03, parquet);
+slab(450, 305, 814, 540, -0.2, 0, carpet, { occ: true });
+slab(556, 351, 624, 421, 0, 0.03, parquet);
 
-/* ---------- velký sál: stěny a strop (roviny jsou vidět jen zevnitř) ---------- */
-const xL = X(2), xR = X(120.5), W = xR - xL, cx = (xL + xR) / 2, zN = Z(3), zS = Z(50);
+/* ---------- velký sál ---------- */
+const xL = X(H.x0), xR = X(H.x1), W = xR - xL, cx = (xL + xR) / 2, zN = Z(H.y0), zS = Z(H.y1 + 3);
 plane(W, HC, wallM, cx, HC / 2, zN, 0, { occ: true });
 plane(zS - zN, HC, wallM, xL, HC / 2, (zN + zS) / 2, Math.PI / 2, { occ: true });
 plane(zS - zN, HC, wallM, xR, HC / 2, (zN + zS) / 2, -Math.PI / 2, { occ: true });
 plane(W, HC - FG, wallM, cx, (HC + FG) / 2, zS, Math.PI, { occ: true });
-// zvlněný strop
-(() => {
+(() => {                                   // zvlněný strop
   const g = new THREE.PlaneGeometry(W, zS - zN, 160, 1);
   g.rotateX(Math.PI / 2);
   const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) p.setY(i, -Math.abs(Math.sin((p.getX(i) + W / 2) / W * Math.PI * 9)) * -0.45 - 0.45);
+  for (let i = 0; i < p.count; i++) p.setY(i, -0.45 + 0.45 * Math.abs(Math.sin((p.getX(i) + W / 2) / W * Math.PI * 7)));
   g.computeVertexNormals();
   const m = new THREE.Mesh(g, mat(0xe9dfcd, 0.95));
-  m.position.set(cx, HC + 0.2, (zN + zS) / 2);
+  m.position.set(cx, HC, (zN + zS) / 2);
   add(m, { recv: false });
 })();
-// okenní zeď: pilíře a černé závěsy
-const BAYS = 9, bw = W / BAYS;
-for (let i = 0; i <= BAYS; i++) box(0.55, HC, 0.5, white, xL + i * bw, HC / 2, zN + 0.2, { occ: true });
-for (let i = 0; i < BAYS; i++) plane(bw - 0.7, 2.7, drape(bw), xL + (i + 0.5) * bw, 1.35, zN + 0.12, 0);
+const BAYS = 7, bw = W / BAYS;             // okenní zeď: pilíře podle půdorysu, dole černé závěsy
+for (let i = 0; i <= BAYS; i++) box(0.6, HC, 0.7, white, xL + i * bw, HC / 2, zN + 0.3, { occ: true });
+for (let i = 0; i < BAYS; i++) plane(bw - 0.8, 2.8, drape(bw), xL + (i + 0.5) * bw, 1.4, zN + 0.15, 0);
 
-/* ---------- stěna mezi velkým a bočními sály s dřevěnými dveřmi ---------- */
-const DOORS = [[36.5, 46.5], [88.6, 96.4]], DH = 2.6;
-[[1, 36.5], [46.5, 62.9], [62.9, 71.2], [71.2, 88.6], [96.4, 120.5]].forEach((r) => slab(r[0], 44.05, r[1], 44.55, 0, HS, wallIn, { occ: true, cast: true }));
+/* ---------- stěny k bočním sálům, dřevěné dveře ---------- */
+const DOORS = [[538, 560], [693, 729]], DH = 2.6;
+[[494, 538], [560, 693], [729, 787]].forEach((r) => slab(r[0], 453.2, r[1], 454.8, 0, HS, wallIn, { occ: true, cast: true }));
 DOORS.forEach((d) => {
-  slab(d[0], 44.05, d[1], 44.55, DH, HS, wallIn, { occ: true });
-  // otevřená křídla složená po stranách
-  [[d[0], 1], [d[1], -1]].forEach((q) => { for (let i = 0; i < 4; i++) slab(q[0] + q[1] * (0.15 + i * 0.32), 44.7, q[0] + q[1] * (0.35 + i * 0.32), 46.9, 0, DH, woodM, { occ: true, cast: true }); });
+  slab(d[0], 453.2, d[1], 454.8, DH, HS, wallIn, { occ: true });
+  [[d[0], 1], [d[1], -1]].forEach((q) => { for (let i = 0; i < 4; i++) slab(q[0] + q[1] * (0.2 + i * 0.8), 455, q[0] + q[1] * (0.75 + i * 0.8), 460.5, 0, DH, woodM, { occ: true, cast: true }); });
 });
+slab(492.8, 360, 494.2, 454, 0, HS, woodM, { occ: true });          // skládací stěna za zázemím (počítám, že je zavřená)
+slab(494, 436, 508, 453, 0, 3.05, wallIn, { occ: true });
+slab(743, 440, 768, 453, 0, 3.05, wallIn, { occ: true });
 
 /* ---------- boční sály ---------- */
-[[1, 62.9], [71.2, 120.5]].forEach((r) => {
-  const a = X(r[0]), b = X(r[1]), z0 = Z(44.3), z1 = Z(71.2), w = b - a, d = z1 - z0;
-  plane(w, HS, wallM, (a + b) / 2, HS / 2, z1, Math.PI, { occ: true });
-  plane(d, HS, wallM, a, HS / 2, (z0 + z1) / 2, Math.PI / 2, { occ: true });
-  plane(d, HS, wallM, b, HS / 2, (z0 + z1) / 2, -Math.PI / 2, { occ: true });
-  const c = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ color: 0xe9dfcd, roughness: 0.95, shadowSide: THREE.DoubleSide }));
-  c.rotation.x = Math.PI / 2; c.position.set((a + b) / 2, HS, (z0 + z1) / 2);
+const wp = (a, b, axis, at, ry) => { const len = Math.abs(b - a) * S, m = (a + b) / 2; plane(len, HS, wallM, axis === "x" ? X(m) : X(at), HS / 2, axis === "x" ? Z(at) : Z(m), ry, { occ: true }); };
+const PI = Math.PI;
+wp(360, 535, "y", 455, PI / 2); wp(455, 592, "x", 535, PI); wp(454, 498, "y", 573, -PI / 2); wp(498, 535, "y", 592, -PI / 2); wp(573, 592, "x", 498, 0); wp(455, 493, "x", 360, 0);
+wp(422, 535, "y", 809, -PI / 2); wp(672, 809, "x", 535, PI); wp(454, 498, "y", 692, PI / 2); wp(498, 535, "y", 672, PI / 2); wp(672, 692, "x", 498, 0); wp(787, 809, "x", 422, 0); wp(422, 454, "y", 787, PI / 2);
+const ceilM = new THREE.MeshStandardMaterial({ color: 0xe9dfcd, roughness: 0.95, shadowSide: THREE.DoubleSide });
+[[455, 454, 573, 535], [455, 360, 493, 454], [573, 498, 592, 535], [692, 454, 809, 535], [672, 498, 692, 535], [787, 422, 809, 454]].forEach((r) => {
+  const c = new THREE.Mesh(new THREE.PlaneGeometry((r[2] - r[0]) * S, (r[3] - r[1]) * S), ceilM);
+  c.rotation.x = PI / 2; c.position.set(X((r[0] + r[2]) / 2), HS, Z((r[1] + r[3]) / 2));
   add(c, { cast: true, recv: false });
 });
-P.floors.ground.zones.filter((z) => z.t === "WC").forEach((z) => slab(z.x, z.y + 0.3, z.x + z.w, z.y + z.h, 0, HS - 0.05, wallIn, { occ: true }));
+[[455, 592], [672, 809]].forEach((r) => { for (let x = r[0] + 12; x < r[1] - 6; x += 24) { slab(x, 534.2, x + 5, 535, 0, 2.25, woodM); slab(x + 6, 534.6, x + 22, 535, 2.3, 3.0, mat(0x0b0e16, 0.12, 0.4)); } });
+[[497, 495], [532, 497], [767, 495]].forEach((q) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, HS, 24), white); c.position.set(X(q[0]), HS / 2, Z(q[1])); add(c, { occ: true, cast: true }); });
 
 /* ---------- galerie do U ---------- */
 const slabM = new THREE.MeshStandardMaterial({ color: 0x8b8378, roughness: 0.95 });
 const gal = new THREE.Group(); scene.add(gal);
 const G0 = 3.05;
-[[2, 3, RAIL_W, RAIL_S], [RAIL_E, 3, 120.5, RAIL_S], [2, RAIL_S, 120.5, 50]].forEach((r) => slab(r[0], r[1], r[2], r[3], G0, FG, slabM, { occ: true, cast: true, to: gal }));
+[[H.x0, H.y0, RAIL_W, RAIL_S], [RAIL_E, H.y0, H.x1, RAIL_S], [H.x0, RAIL_S, H.x1, 457]].forEach((r) => slab(r[0], r[1], r[2], r[3], G0, FG, slabM, { occ: true, cast: true, to: gal }));
 const fasM = new THREE.MeshStandardMaterial({ roughness: 0.8, color: 0xffffff,
   map: canvasTex(64, 128, (g, w, h) => {
     const l = g.createLinearGradient(0, 0, 0, h);
@@ -185,70 +194,65 @@ function rail(x0, y0, x1, y1) {
   b(0.4, 0.02, 4.47, glassM, { recv: false });
   b(0.04, 0.13, 2.94, ledM, { recv: false });
 }
-rail(RAIL_W, 6.6, RAIL_W, RAIL_S); rail(RAIL_E, 6.6, RAIL_E, RAIL_S); rail(RAIL_W, RAIL_S, RAIL_E, RAIL_S);
-for (let i = 0; i < 6; i++) slab(14 + i * 18.4, 47, 15.3 + i * 18.4, 48.3, FG, HC, white, { occ: true, to: gal });
-for (let i = 0; i < 5; i++) slab(22 + i * 19.5, 43, 23 + i * 19.5, 44, 0, G0, white, { occ: true });
-slab(RAIL_W - 0.6, 3, RAIL_W - 0.2, 44, 0, G0, wallIn, { occ: true });       // zázemí pod galerií za pódiem
+rail(RAIL_W, 327, RAIL_W, RAIL_S); rail(RAIL_E, 327, RAIL_E, RAIL_S); rail(RAIL_W, RAIL_S, RAIL_E, RAIL_S);
+for (let i = 0; i < 7; i++) slab(512 + i * 39, 450, 516 + i * 39, 454, FG, HC, white, { occ: true, to: gal });
+[494, 534, 573, 612, 652, 692, 731].forEach((x) => { if (x > 510 && x !== 692) slab(x - 1.5, 451, x + 1.5, 454, 0, G0, white, { occ: true }); });
 
 /* ---------- schody podél oken ---------- */
 const steel = mat(0x23262b, 0.45, 0.6), stepM = mat(0x5a544d, 0.9);
-[[RAIL_W + 5, 1], [RAIL_E, -1]].forEach(([top, dir]) => {
-  const n = 17, run = 13;
-  if (dir === 1) slab(RAIL_W, 3.2, top, 6.4, FG - 0.2, FG, slabM, { occ: true, to: gal });
-  for (let i = 0; i < n; i++) { const h = FG * (1 - (i + 1) / (n + 1)), a = top + dir * run * i / n, b = top + dir * run * (i + 1) / n; slab(Math.min(a, b), 3.4, Math.max(a, b), 6.2, h - 0.07, h, stepM, { cast: true }); }
+[[RAIL_W, 1], [RAIL_E, -1]].forEach(([top, dir]) => {
+  const n = 17, run = 31, a0 = 315, a1 = 326;
+  for (let i = 0; i < n; i++) { const h = FG * (1 - (i + 1) / (n + 1)), a = top + dir * run * i / n, b = top + dir * run * (i + 1) / n; slab(Math.min(a, b), a0, Math.max(a, b), a1, h - 0.07, h, stepM, { cast: true }); }
   const L = Math.hypot(run * S, FG), ang = -dir * Math.atan2(FG, run * S);
-  [3.4, 6.2].forEach((y) => [[-0.1, 0.22], [0.55, 0.04], [0.95, 0.05]].forEach(([dy, t]) => {
+  [a0, a1].forEach((y) => [[-0.1, 0.22], [0.55, 0.04], [0.95, 0.05]].forEach(([dy, t]) => {
     const r = box(L, t, 0.05, steel, X(top + dir * run / 2), FG / 2 + dy, Z(y), {}); r.rotation.z = ang;
   }));
 });
 
-/* ---------- pódium, kapela, závěs ---------- */
-const PO = { x0: 21.7, x1: 35.4, y0: 15.1, y1: 32.9, h: 1 };
+/* ---------- pódium, kapela, závěsy ---------- */
+const PO = { x0: 519, x1: 552, y0: 360, y1: 412, h: 0.8 };
 slab(PO.x0, PO.y0, PO.x1, PO.y1, 0, PO.h - 0.03, mat(0x0d0d10, 0.95), { occ: true, cast: true });
-slab(PO.x0 - 0.1, PO.y0 - 0.1, PO.x1 + 0.1, PO.y1 + 0.1, PO.h - 0.03, PO.h, mat(0x4a4540, 0.8));
-for (let i = 0; i < 3; i++) slab(PO.x1, 22.6, PO.x1 + 0.8 * (i + 1), 25.4, 0, PO.h * (3 - i) / 4, mat(0x1a1a1d, 0.8), { cast: true });
-const curtain = new THREE.Group(); scene.add(curtain);
-const cw = (39 - 8.5) * S;
-const curtainMesh = plane(cw, 6.9, drape(cw), X(20.9), 3.45, Z(23.7), Math.PI / 2, { to: curtain });
+slab(PO.x0 - 0.2, PO.y0 - 0.2, PO.x1 + 0.2, PO.y1 + 0.2, PO.h - 0.03, PO.h, mat(0x4a4540, 0.8));
+plane((415 - 327) * S, G0, drape(13), X(518), G0 / 2, Z(371), PI / 2, { occ: true });    // černé pozadí za kapelou
+const curtain = new THREE.Group(); scene.add(curtain);                                    // volitelně: závěs až ke stropu před galerií nad pódiem
+const curtainMesh = plane((RAIL_S - 327) * S, HC - 2.6, drape(13), X(RAIL_W) + 0.2, (HC + 2.6) / 2 - 0.2, Z((327 + RAIL_S) / 2), PI / 2, { to: curtain });
 const black = mat(0x101114, 0.6), chrome = mat(0xc9ccd2, 0.2, 0.95), gold = mat(0xd4a94a, 0.3, 0.85);
-const sx = X(28), sz = Z(24);
+const sz = Z(SY);
 function cyl(r0, r1, h, m, x, y, z, seg = 18, o = { cast: true }) { const c = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, seg), m); c.position.set(x, y, z); return add(c, o); }
-// bicí
-const kit = mat(0x7a1420, 0.3, 0.3), dx = X(24), py = PO.h;
-const kick = cyl(0.3, 0.3, 0.42, kit, dx + 0.35, py + 0.31, sz, 24); kick.rotation.z = Math.PI / 2;
+const kit = mat(0x7a1420, 0.3, 0.3), dx = X(526), py = PO.h;
+const kick = cyl(0.3, 0.3, 0.42, kit, dx + 0.35, py + 0.31, sz, 24); kick.rotation.z = PI / 2;
 [[0.3, -0.24, 0.72, 0.16], [0.3, 0.24, 0.72, 0.16], [0, -0.55, 0.5, 0.2], [0.05, 0.5, 0.55, 0.17]].forEach((d) => cyl(d[3], d[3], 0.2, kit, dx + d[0], py + d[2], sz + d[1]));
 [[0.25, -0.75, 1.15], [0.25, 0.75, 1.2], [-0.15, 0.85, 0.9]].forEach((d) => { cyl(0.23, 0.23, 0.012, gold, dx + d[0], py + d[2], sz + d[1], 24); cyl(0.012, 0.012, d[2], chrome, dx + d[0], py + d[2] / 2, sz + d[1], 6); });
-// mikrofony, odposlechy, aparát, reproduktory
-[-2.4, 0, 2.4].forEach((d) => { cyl(0.012, 0.012, 1.5, chrome, X(33) + 0.3, py + 0.75, sz + d, 6); const h = cyl(0.035, 0.025, 0.14, black, X(33) + 0.26, py + 1.53, sz + d, 10); h.rotation.z = 0.9; const m = box(0.35, 0.28, 0.55, black, X(34.7), py + 0.14, sz + d, { cast: true }); m.rotation.z = 0.45; });
-[-1.9, 1.9].forEach((d) => box(0.35, 0.9, 0.7, black, X(23.4), py + 0.45, sz + d, { cast: true }));
-[PO.y0 - 1.6, PO.y1 + 1.6].forEach((y) => { box(0.7, 1.1, 0.7, black, X(35), 0.55, Z(y), { cast: true, occ: true }); box(0.5, 1.0, 0.5, black, X(35), 2.35, Z(y), { cast: true, occ: true }); cyl(0.03, 0.03, 0.8, steel, X(35), 1.5, Z(y), 8); });
-// světelné stojany s reflektory
+[-2.4, 0, 2.4].forEach((d) => { cyl(0.012, 0.012, 1.5, chrome, X(546) + 0.35, py + 0.75, sz + d, 6); const h = cyl(0.035, 0.025, 0.14, black, X(546) + 0.31, py + 1.53, sz + d, 10); h.rotation.z = 0.9; const m = box(0.35, 0.28, 0.55, black, X(550), py + 0.14, sz + d + 0.8, { cast: true }); m.rotation.z = 0.45; });
+[-1.9, 1.9].forEach((d) => box(0.35, 0.9, 0.7, black, X(525), py + 0.45, sz + d, { cast: true }));
+[PO.y0 - 5, PO.y1 + 3.5].forEach((y) => { box(0.7, 1.1, 0.7, black, X(551), 0.55, Z(y), { cast: true, occ: true }); box(0.45, 1.0, 0.45, black, X(551), 2.35, Z(y), { cast: true, occ: true }); cyl(0.03, 0.03, 0.8, steel, X(551), 1.5, Z(y), 8); });
 const beams = new THREE.Group(); scene.add(beams);
 const beamC = [0xffb347, 0xff5f8a, 0x5fa8ff, 0xffb347];
-[PO.y0 + 0.6, PO.y1 - 0.6].forEach((y, k) => {
-  cyl(0.035, 0.035, 3.6, steel, X(22.6), py + 1.8, Z(y), 8);
-  box(0.06, 0.06, 1.7, steel, X(22.6), py + 3.6, Z(y), {});
+[PO.y0 + 2, PO.y1 - 2].forEach((y, k) => {
+  const tx = X(536) + 0.2;
+  cyl(0.035, 0.035, 3.6, steel, tx, py + 1.8, Z(y), 8);
+  box(0.06, 0.06, 1.7, steel, tx, py + 3.6, Z(y), {});
   for (let i = 0; i < 4; i++) {
     const z = Z(y) - 0.7 + i * 0.47, c = beamC[(i + k) % 4];
-    const l = cyl(0.09, 0.12, 0.24, black, X(22.6) + 0.06, py + 3.45, z, 12); l.rotation.z = Math.PI / 2.6;
-    const d = new THREE.Mesh(new THREE.CircleGeometry(0.09, 14), glow(c)); d.position.set(X(22.6) + 0.19, py + 3.39, z); d.rotation.y = Math.PI / 2; add(d, { recv: false });
+    const l = cyl(0.09, 0.12, 0.24, black, tx + 0.06, py + 3.45, z, 12); l.rotation.z = PI / 2.6;
+    const d = new THREE.Mesh(new THREE.CircleGeometry(0.09, 14), glow(c)); d.position.set(tx + 0.19, py + 3.39, z); d.rotation.y = PI / 2; add(d, { recv: false });
     const len = 9, cone = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 1.15, len, 20, 1, true), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.035, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
     cone.geometry.translate(0, -len / 2, 0);
-    cone.position.set(X(22.6) + 0.2, py + 3.4, z); cone.rotation.set((i - 1.5) * 0.12 * (k ? 1 : -1), 0, 1.22); beams.add(cone);
+    cone.position.set(tx + 0.2, py + 3.4, z); cone.rotation.set((i - 1.5) * 0.12 * (k ? 1 : -1), 0, 1.22); beams.add(cone);
   }
 });
 
 /* ---------- plátno nad zvukařem ---------- */
-const SCR = { x: X(58.8), y: 5.15, z: zN + 0.55, w: 7.6, h: 3.2 };
-const scrC = document.createElement("canvas"); scrC.width = 1024; scrC.height = 432;
+const SCR = { x: X(612), y: 5.2, z: zN + 0.72, w: 6.4, h: 3.2 };
+const scrC = document.createElement("canvas"); scrC.width = 1024; scrC.height = 512;
 const scrT = new THREE.CanvasTexture(scrC); scrT.colorSpace = THREE.SRGBColorSpace;
 function drawScreen() {
-  const g = scrC.getContext("2d"), l = g.createLinearGradient(0, 0, 1024, 432);
+  const g = scrC.getContext("2d"), l = g.createLinearGradient(0, 0, 1024, 512);
   l.addColorStop(0, "#120d05"); l.addColorStop(0.5, "#3b2a0c"); l.addColorStop(1, "#120d05");
-  g.fillStyle = l; g.fillRect(0, 0, 1024, 432);
-  g.textAlign = "center"; g.fillStyle = "#f0cf86"; g.font = "700 78px Cinzel, Georgia, serif"; g.fillText("BACK TO THE FUTURE", 512, 205);
-  g.font = "600 36px Cinzel, Georgia, serif"; g.fillText("Maturitní ples 4. F a 4. H", 512, 290);
-  scrT.needsUpdate = true;
+  g.fillStyle = l; g.fillRect(0, 0, 1024, 512);
+  g.textAlign = "center"; g.fillStyle = "#f0cf86"; g.font = "700 78px Cinzel, Georgia, serif"; g.fillText("BACK TO THE FUTURE", 512, 245);
+  g.font = "600 36px Cinzel, Georgia, serif"; g.fillText("Maturitní ples 4. F a 4. H", 512, 330);
+  scrT.needsUpdate = true; dirty = 3;
 }
 drawScreen();
 if (document.fonts && document.fonts.load) Promise.all([document.fonts.load("700 78px Cinzel", "Ař"), document.fonts.load("600 36px Cinzel", "Ař")]).then(drawScreen).catch(() => {});
@@ -256,28 +260,34 @@ box(SCR.w + 0.16, SCR.h + 0.16, 0.05, black, SCR.x, SCR.y, SCR.z - 0.04, {});
 plane(SCR.w, SCR.h, new THREE.MeshBasicMaterial({ map: scrT }), SCR.x, SCR.y, SCR.z, 0, { recv: false });
 
 /* ---------- bar pod východní galerií ---------- */
-slab(110.4, 12.3, 112, 27, 0, 1.08, mat(0xb5301d, 0.4), { cast: true, occ: true });
-slab(110.1, 12.1, 112.3, 27.2, 1.08, 1.13, mat(0x2a2320, 0.3));
-slab(118.6, 12.3, 120.3, 27, 0, 2.1, mat(0x3a322b, 0.7), { occ: true });
-slab(118.4, 13, 118.6, 26, 1.25, 1.95, glow(0xffe3ae), { recv: false });
-for (let i = 0; i < 26; i++) cyl(0.035, 0.04, 0.27, mat(pick([0x2e5b34, 0x6b2a1a, 0xd6b25c, 0xe8e4da]), 0.2, 0.1), X(118.1), 1.38, Z(13.3 + i * 0.48), 8, {});
-slab(118.4, 28.2, 120.3, 30.4, 0, 2, mat(0xb01c1c, 0.4)); slab(118.3, 28.5, 118.4, 30.1, 0.4, 1.8, glow(0xe9f4ff), { recv: false });
+slab(756, 320, 759.5, 358, 0, 1.08, mat(0xb5301d, 0.4), { cast: true, occ: true });
+slab(755.4, 319.4, 760, 358.6, 1.08, 1.13, mat(0x2a2320, 0.3));
+slab(765, 320, 768, 358, 0, 2.1, mat(0x3a322b, 0.7), { occ: true });
+slab(764.6, 322, 765, 356, 1.25, 1.95, glow(0xffe3ae), { recv: false });
+for (let i = 0; i < 26; i++) cyl(0.035, 0.04, 0.27, mat(pick([0x2e5b34, 0x6b2a1a, 0xd6b25c, 0xe8e4da]), 0.2, 0.1), X(764), 1.38, Z(323 + i * 1.28), 8, {});
+slab(764, 362, 768, 367, 0, 2, mat(0xb01c1c, 0.4)); slab(763.7, 362.6, 764, 366.4, 0.4, 1.8, glow(0xe9f4ff), { recv: false });
 
 /* ---------- stoly ---------- */
 const tables = {};       // id → { x, z, ry, base, hall, cap, seats }
-const LSX = { "LS 47": [5.6, 47.8], "LS 48": [5.6, 52.1], "LS 49": [5.6, 56.4], "LS 50": [5.6, 60.7] };   // v plánku jsou moc natěsno na židle
-P.floors.ground.tables.forEach((t) => { const q = LSX[t[0]] || [t[1], t[2]]; tables[t[0]] = { x: X(q[0]), z: Z(q[1]), v: t[3] === "v", base: 0 }; });
-P.floors.gallery.tables.forEach((t) => {
-  let x, y;
-  if (t[2] > 60) { x = 15.5 + (t[1] - 14) / 80 * 90.5; y = 42.2; }
-  else { x = t[1] < 50 ? 9.4 : 113.2; y = 10 + (t[2] - 12) * 29 / 42; if (t[1] < 50) y = Math.min(y, 38.6); }
-  tables[t[0]] = { x: X(x), z: Z(y), v: false, base: FG };
-});
+// [čísla, x, y, natočení, výška] – středy stolů na oficiálním půdorysu
+const put = (h, nums, xs, ys, v, base = 0, tuck = 0) => nums.forEach((n, i) => { tables[h + " " + n] = { x: X(xs[i] !== undefined ? xs[i] : xs[0]), z: Z(ys[i] !== undefined ? ys[i] : ys[0]), v, base, tuck }; });
+const seq = (a, d, n) => Array.from({ length: n }, (_, i) => a + i * d), BX = [642, 670, 698, 727];
+put("VS", [1, 2], [530, 558], [340], false); put("VS", [3, 4, 5], [579, 595, 612], [332], true); put("VS", [6, 7, 8, 9], [645, 661, 677, 693], [332], true);
+[[10, 357], [14, 371.5], [18, 386.5], [22, 401.5], [26, 416]].forEach((r) => put("VS", seq(r[0], 1, 4), BX, [r[1]], false));
+put("VS", [43, 42, 41], [523, 536, 549], [437], true); put("VS", [40, 39, 38, 37, 36, 35, 34, 33], seq(596, 12.86, 8), [437], true); put("VS", [32, 31, 30], [709, 722, 735], [437], true);
+put("LS", [47, 48, 49, 50], [467], [467, 478.5, 490, 501.5], false, 0, 0.08);
+put("LS", [62, 63, 64, 65], [489, 503, 546, 560], [471], true); put("LS", [58, 59, 60, 61], [489, 503, 532, 560], [494], true); put("LS", [51, 52, 53, 54, 55, 56, 57], [473, 489, 503, 532, 546, 560, 574], [517], true);
+put("PS", [66, 67, 68, 69], [704, 718, 746, 774], [471], true); put("PS", [74, 75, 76, 71, 72], [704, 732, 746, 774, 788], [494], true); put("PS", [77, 78, 79, 80, 81, 82, 83, 73], [690, 704, 718, 732, 746, 760, 774, 788], [517], true);
+put("G", seq(1, 1, 8), [512], seq(330.5, 11.43, 8), false, FG, 0.08); put("G", seq(9, 1, 7), seq(545, 11.33, 7), [434.5], true, FG, 0.08); put("G", seq(16, 1, 7), seq(649, 11.33, 7), [434.5], true, FG, 0.08);
+put("G", [30, 29, 28, 27, 26, 25, 24, 23], [747], seq(330.5, 11.43, 8), false, FG, 0.08);
+[].concat(P.floors.ground.tables, P.floors.gallery.tables).forEach((t) => { if (!tables[t[0]]) console.warn("chybí stůl", t[0]); });
+const inPlan = new Set([].concat(P.floors.ground.tables, P.floors.gallery.tables).map((t) => t[0]));
+Object.keys(tables).forEach((k) => { if (!inPlan.has(k)) delete tables[k]; });      // G 26 a G 27 = projekce
 const ids = Object.keys(tables), SOUND = "VS 5";
 ids.forEach((id) => { const t = tables[id]; t.id = id; t.hall = P.halls[id.split(" ")[0]]; t.cap = 8; t.seats = []; });
 function seatPos(t, n) {
   const half = Math.max(1, Math.ceil((t.cap || 8) / 2)), i = n - 1, side = i < half ? -1 : 1, k = i % half;
-  const a = ((k + 0.5) / half - 0.5) * TL, off = TW / 2 + 0.28;
+  const a = ((k + 0.5) / half - 0.5) * TL, off = TW / 2 + 0.28 - (t.tuck || 0);
   return t.v ? { x: t.x + side * off, z: t.z + a, ry: -side * Math.PI / 2 } : { x: t.x + a, z: t.z + side * off, ry: side < 0 ? 0 : Math.PI };
 }
 const D = new THREE.Object3D();
@@ -384,15 +394,15 @@ for (let i = 0; i < (MOBILE ? 9 : 17); i++) {
   [a, b].forEach((p) => { const s = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.022, 6, 20), sashM); s.scale.set(1.1, 1.35, 1); s.position.y = 1.2; s.rotation.set(Math.PI / 2, 0.75, 0); p.add(s); });
   g.add(a, b); folk.add(g);
   const col = i % 6, row = Math.floor(i / 6);
-  movers.push({ g, x: X(41.5 + col * 3.8 + (row % 2) * 1.4), z: Z(15.5 + row * 7.6 + (col % 2) * 1.8), ph: R() * 6.3, sp: 0.7 + R() * 0.5 });
+  movers.push({ g, x: X(561 + col * 11 + (row % 2) * 4), z: Z(360 + row * 22 + (col % 2) * 6), ph: R() * 6.3, sp: 0.7 + R() * 0.5 });
 }
-const band = [[33, -2.4, 0], [33, 0, 1], [33, 2.4, 0], [28, 2.2, 0]].map(([x, z, l], i) => {
+const band = [[546, -2.4, 0], [546, 0, 1], [546, 2.4, 0], [534, 2.2, 0]].map(([x, z, l], i) => {
   const p = person(!!l, true); p.position.set(X(x), PO.h, sz + z); p.rotation.y = Math.PI / 2;
   if (!l) { const gt = new THREE.Mesh(mergeGeometries([new THREE.CylinderGeometry(0.17, 0.17, 0.06, 18).rotateX(Math.PI / 2), new THREE.BoxGeometry(0.7, 0.05, 0.03).translate(0.45, 0, 0)]), mat(i ? 0x7c3b16 : 0x9a5a22, 0.3, 0.1)); gt.position.set(0, 1.08, 0.2); gt.rotation.z = 0.35; p.add(gt); }
   folk.add(p); return p;
 });
 (() => { const p = person(false, true); p.position.set(dx - 0.4, PO.h - 0.28, sz); p.rotation.y = Math.PI / 2; folk.add(p); band.push(p); })();
-for (let i = 0; i < (MOBILE ? 5 : 9); i++) { const p = person(R() < 0.5, false); p.position.set(X(108.2) - (i % 2) * 0.7, 0, Z(13.5 + i * 1.55)); p.rotation.y = Math.PI / 2 + (R() - 0.5); folk.add(p); }
+for (let i = 0; i < (MOBILE ? 5 : 9); i++) { const p = person(R() < 0.5, false); p.position.set(X(753) - (i % 2) * 0.7, 0, Z(323 + i * 4.1)); p.rotation.y = Math.PI / 2 + (R() - 0.5); folk.add(p); }
 
 /* ---------- světla ---------- */
 scene.add(new THREE.HemisphereLight(0xffe9cc, 0x4a3a2c, 0.62));
@@ -402,18 +412,18 @@ Object.assign(key.shadow.camera, { left: -28, right: 28, top: 20, bottom: -20, n
 key.shadow.mapSize.set(MOBILE ? 1024 : 2048, MOBILE ? 1024 : 2048); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.03;
 scene.add(key);
 const pl = (c, i, d, x, y, z) => { const l = new THREE.PointLight(c, i, d, 1.6); l.position.set(x, y, z); scene.add(l); return l; };
-pl(0xffc98a, 16, 16, X(20 + 11), 2.5, Z(58)); pl(0xffc98a, 16, 16, X(50), 2.5, Z(60)); pl(0xffc98a, 16, 16, X(95), 2.5, Z(59));
-pl(0xffb870, 12, 12, X(113), 2.6, Z(20)); pl(0x6fb2ff, 14, 14, X(62), 2.7, Z(36));
-const stageL = new THREE.SpotLight(0xffc27a, 160, 22, 0.55, 0.6, 1.7); stageL.position.set(X(44), 7.2, Z(24)); stageL.target.position.set(X(28), 1.4, Z(24)); scene.add(stageL, stageL.target);
-const danceL = [[0xff6f91, 45, 17], [0x6aa8ff, 57, 30], [0xffc46b, 50, 24]].map(([c, x, y]) => { const l = new THREE.SpotLight(c, 70, 14, 0.5, 0.8, 1.6); l.position.set(X(x), 7.3, Z(y)); scene.add(l, l.target); return l; });
+[[490, 478], [545, 505], [715, 482], [772, 505]].forEach((q) => pl(0xffa869, 13, 14, X(q[0]), 2.6, Z(q[1])));
+pl(0xffb870, 12, 12, X(748), 2.6, Z(340)); pl(0x6fb2ff, 14, 14, X(630), 2.7, Z(412));
+const stageL = new THREE.SpotLight(0xffc27a, 170, 24, 0.5, 0.6, 1.7); stageL.position.set(X(588), 7, Z(SY)); stageL.target.position.set(X(538), 1.4, Z(SY)); scene.add(stageL, stageL.target);
+const danceL = [[0xff6f91, 575, 366], [0x6aa8ff, 606, 405], [0xffc46b, 590, 386]].map(([c, x, y]) => { const l = new THREE.SpotLight(c, 70, 14, 0.5, 0.8, 1.6); l.position.set(X(x), 7.3, Z(y)); scene.add(l, l.target); return l; });
 // svítidla a řetězy – vidět jen zevnitř
 const inside = new THREE.Group(); scene.add(inside);
 const lampM = glow(0xfff0d2), lamp = new THREE.CylinderGeometry(0.2, 0.2, 0.03, 20), lamps = [];
-for (let i = 0; i < 14; i++) [5.2, 34].forEach((y) => lamps.push({ x: X(10 + i * 8.1), y: 7.62, z: Z(y) }));
-[[6, 58, 8], [75, 117, 6]].forEach((r) => { for (let i = 0; i < r[2]; i++) [52, 62].forEach((y) => lamps.push({ x: X(r[0] + (r[1] - r[0]) * i / (r[2] - 1)), y: HS - 0.03, z: Z(y) })); });
+for (let i = 0; i < 13; i++) [316, 408].forEach((y) => lamps.push({ x: X(505 + i * 21), y: 7.5, z: Z(y) }));
+[[465, 565], [700, 800]].forEach((r) => { for (let i = 0; i < 5; i++) [482, 516].forEach((y) => lamps.push({ x: X(r[0] + (r[1] - r[0]) * i / 4), y: HS - 0.03, z: Z(y) })); });
 inst(lamp, lampM, lamps, { recv: false, to: inside });
 const bulbs = [];
-for (let s = 0; s < 8; s++) for (let i = 0; i <= 30; i++) { const t = i / 30; bulbs.push({ x: X(26 + s * 11.2), y: 7.1 - 3.4 * t * (1 - t), z: Z(4.5 + (RAIL_S - 5) * t) }); }
+for (let s = 0; s < 7; s++) for (let i = 0; i <= 34; i++) { const t = i / 34; bulbs.push({ x: X(556 + s * 26), y: 7.1 - 3.4 * t * (1 - t), z: Z(314 + (RAIL_S - 316) * t) }); }
 inst(new THREE.SphereGeometry(0.035, 8, 6), glow(0xffdf9e), bulbs, { recv: false, to: inside });
 
 /* ---------- značky stolů v celkovém pohledu ---------- */
@@ -424,9 +434,9 @@ const usable = (t) => t.id !== SOUND && t.cap > 0;
 
 /* ---------- co je z místa vidět ---------- */
 const TARGETS = { stage: [], floor: [], screen: [] };
-for (let i = 0; i < 5; i++) [PO.x0 + 3, PO.x1 - 2].forEach((x) => TARGETS.stage.push(new THREE.Vector3(X(x), PO.h + 1.4, Z(PO.y0 + 2 + i * 3.45))));
-for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) TARGETS.floor.push(new THREE.Vector3(X(41 + i * 6.3), 1.2, Z(14.5 + j * 6.3)));
-for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) TARGETS.screen.push(new THREE.Vector3(SCR.x + i * 3, SCR.y + j * 1.2, SCR.z + 0.1));
+for (let i = 0; i < 5; i++) [PO.x0 + 9, PO.x1 - 5].forEach((x) => TARGETS.stage.push(new THREE.Vector3(X(x), PO.h + 1.4, Z(PO.y0 + 6 + i * 10))));
+for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) TARGETS.floor.push(new THREE.Vector3(X(564 + i * 17), 1.2, Z(359 + j * 18)));
+for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) TARGETS.screen.push(new THREE.Vector3(SCR.x + i * 2.7, SCR.y + j * 1.3, SCR.z + 0.1));
 const ray = new THREE.Raycaster();
 function seen(eye, kind) {
   const occ = curtain.visible ? occluders.concat(curtainMesh) : occluders, dir = new THREE.Vector3();
@@ -440,7 +450,7 @@ function seen(eye, kind) {
 const orbit = new OrbitControls(camera, canvas);
 orbit.enableDamping = true; orbit.minDistance = 8; orbit.maxDistance = 85; orbit.maxPolarAngle = 1.4;
 const HOME = { p: MOBILE ? new THREE.Vector3(-22, 48, 50) : new THREE.Vector3(-17, 27, 33), t: new THREE.Vector3(0, 0, 1) };
-camera.position.copy(HOME.p); orbit.target.copy(HOME.t); orbit.update();
+camera.position.copy(HOME.p); orbit.target.copy(HOME.t); orbit.update(); orbit.addEventListener("change", () => { dirty = Math.max(dirty, 2); });
 let mode = "over", sel = null, seat = 1, yaw = 0, pitch = 0, fov = 62, flying = null;
 const E = new THREE.Euler(0, 0, 0, "YXZ");
 const aim = (from, to) => { const d = new THREE.Vector3().subVectors(to, from); return [Math.atan2(-d.x, -d.z), Math.atan2(d.y, Math.hypot(d.x, d.z))]; };
@@ -450,7 +460,8 @@ function setMode(m) {
   slabM.transparent = over; slabM.opacity = over ? 0.35 : 1; slabM.depthWrite = !over; slabM.needsUpdate = true;
   orbit.enabled = over && !flying;
 }
-function fly(p, q, f, done) { flying = { p0: camera.position.clone(), q0: camera.quaternion.clone(), f0: camera.fov, p, q, f, t0: performance.now(), done }; orbit.enabled = false; }
+function fly(p, q, f, done) {
+  if (still) { camera.position.copy(p); camera.quaternion.copy(q); camera.fov = f; camera.updateProjectionMatrix(); flying = null; done(); dirty = 3; return; } flying = { p0: camera.position.clone(), q0: camera.quaternion.clone(), f0: camera.fov, p, q, f, t0: performance.now(), done }; orbit.enabled = false; }
 const eyeOf = (t, n) => { const p = seatPos(t, n); return new THREE.Vector3(p.x, t.base + EYE, p.z); };
 let info = null;
 function sit(id, n, quick) {
@@ -458,10 +469,10 @@ function sit(id, n, quick) {
   sel = id; seat = Math.min(Math.max(1, n), t.cap);
   scene.updateMatrixWorld(true);
   const eye = eyeOf(t, seat), v = { stage: seen(eye, "stage"), floor: seen(eye, "floor"), screen: seen(eye, "screen") };
-  info = { v, d: { stage: eye.distanceTo(new THREE.Vector3(X(28.5), 2, Z(24))), floor: eye.distanceTo(new THREE.Vector3(X(50.5), 1, Z(24))), screen: eye.distanceTo(new THREE.Vector3(SCR.x, SCR.y, SCR.z)) } };
+  info = { v, d: { stage: eye.distanceTo(new THREE.Vector3(X(536), 2, Z(SY))), floor: eye.distanceTo(new THREE.Vector3(X(FX), 1, Z(SY))), screen: eye.distanceTo(new THREE.Vector3(SCR.x, SCR.y, SCR.z)) } };
   let to;
-  if (v.stage >= 0.2) to = new THREE.Vector3(X(30), 1.9, Z(24)); else if (v.floor >= 0.12) to = new THREE.Vector3(X(50.5), 1.1, Z(24));
-  else { const door = DOORS.map((d) => new THREE.Vector3(X((d[0] + d[1]) / 2), 1.4, Z(44.3))).sort((a, b) => a.distanceTo(eye) - b.distanceTo(eye))[0]; to = door; }
+  if (v.stage >= 0.2) to = new THREE.Vector3(X(540), 1.8, Z(SY)); else if (v.floor >= 0.12) to = new THREE.Vector3(X(FX), 1.1, Z(SY));
+  else { const door = DOORS.map((d) => new THREE.Vector3(X((d[0] + d[1]) / 2), 1.4, Z(454))).sort((a, b) => a.distanceTo(eye) - b.distanceTo(eye))[0]; to = door; }
   look(to, eye, quick); hideGuest(id + "#" + seat); card();
 }
 function look(to, eye, quick) {
@@ -482,6 +493,7 @@ let dataState = "load";
 const word = (k) => k >= 0.7 ? ["ok", "vidíš dobře"] : k >= 0.2 ? ["mid", "vidíš jen část"] : ["no", "nevidíš"];
 const freeTxt = (t) => dataState !== "ok" ? (dataState === "load" ? "Načítám obsazenost…" : "Obsazenost se nepodařilo načíst.") : free(t) ? "Volných míst: " + free(t) + " z " + t.cap : "Stůl je plný";
 function card() {
+  dirty = 3;
   const c = $("card"), t = sel && tables[sel];
   if (!t) {
     c.innerHTML = "<h2>Vyber si stůl</h2><p>Klepni na kuličku nad stolem nebo ho najdi v seznamu nahoře. Zlatá = je tam volno, šedá = plno.</p>";
@@ -523,15 +535,15 @@ function fillPick() {
   if (sel) $("pick").value = sel;
 }
 const toggle = (b, on) => { b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); };
-$("bPeople").addEventListener("click", () => { folk.visible = !folk.visible; toggle($("bPeople"), folk.visible); renderer.shadowMap.needsUpdate = true; });
+$("bPeople").addEventListener("click", () => { dirty = 3; folk.visible = !folk.visible; toggle($("bPeople"), folk.visible); renderer.shadowMap.needsUpdate = true; });
 curtain.visible = Q.get("zaves") === "1"; toggle($("bCurtain"), curtain.visible);
-$("bCurtain").addEventListener("click", () => { curtain.visible = !curtain.visible; toggle($("bCurtain"), curtain.visible); if (seated) { const y = yaw, p = pitch; sit(sel, seat, true); yaw = y; pitch = p; } });
+$("bCurtain").addEventListener("click", () => { dirty = 3; curtain.visible = !curtain.visible; toggle($("bCurtain"), curtain.visible); if (seated) { const y = yaw, p = pitch; sit(sel, seat, true); yaw = y; pitch = p; } });
 
 /* ---------- myš, prst, klávesy ---------- */
 const ptr = new Map(); let down = null, pinch = 0;
 canvas.addEventListener("pointerdown", (e) => { ptr.set(e.pointerId, [e.clientX, e.clientY]); down = ptr.size === 1 ? [e.clientX, e.clientY] : null; if (mode === "seat") canvas.setPointerCapture(e.pointerId); });
 canvas.addEventListener("pointermove", (e) => {
-  const o = ptr.get(e.pointerId); if (!o) return;
+  const o = ptr.get(e.pointerId); if (!o) return; dirty = 2;
   if (mode === "seat" && !flying) {
     if (ptr.size === 1) { const k = fov / innerHeight * Math.PI / 180; yaw += (e.clientX - o[0]) * k; pitch = Math.max(-1.2, Math.min(1.2, pitch + (e.clientY - o[1]) * k)); }
     else { ptr.set(e.pointerId, [e.clientX, e.clientY]); const a = [...ptr.values()], d = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); if (pinch) zoom((pinch - d) * 0.12); pinch = d; }
@@ -547,22 +559,22 @@ const up = (e) => {
   down = null;
 };
 canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", up);
-const zoom = (d) => { fov = Math.max(22, Math.min(80, fov + d)); };
+const zoom = (d) => { fov = Math.max(22, Math.min(80, fov + d)); dirty = 12; };
 canvas.addEventListener("wheel", (e) => { if (mode === "seat") { e.preventDefault(); zoom(e.deltaY * 0.03); } }, { passive: false });
 addEventListener("keydown", (e) => { if (!seated || /SELECT|INPUT/.test(e.target.tagName)) return; const c = tables[sel].cap; if (e.key === "ArrowRight") go(sel, seat % c + 1); if (e.key === "ArrowLeft") go(sel, (seat + c - 2) % c + 1); if (e.key === "Escape") { seated = false; home(); } });
 
 /* ---------- vykreslování ---------- */
 let composer = null;
-if (!MOBILE && Q.get("kvalita") !== "nizka") {
+if (!MOBILE && !still) {
   composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }));
   composer.addPass(new RenderPass(scene, camera)); composer.addPass(new UnrealBloomPass(new THREE.Vector2(4, 4), 0.28, 0.5, 0.92)); composer.addPass(new OutputPass());
 }
-function resize() { const w = host.clientWidth, h = host.clientHeight; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); if (composer) { composer.setPixelRatio(ratio); composer.setSize(w, h); } camera.aspect = w / h; camera.updateProjectionMatrix(); }
+function resize() { dirty = 3; const w = host.clientWidth, h = host.clientHeight; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); if (composer) { composer.setPixelRatio(ratio); composer.setSize(w, h); } camera.aspect = w / h; camera.updateProjectionMatrix(); }
 addEventListener("resize", resize); resize();
 const clock = new THREE.Clock(); let frames = 0, tF = 0, slow = 0;
 function loop() {
   requestAnimationFrame(loop); if (document.hidden) { tF = 0; return; }
-  const t = clock.getElapsedTime(), now = performance.now();
+  const t = still ? 2 : clock.getElapsedTime(), now = performance.now();
   if (flying) {
     const f = flying, k = Math.min(1, (now - f.t0) / 1500), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
     camera.position.lerpVectors(f.p0, f.p, e); camera.quaternion.slerpQuaternions(f.q0, f.q, e); camera.fov = f.f0 + (f.f - f.f0) * e; camera.updateProjectionMatrix();
@@ -570,15 +582,16 @@ function loop() {
   } else if (mode === "seat") {
     camera.quaternion.setFromEuler(E.set(pitch, yaw, 0)); if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * 0.25; camera.updateProjectionMatrix(); }
   } else orbit.update();
+  if (still && !flying) { if (dirty <= 0) return; dirty--; }
   if (folk.visible) {
     movers.forEach((m) => { m.g.position.set(m.x + Math.sin(t * 0.3 + m.ph) * 0.45, 0.03 + Math.abs(Math.sin(t * 2.4 + m.ph)) * 0.03, m.z + Math.cos(t * 0.27 + m.ph) * 0.45); m.g.rotation.y = t * m.sp + m.ph; });
     band.forEach((b, i) => { b.rotation.z = Math.sin(t * 2.2 + i) * 0.035; });
   }
-  danceL.forEach((l, i) => l.target.position.set(X(50.5) + Math.sin(t * 0.5 + i * 2.1) * 4, 0, Z(24) + Math.cos(t * 0.42 + i * 2.1) * 3.6));
+  danceL.forEach((l, i) => l.target.position.set(X(FX) + Math.sin(t * 0.5 + i * 2.1) * 4, 0, Z(SY) + Math.cos(t * 0.42 + i * 2.1) * 3.6));
   beams.children.forEach((b, i) => { b.rotation.z = 1.22 + Math.sin(t * 0.6 + i) * 0.1; });
   if (composer) composer.render(); else renderer.render(scene, camera);
   // když to zařízení nestíhá, uber kvalitu
-  frames++; if (!tF) { tF = now; frames = 0; } else if (now - tF > 2500) { const fps = frames * 1000 / (now - tF); tF = now; frames = 0; if (fps < 26 && slow < 2) { slow++; if (composer) composer = null; else ratio = Math.max(0.8, ratio * 0.7); resize(); } }
+  frames++; if (!tF) { tF = now; frames = 0; } else if (now - tF > 2500) { const fps = frames * 1000 / (now - tF); tF = now; frames = 0; if (!still && fps < 26) { slow++; if (composer) composer = null; else if (slow < 4) ratio = Math.max(0.8, ratio * 0.75); else if (fps < 14) still = true; resize(); } }
 }
 
 /* ---------- data ---------- */
