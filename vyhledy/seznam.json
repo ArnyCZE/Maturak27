@@ -1,1 +1,4 @@
-[]
+[
+  { "stul": "VS 15", "misto": 5, "stoje": false, "nazev": "Velký sál", "soubor": "https://lh3.googleusercontent.com/d/1XzjiMme6HMVYw8ykUvZdSIQei6Uheivw=w1600" },
+  { "stul": "LS 55", "misto": 1, "stoje": false, "nazev": "Levý sál", "soubor": "https://lh3.googleusercontent.com/d/1NgbT1W-ENQe3Q2F28rvQN6fTsdyF-jS_=w1600" }
+]
