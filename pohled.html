@@ -56,6 +56,16 @@
   #top, #card { transition:opacity .4s ease, transform .5s cubic-bezier(.3,.8,.3,1); }
   .flying #top { opacity:0; transform:translateY(-14px); } .flying #card { opacity:0; transform:translateY(18px); pointer-events:none; }
   .foto #top, .foto #card { display:none; }
+  #grade, #hud, #zone, #ban { position:fixed; pointer-events:none; }
+  #grade { inset:0; opacity:0; transition:opacity .6s; background:linear-gradient(200deg, rgba(255,84,140,.2), transparent 45%, rgba(48,84,255,.17)); } .free #grade { opacity:1; }
+  #hud { display:none; left:20px; bottom:20px; } .free #hud { display:block; } .flying #hud { display:none; }
+  #mini { display:block; width:190px; height:190px; border-radius:50%; border:3px solid rgba(255,255,255,.85); }
+  #mis { position:absolute; left:206px; bottom:14px; width:210px; font-weight:700; font-size:17px; line-height:1.25; text-shadow:0 2px 8px #000; } #mis small { display:block; color:#ff8fbd; font-size:13px; font-weight:600; }
+  #zone { right:26px; top:84px; font:italic 700 34px/1.1 Cinzel, Georgia, serif; color:#fff; text-shadow:0 3px 14px #000; opacity:0; transition:opacity .5s; } .free #zone.on { opacity:1; }
+  #ban { left:0; right:0; top:30%; text-align:center; padding:20px 16px; background:linear-gradient(90deg, transparent, rgba(8,5,14,.82) 25%, rgba(8,5,14,.82) 75%, transparent); opacity:0; transform:scale(1.06); transition:opacity .35s, transform .35s; } #ban.on { opacity:1; transform:none; }
+  #ban b { display:block; font:700 46px/1.1 Cinzel, Georgia, serif; color:#ffcf6b; } #ban span { font-size:17px; font-weight:600; }
+  .free #card { left:auto; right:16px; }
+  @media (max-width:700px) { #hud { left:10px; top:104px; bottom:auto; } #mini { width:116px; height:116px; } #mis { left:128px; bottom:auto; top:8px; width:170px; font-size:14px; } #zone { font-size:24px; right:14px; top:236px; } #ban b { font-size:30px; } #ban span { font-size:14px; } .free #card { left:8px; right:8px; } .free #top h1 { display:none; } }
   #joy { display:none; position:fixed; right:22px; bottom:170px; width:124px; height:124px; border-radius:50%; background:rgba(14,12,9,.55); border:1px solid var(--gold); touch-action:none; }
   #joy i { position:absolute; left:50%; top:50%; width:52px; height:52px; margin:-26px 0 0 -26px; border-radius:50%; background:var(--gold); }
   @media (pointer:coarse) { .free #joy { display:block; } .flying #joy { display:none; } }
@@ -73,8 +83,12 @@
 </head>
 <body>
 <div id="scene"></div>
+<div id="grade"></div>
 <div id="real"><img id="realImg" alt=""><span>Ilustrace vytvořená AI podle 3D modelu, skutečnost se může lišit</span></div>
 <div id="bars"></div>
+<div id="hud"><canvas id="mini" width="360" height="360" aria-hidden="true"></canvas><div id="mis"></div></div>
+<div id="zone"></div>
+<div id="ban" role="status"></div>
 <div id="fade"></div>
 <div id="joy" aria-label="Joystick pro chůzi"><i></i></div>
 <div id="top">
@@ -87,6 +101,6 @@
 <script src="config.js?v=25"></script>
 <script src="plan.js?v=30"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="pohled.mjs?v=9"></script>
+<script type="module" src="pohled.mjs?v=10"></script>
 </body>
 </html>

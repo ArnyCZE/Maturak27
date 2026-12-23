@@ -510,7 +510,7 @@ let mode = "over", sel = null, seat = 1, yaw = 0, pitch = 0, fov = 62, flying = 
 const E = new THREE.Euler(0, 0, 0, "YXZ");
 const aim = (from, to) => { const d = new THREE.Vector3().subVectors(to, from); return [Math.atan2(-d.x, -d.z), Math.atan2(d.y, Math.hypot(d.x, d.z))]; };
 function setMode(m) {
-  mode = m; const over = m === "over"; arrive.visible = !over; document.body.classList.toggle("free", m === "free");
+  mode = m; const over = m === "over"; arrive.visible = !over; document.body.classList.toggle("free", m === "free"); avatarShow(m === "free");
   inside.visible = !over; marks.visible = over; beams.visible = true; ring.visible = over && !!sel; if (m === "seat") photoShow(); else photoHide();
   slabM.transparent = over; slabM.opacity = over ? 0.35 : 1; slabM.depthWrite = !over; slabM.needsUpdate = true;
   orbit.enabled = over && !flying;
@@ -648,10 +648,10 @@ function startFree(x, y, h, yw) {
   let ok = canStand(x, y, h);
   for (let r = 1; ok === null && r < 60; r++) for (let i = 0; i < 24 && ok === null; i++) { const a = i * Math.PI / 12, X1 = x + Math.cos(a) * r, Y1 = y + Math.sin(a) * r, f = canStand(X1, Y1, h); if (f !== null) { x = X1; y = Y1; ok = f; } }
   if (ok === null) { x = 631; y = 520; ok = 0; }
-  Object.assign(FR, { x, y, h: ok, last: performance.now(), near: null, zone: "", jx: 0, jy: 0 });
+  Object.assign(FR, { x, y, h: ok, last: performance.now(), near: null, zone: "", jx: 0, jy: 0, snap: true, dir: yaw + Math.PI, face: yaw + Math.PI });
   Object.keys(keys).forEach((k) => { keys[k] = 0; }); HALLS.forEach((q) => { been[q[0]] = 1; });
   fov = innerWidth < innerHeight ? 78 : 66; camera.fov = fov; camera.updateProjectionMatrix();
-  camera.position.set(X(x), ok + EY, Z(y)); setMode("free"); place = "free"; stepFree(performance.now()); card(); dirty = 4;
+  camera.position.set(X(x), ok + EY, Z(y)); setMode("free"); place = "free"; missionShow(); stepFree(performance.now()); card(); dirty = 4;
 }
 function tryMove(dx, dy) {
   const nx = FR.x + dx, ny = FR.y + dy, f = canStand(nx, ny, FR.h); if (f === null) return false;
@@ -668,21 +668,23 @@ function stepFree(now) {
   let f = (keys.f || 0) - (keys.b || 0) - FR.jy, r = (keys.d || 0) - (keys.a || 0) + FR.jx * 0.3; const n = Math.hypot(f, r);
   if (n > 0.08) {
     if (n > 1) { f /= n; r /= n; }
-    const d = (keys.run ? 3.8 : 2.1) * Math.max(dt, FR.pulse) / S, dx = (-Math.sin(yaw) * f + Math.cos(yaw) * r) * d, dy = (-Math.cos(yaw) * f - Math.sin(yaw) * r) * d, k = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 0.8));
+    const d = (keys.run ? 4.2 : Math.hypot(FR.jx, FR.jy) > 0.95 ? 3 : 2.1) * Math.max(dt, FR.pulse) / S, dx = (-Math.sin(yaw) * f + Math.cos(yaw) * r) * d, dy = (-Math.cos(yaw) * f - Math.sin(yaw) * r) * d, k = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 0.8));
     for (let i = 0; i < k; i++) if (!tryMove(dx / k, dy / k)) { tryMove(dx / k, 0); tryMove(0, dy / k); }
-    FR.ph += dt * (keys.run ? 13 : 9); dirty = Math.max(dirty, 3);
+    FR.ph += dt * (keys.run ? 13 : 9); FR.dir = Math.atan2(dx, dy); dirty = Math.max(dirty, 3);
   }
   if (FR.pulse) { FR.pulse = 0; ["f", "b", "a", "d", "l", "r"].forEach((q) => { if (keys[q + "Up"]) { keys[q] = 0; keys[q + "Up"] = 0; } }); }
-  const ty = FR.h + EY + (n > 0.08 && !CALM ? Math.sin(FR.ph) * 0.018 : 0), g = camera.position.y;
-  camera.position.set(X(FR.x), still ? ty : g + (ty - g) * (1 - Math.exp(-dt * 12)), Z(FR.y)); if (Math.abs(camera.position.y - ty) > 0.02) dirty = Math.max(dirty, 2);
-  camera.quaternion.setFromEuler(E.set(pitch, yaw, 0)); if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * 0.25; camera.updateProjectionMatrix(); }
-  const o = Math.max(0, Math.min(1, (Z(600) + 8 - camera.position.z) / 5)); doorL.position.x = -o * 2.2; doorR.position.x = o * 2.2;
-  let near = null, nd = 2.1; ids.forEach((id) => { const t = tables[id]; if (!usable(t) || Math.abs(t.base - FR.h) > 0.6) return; const q = Math.hypot(t.x - camera.position.x, t.z - camera.position.z); if (q < nd) { nd = q; near = id; } });
-  const z = zoneOf(); if (near !== FR.near || z !== FR.zone) { FR.near = near; FR.zone = z; card(); }
+  freeCam(dt, n > 0.08);
+  const o = Math.max(0, Math.min(1, (Z(600) + 8 - Z(FR.y)) / 5)); doorL.position.x = -o * 2.2; doorR.position.x = o * 2.2;
+  let near = null, nd = 2.1; ids.forEach((id) => { const t = tables[id]; if (!usable(t) || Math.abs(t.base - FR.h) > 0.6) return; const q = Math.hypot(t.x - X(FR.x), t.z - Z(FR.y)); if (q < nd) { nd = q; near = id; } });
+  const z = zoneOf(); if (z !== FR.zone) flashZone(z);
+  missionStep(dt); drawMini(now);
+  if (near !== FR.near || z !== FR.zone) { FR.near = near; FR.zone = z; card(); }
 }
 const KEYS = { KeyW: "f", ArrowUp: "f", KeyS: "b", ArrowDown: "b", KeyA: "a", KeyD: "d", ArrowLeft: "l", ArrowRight: "r", ShiftLeft: "run", ShiftRight: "run", w: "f", s: "b", a: "a", d: "d" };
 const keyOf = (e) => KEYS[e.code] || KEYS[e.key];
-addEventListener("keydown", (e) => { if (mode !== "free" || flying || /SELECT|INPUT/.test(e.target.tagName) || e.ctrlKey || e.metaKey) return; if (e.key === "Escape") return home(); const k = keyOf(e); if (!k) return; e.preventDefault(); if (!e.repeat) { FR.pulse = 0.12; keys[k + "Up"] = 0; } keys[k] = 1; });
+addEventListener("keydown", (e) => { if (mode !== "free" || flying || /SELECT|INPUT/.test(e.target.tagName) || e.ctrlKey || e.metaKey) return; if (e.key === "Escape") return home();
+  if (!e.repeat) { if (e.code === "KeyV") return setView(); if (e.code === "KeyC") return nextAvatar(); if (e.code === "KeyE" && FR.near) { missionSit(); return go(FR.near, firstFree(tables[FR.near])); } }
+  const k = keyOf(e); if (!k) return; e.preventDefault(); if (!e.repeat) { FR.pulse = 0.12; keys[k + "Up"] = 0; } keys[k] = 1; });
 addEventListener("keyup", (e) => { const k = keyOf(e); if (!k) return; if (FR.pulse && k !== "run") keys[k + "Up"] = 1; else keys[k] = 0; });
 addEventListener("blur", () => Object.keys(keys).forEach((k) => { keys[k] = 0; }));
 (() => {
@@ -703,8 +705,8 @@ function card() {
   const c = $("card"), t = sel && tables[sel];
   if (place === "free") {
     const n = FR.near && tables[FR.near];
-    c.innerHTML = "<h2>" + (n ? "Stůl " + FR.near : FR.zone) + "</h2><p>" + (n ? freeTxt(n) : MOBILE ? "Kolečkem jdeš a zatáčíš, tažením po obrazu se rozhlížíš." : "Chodíš klávesami W A S D nebo šipkami, tažením myši se rozhlížíš. Shift = rychleji.") + '</p><div class="rowb" style="margin-top:10px">' +
-      (n ? '<button class="btn main" data-a="sitnear">Sednout si</button>' : "") + '<button class="btn" data-a="plan">Plánek stolů</button></div>';
+    c.innerHTML = "<h2>" + (n ? "Stůl " + FR.near : FR.zone) + "</h2><p>" + (n ? freeTxt(n) : MOBILE ? "Kolečkem jdeš a zatáčíš, tažením po obrazu se rozhlížíš." : "Chodíš klávesami W A S D nebo šipkami, tažením myši se rozhlížíš. Shift = běh, V = pohled, C = postava, E = sednout.") + '</p><div class="rowb" style="margin-top:10px">' +
+      (n ? '<button class="btn main" data-a="sitnear">Sednout si</button>' : "") + '<button class="btn" data-a="view">' + (tpv ? "Pohled z očí" : "Pohled zezadu") + '</button><button class="btn" data-a="ava">Postava</button><button class="btn" data-a="plan">Plánek</button></div>';
     return;
   }
   if (place) {
@@ -757,8 +759,10 @@ $("card").addEventListener("click", (e) => {
   if (a.dataset.a === "go") go(sel, firstFree(t));
   if (a.dataset.a === "skip") { if (walk) { walkPose(walk.r, 1, true, 0); endWalk(); } return; }
   if (a.dataset.a === "arrive") return arriveIn();
+  if (a.dataset.a === "view") return setView();
+  if (a.dataset.a === "ava") return nextAvatar();
   if (a.dataset.a === "free") { standing = false; return startFree(); }
-  if (a.dataset.a === "sitnear") { const id = FR.near; if (id) go(id, firstFree(tables[id])); return; }
+  if (a.dataset.a === "sitnear") { const id = FR.near; if (id) missionSit(); if (id) go(id, firstFree(tables[id])); return; }
   if (a.dataset.a === "hall") return enter(a.dataset.h);
   if (a.dataset.a === "plan") { seated = false; sel = null; return home(); }
   if (a.dataset.a === "foyer") return cut(() => { const r = ROUTES.arr; setMode("walk"); walkPose(r, 1, true, 0); place = "foyer"; card(); });
@@ -892,6 +896,113 @@ BOOTHS.forEach((b, k) => {
   const li = LO ? null : new THREE.PointLight(0xffffff, 0, 7, 1.4); if (li) { li.position.set(c[0] - b.d * 0.5, 1.8, c[1]); scene.add(li); }
   flashes.push({ fl, li, ph: k * 3.3 });
 });
+
+/* ---------- HERNÍ STYL v10: postava, kamera zezadu, minimapa, mise, venek ---------- */
+let tpv = Q.get("oci") !== "1", avaI = 0;
+const blobG = new THREE.CircleGeometry(0.34, 20).rotateX(-Math.PI / 2), blobM = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.32, depthWrite: false });
+const blob = (g) => { const b = new THREE.Mesh(blobG, blobM); b.position.y = 0.035; g.add(b); };
+walkers.forEach((w) => blob(w.g));
+const avatars = [[0xe9e4d8, 0, 0x1b130d, 0xe9bd9c], [0xd01f5b, 1, 0x3a2416, 0xf0cdb2], [0x17335f, 0, 0x6a4526, 0xd9a582], [0x0f7f7a, 1, 0xa67c48, 0xe9bd9c]].map(([c, lady, hc, sc]) => {
+  const g = new THREE.Group(), cm = solid(c, clothMat), dark = solid(0x15171d, clothMat), sk = solid(sc, skinMat), hair = new THREE.Mesh(lady ? hairLong : hairShort, solid(hc, hairMat));
+  hair.position.y = 1.675; g.add(new THREE.Mesh(lady ? gownG : torsoG, cm), new THREE.Mesh(stSkin, sk), hair, new THREE.Mesh(stEyes, eyeM), new THREE.Mesh(sashG, sashM));
+  const joint = (geo, m, x, y) => { const j = new THREE.Mesh(geo, m); j.position.set(x, y, 0); g.add(j); return j; };
+  const a = { g, arms: [joint(limbG, lady ? sk : cm, -0.24, 1.38), joint(limbG, lady ? sk : cm, 0.24, 1.38)], legs: lady ? [] : [joint(legG, dark, -0.09, 0.87), joint(legG, dark, 0.09, 0.87)], lady };
+  blob(g); g.scale.setScalar(lady ? 0.97 : 1.04); g.visible = false; scene.add(g); return a;
+});
+function avatarShow(on) { avatars.forEach((a, i) => { a.g.visible = on && tpv && i === avaI; }); marker.visible = on && MIS.i < MISSIONS.length; }
+function setView() { tpv = !tpv; FR.snap = true; avatarShow(true); card(); }
+function nextAvatar() { avaI = (avaI + 1) % avatars.length; if (!tpv) tpv = true; FR.snap = true; avatarShow(true); card(); dirty = 4; }
+const STAIR = [604, 540, 658, 575.2];
+function camOk(px, py, h) {
+  const inR = (f) => px >= f[0] + 1 && px <= f[2] - 1 && py >= f[1] + 1 && py <= f[3] - 1;
+  if (!FLOORS.some((f) => px >= f[0] && px <= f[2] && py >= f[1] && py <= f[3]) && !inR(STAIR)) return false;
+  return !BLOCK.some((b) => b[5] - b[4] > 1.6 && h > b[4] && h < b[5] && px > b[0] - 1.2 && px < b[2] + 1.2 && py > b[1] - 1.2 && py < b[3] + 1.2);
+}
+const cf = new THREE.Vector3(), cp = new THREE.Vector3(), cb = new THREE.Vector3();
+function freeCam(dt, moving) {
+  const snap = FR.snap || still, hx = X(FR.x), hz = Z(FR.y); FR.cy = snap ? FR.h : FR.cy + (FR.h - FR.cy) * (1 - Math.exp(-dt * 12));
+  if (Math.abs(FR.cy - FR.h) > 0.02) dirty = Math.max(dirty, 2);
+  camera.quaternion.setFromEuler(E.set(pitch, yaw, 0)); if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * 0.25; camera.updateProjectionMatrix(); }
+  const av = avatars[avaI];
+  if (!tpv) camera.position.set(hx, FR.cy + EY + (moving && !CALM ? Math.sin(FR.ph) * 0.018 : 0), hz);
+  else {
+    const want = innerWidth < innerHeight ? 3.2 : 2.7; cf.set(0, 0, -1).applyQuaternion(camera.quaternion);
+    const ox = Math.cos(yaw) * 0.32, oz = -Math.sin(yaw) * 0.32, side = camOk(FR.x + ox / S, FR.y + oz / S, FR.cy + 1.6) ? 1 : 0;
+    cp.set(hx + ox * side, FR.cy + 1.62, hz + oz * side);
+    let d = 0.25; for (let q = 0.4; q <= want; q += 0.12) { if (!camOk((cp.x - cf.x * q) / S + 631, (cp.z - cf.z * q) / S + 422, cp.y)) break; d = q; }
+    cb.copy(cf).negate(); ray.set(cp, cb); ray.near = 0; ray.far = d + 0.2; const hit = ray.intersectObjects(occluders, false)[0]; ray.far = Infinity; if (hit) d = Math.max(0.25, hit.distance - 0.2);
+    FR.cd = snap || d < FR.cd ? d : FR.cd + (d - FR.cd) * (1 - Math.exp(-dt * 4));
+    camera.position.copy(cp).addScaledVector(cb, FR.cd); camera.position.y = Math.max(FR.cy + 0.3, Math.min(FR.cy + 2.85, camera.position.y + 0.12));
+    av.g.visible = FR.cd > 0.75;
+  }
+  let a = FR.dir - FR.face; a = Math.atan2(Math.sin(a), Math.cos(a)); FR.face += a * (snap ? 1 : 1 - Math.exp(-dt * 11));
+  const t = performance.now() / 1000, dance = !moving && FR.h < 0.3 && FR.x > 556 && FR.x < 624 && FR.y > 351 && FR.y < 421, k = moving ? Math.sin(FR.ph) : 0, run = keys.run ? 1.5 : 1;
+  av.g.position.set(hx, FR.cy + Math.abs(k) * 0.025 + (dance ? Math.abs(Math.sin(t * 5)) * 0.04 : 0), hz); av.g.rotation.set(moving && keys.run ? 0.1 : 0, FR.face + (dance ? Math.sin(t * 2.5) * 0.5 : 0), dance ? Math.sin(t * 5) * 0.05 : 0);
+  av.arms[0].rotation.set(dance ? -2.2 + Math.sin(t * 5) * 0.5 : k * 0.55 * run, 0, -0.12); av.arms[1].rotation.set(dance ? -2.2 - Math.sin(t * 5) * 0.5 : -k * 0.55 * run, 0, 0.12);
+  if (av.legs[0]) { av.legs[0].rotation.x = -k * 0.5 * run; av.legs[1].rotation.x = k * 0.5 * run; }
+  FR.snap = false;
+}
+
+/* mise */
+const MISSIONS = [["Zajdi k baru", 751, 332, 0, 13], ["Zapózuj ve fotokoutku", 488, 440, 0, 13], ["Roztoč to na parketu", 590, 386, 0, 22], ["Najdi nejlepší výhled na galerii", 620, 422, 3.5, 12], ["Sedni si k libovolnému stolu", 0, 0, 0, 0]];
+const MIS = { i: 0 };
+const marker = new THREE.Group(); marker.visible = false; scene.add(marker);
+const mkM = new THREE.MeshBasicMaterial({ color: 0xff4f9a, map: beamT, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
+const mkC = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 1.5, 32, 1, true), mkM); mkC.rotation.x = Math.PI; mkC.position.y = 0.77; marker.add(mkC);
+const mkA = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.32, 4), glow(0xff4f9a)); mkA.rotation.x = Math.PI; mkA.position.y = 2.35; marker.add(mkA);
+function missionShow() { const m = MISSIONS[MIS.i]; marker.visible = mode === "free" && !!m && m[1] > 0; if (m && m[1]) marker.position.set(X(m[1]), m[3], Z(m[2])); $("mis").innerHTML = m ? "<small>Mise " + (MIS.i + 1) + " z " + MISSIONS.length + "</small>" + m[0] : "<small>Hotovo</small>Ples je tvůj"; }
+let banT = 0;
+function missionDone() { const m = MISSIONS[MIS.i]; if (!m) return; MIS.i++; $("ban").innerHTML = "<b>Mise splněna</b><span>" + (MIS.i < MISSIONS.length ? m[0] : "Máš hotové všechny mise. Uvidíme se 30. 1. v Ideonu.") + "</span>"; $("ban").classList.add("on"); clearTimeout(banT); banT = setTimeout(() => $("ban").classList.remove("on"), 3400); missionShow(); }
+function missionSit() { if (MIS.i === MISSIONS.length - 1) missionDone(); }
+function missionStep() {
+  const m = MISSIONS[MIS.i]; if (m && m[1] && Math.abs(FR.h - m[3]) < 0.6 && Math.hypot(FR.x - m[1], FR.y - m[2]) < m[4]) missionDone();
+  marker.rotation.y = performance.now() / 700; mkA.position.y = 2.35 + Math.sin(performance.now() / 350) * 0.08;
+}
+let zoneT = 0;
+function flashZone(z) { const e = $("zone"); e.textContent = z; e.classList.add("on"); clearTimeout(zoneT); zoneT = setTimeout(() => e.classList.remove("on"), 2600); }
+
+/* minimapa */
+const mapOf = (up) => { const c = document.createElement("canvas"); c.width = 1100; c.height = 1390; const g = c.getContext("2d"), r = (b, f) => { g.fillStyle = f; g.fillRect((b[0] - 450) * 3, (b[1] - 300) * 3, (b[2] - b[0]) * 3, (b[3] - b[1]) * 3); };
+  FLOORS.forEach((f) => { if (up === f[4] > 3) r(f, f[4] < -1 ? "#3a3346" : "#4b4560"); });
+  if (!up) { r(STAIR, "#6a6180"); r([556, 351, 624, 421], "#a8683a"); r([519, 360, 552, 412], "#1d1a26"); BOOTHS.forEach((b) => r([Math.min(b.x, b.x + b.d * 11), b.y - 11, Math.max(b.x, b.x + b.d * 11), b.y + 11], "#8c2440")); r([756, 320, 760, 358], "#e0523a"); }
+  [[534, 315, 565, 326], [696, 315, 727, 326]].forEach((q) => r(q, "#8b81a8"));
+  BLOCK.forEach((b) => { if (b[5] - b[4] > 2 && (up ? b[4] > 3 : b[4] < 1 && b[5] > 0)) r(b, "#d8d2ea"); });
+  ids.forEach((id) => { const t = tables[id]; if ((t.base > 3) !== up) return; const x = t.x / S + 631, y = t.z / S + 422, a = 7.9, b = 2.8; r(t.v ? [x - b, y - a, x + b, y + a] : [x - a, y - b, x + a, y + b], "#efe6d2"); });
+  return c; };
+const cars = [[578, 648, 0xd01f5b], [578, 694, 0x1c2f55], [684, 640, 0xe0a030], [684, 688, 0x1f7f86]];
+cars.forEach((c) => BLOCK.push([c[0] - 6.4, c[1] - 14.5, c[0] + 6.4, c[1] + 14.5, GL, GL + 1.5]));
+const maps = [mapOf(false), mapOf(true)], mg = $("mini").getContext("2d"); let miniT = 0;
+function drawMini(now) {
+  if (now - miniT < 60) return; miniT = now; const k = 2.3, c = Math.cos(yaw), q = Math.sin(yaw);
+  mg.setTransform(1, 0, 0, 1, 0, 0); mg.fillStyle = "#17131f"; mg.fillRect(0, 0, 360, 360);
+  mg.translate(180, 205); mg.rotate(yaw); mg.scale(k / 3, k / 3); mg.drawImage(maps[FR.h > 1.75 ? 1 : 0], -(FR.x - 450) * 3, -(FR.y - 300) * 3); mg.setTransform(1, 0, 0, 1, 180, 205);
+  const pos = (x, y) => { const a = (x - FR.x) * k, b = (y - FR.y) * k; return [a * c - b * q, a * q + b * c]; };
+  const dot = (p, r, col) => { mg.fillStyle = col; mg.beginPath(); mg.arc(p[0], p[1], r, 0, 7); mg.fill(); };
+  if (folk.visible) walkers.forEach((w) => { if (Math.abs(w.h - FR.h) < 1.5) dot(pos(w.x, w.y), 3.5, "#9fd0ff"); });
+  const m = MISSIONS[MIS.i]; if (m && m[1]) { const p = pos(m[1], m[2]), cx0 = p[0], cy0 = p[1] + 25, n = Math.hypot(cx0, cy0), r = n > 158 ? 158 / n : 1; const e = [cx0 * r, cy0 * r - 25]; dot(e, 13, "#fff"); dot(e, 10, "#ff4f9a"); }
+  mg.rotate(Math.PI - (FR.face - yaw)); mg.fillStyle = "#fff"; mg.strokeStyle = "#17131f"; mg.lineWidth = 3; mg.beginPath(); mg.moveTo(0, -15); mg.lineTo(10, 12); mg.lineTo(0, 6); mg.lineTo(-10, 12); mg.closePath(); mg.stroke(); mg.fill();
+}
+
+/* venek: západ slunce, město, lampy a auta */
+(() => {
+  const A = { to: arrive, recv: false }, sky = canvasTex(2048, 1024, (g, w, h) => {
+    const l = g.createLinearGradient(0, 0, 0, h * 0.52); l.addColorStop(0, "#1a1246"); l.addColorStop(0.45, "#5b2a86"); l.addColorStop(0.72, "#d1447c"); l.addColorStop(0.9, "#ff8a5c"); l.addColorStop(1, "#ffd08a"); g.fillStyle = l; g.fillRect(0, 0, w, h);
+    const o = g.createRadialGradient(w * 0.25, h * 0.46, 8, w * 0.25, h * 0.46, 330); o.addColorStop(0, "rgba(255,244,205,1)"); o.addColorStop(0.12, "rgba(255,226,150,.95)"); o.addColorStop(0.2, "rgba(255,170,110,.45)"); o.addColorStop(1, "rgba(255,120,120,0)"); g.fillStyle = o; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 26; i++) { g.fillStyle = "rgba(255," + (140 + R() * 70 | 0) + ",170," + (0.08 + R() * 0.14) + ")"; g.beginPath(); g.ellipse(R() * w, h * (0.27 + R() * 0.18), 60 + R() * 170, 4 + R() * 9, 0, 0, 7); g.fill(); }
+    let x = 0; while (x < w) { const bw = 22 + R() * 46, bh = 14 + R() * 58; g.fillStyle = "#20153a"; g.fillRect(x, h * 0.505 - bh, bw + 1, bh + 40); for (let i = 0; i < 7; i++) { g.fillStyle = "rgba(255,210,140," + R() * 0.9 + ")"; g.fillRect(x + 3 + R() * (bw - 8), h * 0.505 - bh + 4 + R() * bh, 3, 3); } x += bw; }
+    g.fillStyle = "#120d1c"; g.fillRect(0, h * 0.52, w, h);
+  });
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(85, 40, 20), new THREE.MeshBasicMaterial({ map: sky, side: THREE.BackSide })); dome.position.set(X(631), GL + 1, Z(650)); add(dome, A);
+  cars.forEach(([x, y, c], i) => {
+    const m = mat(c, 0.25, 0.5), w = mat(0x0a0d14, 0.1, 0.6), t = mat(0x08080a, 0.9), d = i % 2 ? 1 : -1;
+    slab(x - 5.8, y - 14, x + 5.8, y + 14, GL + 0.28, GL + 0.8, m, A); slab(x - 5.6, y - 10, x + 5.6, y + 9, GL + 0.75, GL + 0.88, m, A); slab(x - 4.9, y - 6.5, x + 4.9, y + 6.5, GL + 0.88, GL + 1.34, w, A); slab(x - 4.7, y - 5, x + 4.7, y + 5, GL + 1.34, GL + 1.4, m, A);
+    [-1, 1].forEach((a) => [-9, 9].forEach((b) => { const q = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.22, 20), t); q.rotation.z = Math.PI / 2; q.position.set(X(x + a * 5.2), GL + 0.33, Z(y + b)); add(q, A); }));
+    [-4, 4].forEach((a) => { slab(x + a - 1.2, y + d * 14, x + a + 1.2, y + d * 14.2, GL + 0.55, GL + 0.7, glow(0xfff1cf), A); slab(x + a - 1.2, y - d * 14, x + a + 1.2, y - d * 14.2, GL + 0.55, GL + 0.68, glow(0xff2f45), A); });
+    slab(x - 6.8, y - 13, x + 6.8, y + 13, GL + 0.02, GL + 0.04, glow([0xa81f7a, 0x2a4fc0, 0xa81f7a, 0x1b8f9a][i]), A);
+  });
+  [606, 656].forEach((x) => [625, 665, 705, 745].forEach((y) => { slab(x - 0.35, y - 0.35, x + 0.35, y + 0.35, GL, GL + 3.4, steel, A); const l = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 10), glow(0xffc4dc)); l.position.set(X(x), GL + 3.5, Z(y)); add(l, A); }));
+})();
+missionShow();
 
 /* ---------- vykreslování ---------- */
 let composer = null;
