@@ -1054,42 +1054,51 @@ function playStep() {
 }
 function sfx(n) {
   const c = AU.ctx; if (!c || c.state !== "running" || AU.song === 2) return; const t = c.currentTime + 0.01, F = AU.fx;
-  if (n === "step") hiss(t, 0.06, 0.09, "lowpass", FR.h < -3 ? 900 : 420, F);
+  if (n === "step") hiss(t, 0.05, 0.045, "lowpass", FR.h < -3 ? 900 : 420, F);
   if (n === "win") [72, 76, 79, 84].forEach((m, i) => tone(hz(m), t + i * 0.09, 0.35, "triangle", 0.16, F));
   if (n === "drink") { tone(2250, t, 0.5, "sine", 0.1, F); tone(3380, t + 0.01, 0.35, "sine", 0.06, F); [0.35, 0.6, 0.85].forEach((q) => tone(170, t + q, 0.12, "sine", 0.3, F, 320)); }
   if (n === "hic") tone(310, t, 0.09, "triangle", 0.2, F, 780);
   if (n === "barf") { tone(120, t, 0.5, "sawtooth", 0.16, F, 75); [0.45, 0.85, 1.3].forEach((q, i) => { hiss(t + q, 0.42, 0.42 - i * 0.08, "lowpass", 750 - i * 120, F); tone(150 - i * 15, t + q, 0.36, "sawtooth", 0.13, F, 62); }); [0.95, 1.3, 1.65, 1.9].forEach((q) => hiss(t + q, 0.12, 0.2, "bandpass", 1100, F)); }
   if (n === "out") tone(420, t, 1.3, "sawtooth", 0.09, F, 48);
 }
+const ambPlay = (on) => (AU.amb || []).forEach((a) => { if (!on) a.el.pause(); else if (a.el.paused) { const p = a.el.play(); if (p) p.catch(() => {}); } });
 function auStart() {
   if (AU.song === 2) return;
   if (!AU.ctx) {
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = AU.ctx = new C(), G = (v, to) => { const g = c.createGain(); g.gain.value = v; g.connect(to); return g; };
     const comp = c.createDynamicsCompressor(); AU.an = c.createAnalyser(); AU.an.fftSize = 2048; comp.connect(AU.an); AU.an.connect(c.destination);
-    const out = G(0.75, comp); AU.lp = c.createBiquadFilter(); AU.lp.type = "lowpass"; AU.lp.frequency.value = 900; AU.lp.connect(out); AU.mus = G(0.2, AU.lp); AU.fx = G(0.9, out); AU.crowd = G(0, out);
+    const out = G(0.75, comp); AU.lp = c.createBiquadFilter(); AU.lp.type = "lowpass"; AU.lp.frequency.value = 900; AU.lp.connect(out); AU.mus = G(0.2, AU.lp); AU.fx = G(0.9, out); AU.clp = c.createBiquadFilter(); AU.clp.type = "lowpass"; AU.clp.frequency.value = 6000; AU.clp.connect(out); AU.crowd = G(0, AU.clp);
     const b = AU.noise = c.createBuffer(1, c.sampleRate * 3, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    [[380, 0.9, 1], [820, 1.4, 0.55], [1500, 2, 0.22]].forEach(([f, q, v], i) => { const n = c.createBufferSource(), p = c.createBiquadFilter(), g = G(v, AU.crowd), l = c.createOscillator(), lg = G(v * 0.35, g.gain); n.buffer = b; n.loop = true; n.playbackRate.value = 0.8 + i * 0.13; p.type = "bandpass"; p.frequency.value = f; p.Q.value = q; n.connect(p).connect(g); n.start(); l.frequency.value = 0.7 + i * 0.9; l.connect(lg); l.start(); });
+    // SKUTEČNÝ RUCH v14: nahrávky lidí z Freesound, licence CC0 (sada github.com/ethangodt/ambient-cafe)
+    AU.can = c.createAnalyser(); AU.can.fftSize = 2048; AU.clp.connect(AU.can);
+    AU.amb = ["02-busy-restaurant", "06-beer-hall"].map((n) => { const el = new Audio(); el.crossOrigin = "anonymous"; el.loop = true; el.preload = "auto"; el.src = "https://cdn.jsdelivr.net/gh/ethangodt/ambient-cafe@22344c9d59b0d7893b95f03079509dc9061b7850/audio/chatter/" + n + ".mp3"; const g = G(0, AU.crowd); c.createMediaElementSource(el).connect(g); return { el, g }; });
     AU.next = c.currentTime + 0.1;
   }
   if (AU.ctx.state !== "running" && !document.hidden) AU.ctx.resume();
+  if (!document.hidden) ambPlay(true);
 }
 function auTick() {
   const c = AU.ctx; if (!c || c.state !== "running" || AU.song === 2) return;
   if (AU.next < c.currentTime) AU.next = c.currentTime + 0.05; while (AU.next < c.currentTime + 0.35) playStep();
   const L = camera.position, x = L.x / S + 631, y = L.z / S + 422, hall = x > 494 && x < 768 && y > 309 && y < 457, dist = Math.hypot(L.x - X(536), L.z - Z(SY));
-  let v = 0.32, f = 1100, p = 0.1;
-  if (mode === "over") { v = 0.45; f = 7000; p = 0.05; } else if (hall) { v = Math.max(0.42, 1 - dist / 48); f = 9500; p = 0.14; } else if (y > 600) { v = 0.2; f = 330; p = 0.012; } else if (y > 540) { v = 0.24; f = 550; p = 0.04; }
+  let v = 0.32, f = 1100, p = 0.085, cl = 6500;
+  if (mode === "over") { v = 0.45; f = 7000; p = 0.035; } else if (hall) { v = Math.max(0.42, 1 - dist / 48); f = 9500; p = 0.1; } else if (y > 600) { v = 0.2; f = 330; p = 0.02; cl = 420; } else if (y > 540) { v = 0.24; f = 550; p = 0.045; cl = 1300; }
   if (mode === "free" && DR.lvl > 2.5) f = Math.min(f, 5200 - DR.lvl * 850);
+  // čím víc stolů s lidmi kolem, tím víc je slyšet hovor
+  if (mode !== "over") { let n = 0; ids.forEach((id) => { const t = tables[id]; if (Math.abs(t.base - (L.y - 1.5)) < 1.6 && Math.hypot(t.x - L.x, t.z - L.z) < 6) n++; }); p *= 0.55 + 0.45 * Math.min(1, n / 5); }
+  if (mode === "free" && DR.lvl > 2.5) cl = Math.min(cl, 4200 - DR.lvl * 600);
   if (!folk.visible) p = 0;
+  const big = mode === "over" || hall ? 1 : 0; AU.amb[0].g.gain.setTargetAtTime(big, c.currentTime, 0.7); AU.amb[1].g.gain.setTargetAtTime(1 - big, c.currentTime, 0.7);
+  AU.clp.frequency.setTargetAtTime(Math.max(350, cl), c.currentTime, 0.4);
   AU.mus.gain.setTargetAtTime(v, c.currentTime, 0.25); AU.lp.frequency.setTargetAtTime(Math.max(300, f), c.currentTime, 0.25); AU.crowd.gain.setTargetAtTime(p, c.currentTime, 0.4);
 }
 function songLabel() { $("bSound").textContent = "♪ " + SONGS[AU.song]; $("bSound").classList.toggle("on", AU.song !== 2); }
-function nextSong() { AU.song = (AU.song + 1) % 3; AU.step = 0; if (AU.song === 2) { if (AU.ctx) AU.ctx.suspend(); } else { auStart(); if (AU.ctx) AU.next = AU.ctx.currentTime + 0.12; } songLabel(); }
+function nextSong() { AU.song = (AU.song + 1) % 3; AU.step = 0; if (AU.song === 2) { ambPlay(false); if (AU.ctx) AU.ctx.suspend(); } else { auStart(); if (AU.ctx) AU.next = AU.ctx.currentTime + 0.12; } songLabel(); }
 songLabel(); $("bSound").addEventListener("click", nextSong);
 ["pointerup", "click", "keydown"].forEach((n) => addEventListener(n, (e) => { if (!(e.target.closest && e.target.closest("#bSound"))) auStart(); }, { passive: true }));
-document.addEventListener("visibilitychange", () => { if (!AU.ctx) return; if (document.hidden) AU.ctx.suspend(); else auStart(); });
+document.addEventListener("visibilitychange", () => { if (!AU.ctx) return; if (document.hidden) { ambPlay(false); AU.ctx.suspend(); } else auStart(); });
 setInterval(auTick, 90);
-if (Q.get("test") === "zvuk") setInterval(() => { if (!AU.an) return; const d = new Float32Array(2048); AU.an.getFloatTimeDomainData(d); let m = 0, q = 0; d.forEach((v) => { q += v * v; m = Math.max(m, Math.abs(v)); }); document.title = "zvuk " + AU.ctx.state + " " + SONGS[AU.song] + " rms " + Math.sqrt(q / 2048).toFixed(3) + " max " + m.toFixed(2) + " krok " + AU.step + " drink " + DR.lvl.toFixed(1); }, 300);
+if (Q.get("test") === "zvuk") setInterval(() => { if (!AU.an) return; const d = new Float32Array(2048); AU.an.getFloatTimeDomainData(d); let m = 0, q = 0; d.forEach((v) => { q += v * v; m = Math.max(m, Math.abs(v)); }); document.title = "zvuk " + AU.ctx.state + " " + SONGS[AU.song] + " rms " + Math.sqrt(q / 2048).toFixed(3) + " max " + m.toFixed(2) + " krok " + AU.step + " drink " + DR.lvl.toFixed(1); AU.can.getFloatTimeDomainData(d); let r2 = 0; d.forEach((v) => { r2 += v * v; }); document.title += " | lide rms " + Math.sqrt(r2 / 2048).toFixed(4) + " " + AU.amb.map((a) => a.el.readyState + ":" + a.el.currentTime.toFixed(1) + (a.el.error ? "ERR" : "")).join(" "); }, 300);
 
 /* bar */
 const DR = { lvl: Math.min(4.6, +Q.get("pit") || 0), hic: 6, css: "", out: false, barf: 0, sick: 18 };
