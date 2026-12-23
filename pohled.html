@@ -43,7 +43,22 @@
   .rowb .btn { flex:1; padding-left:8px; padding-right:8px; }
   #load { position:fixed; inset:0; display:grid; place-items:center; background:#0a0907; color:var(--gold); font:600 20px Cinzel, Georgia, serif; text-align:center; padding:24px; }
   #load[hidden] { display:none; }
+  #real { position:fixed; inset:0; overflow:hidden; opacity:0; visibility:hidden; transition:opacity .9s ease, visibility 0s .9s; background:#0a0907; }
+  #real.on { opacity:1; visibility:visible; transition:opacity .9s ease; }
+  #real img { width:100%; height:100%; object-fit:cover; display:block; transform:scale(1.12); }
+  #real.on img { animation:settle 9s cubic-bezier(.16,.8,.3,1) forwards; }
+  @keyframes settle { from { transform:scale(1.12); } to { transform:scale(1.01); } }
+  #real span { position:absolute; right:14px; bottom:12px; font-size:12px; color:#e9e0cd; background:rgba(8,7,5,.72); padding:5px 10px; border-radius:7px; max-width:60vw; }
+  #bars { position:fixed; inset:0; pointer-events:none; }
+  #bars::before, #bars::after { content:""; position:absolute; left:0; right:0; height:9vh; background:#000; transition:transform .55s cubic-bezier(.3,.8,.3,1); }
+  #bars::before { top:0; transform:translateY(-100%); } #bars::after { bottom:0; transform:translateY(100%); }
+  .flying #bars::before, .flying #bars::after { transform:none; }
+  #top, #card { transition:opacity .4s ease, transform .5s cubic-bezier(.3,.8,.3,1); }
+  .flying #top { opacity:0; transform:translateY(-14px); } .flying #card { opacity:0; transform:translateY(18px); pointer-events:none; }
+  .foto #top, .foto #card { display:none; }
+  @media (prefers-reduced-motion:reduce) { #real.on img { animation:none; transform:none; } #bars { display:none; } }
   @media (max-width:700px) {
+    #real span { bottom:auto; top:104px; right:10px; font-size:11px; }
     #top { padding:10px 10px 22px; gap:8px; } #top h1 { width:100%; font-size:17px; }
     #card { left:8px; right:8px; bottom:8px; width:auto; max-width:none; padding:12px; }
     #card h2 { font-size:18px; } .seats { margin:8px 0; } .see { margin:8px 0; gap:3px; } .see li { font-size:14px; padding-bottom:3px; }
@@ -52,17 +67,18 @@
 </head>
 <body>
 <div id="scene"></div>
+<div id="real"><img id="realImg" alt=""><span>Ilustrace vytvořená AI podle 3D modelu, skutečnost se může lišit</span></div>
+<div id="bars"></div>
 <div id="top">
   <h1>Výhled z místa</h1>
   <select id="pick" aria-label="Vyber stůl"><option value="">Vyber stůl</option></select>
   <button class="btn on" id="bPeople" aria-pressed="true">Plný sál</button>
-  <button class="btn" id="bCurtain" aria-pressed="false">Závěs až ke stropu</button>
 </div>
 <div id="card" aria-live="polite"></div>
 <div id="load">Připravuju sál…</div>
 <script src="config.js?v=25"></script>
 <script src="plan.js?v=30"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="pohled.mjs?v=5"></script>
+<script type="module" src="pohled.mjs?v=6"></script>
 </body>
 </html>

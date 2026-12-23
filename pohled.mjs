@@ -221,8 +221,6 @@ const PO = { x0: 519, x1: 552, y0: 360, y1: 412, h: 0.8 };
 slab(PO.x0, PO.y0, PO.x1, PO.y1, 0, PO.h - 0.03, mat(0x0d0d10, 0.95), { occ: true, cast: true });
 slab(PO.x0 - 0.2, PO.y0 - 0.2, PO.x1 + 0.2, PO.y1 + 0.2, PO.h - 0.03, PO.h, mat(0x4a4540, 0.8));
 plane((415 - 327) * S, G0, drape(13), X(518), G0 / 2, Z(371), PI / 2, { occ: true });    // černé pozadí za kapelou
-const curtain = new THREE.Group(); scene.add(curtain);                                    // volitelně: závěs až ke stropu před galerií nad pódiem
-const curtainMesh = plane((RAIL_S - 327) * S, HC - 2.6, drape(13), X(RAIL_W) + 0.2, (HC + 2.6) / 2 - 0.2, Z((327 + RAIL_S) / 2), PI / 2, { to: curtain });
 const black = mat(0x101114, 0.6), chrome = mat(0xc9ccd2, 0.2, 0.95), gold = mat(0xd4a94a, 0.3, 0.85);
 const sz = Z(SY);
 function cyl(r0, r1, h, m, x, y, z, seg = 18, o = { cast: true }) { const c = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, seg), m); c.position.set(x, y, z); return add(c, o); }
@@ -447,7 +445,7 @@ for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) TARGETS.floor.push(new T
 for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) TARGETS.screen.push(new THREE.Vector3(SCR.x + i * 2.7, SCR.y + j * 1.3, SCR.z + 0.1));
 const ray = new THREE.Raycaster();
 function seen(eye, kind) {
-  const occ = curtain.visible ? occluders.concat(curtainMesh) : occluders, dir = new THREE.Vector3();
+  const occ = occluders, dir = new THREE.Vector3();
   let n = 0;
   TARGETS[kind].forEach((p) => { dir.subVectors(p, eye); const d = dir.length(); ray.set(eye, dir.normalize()); ray.near = 0.05; ray.far = d - 0.12; if (!ray.intersectObjects(occ, false).length) n++; });
   ray.near = 0; ray.far = Infinity;
@@ -456,7 +454,7 @@ function seen(eye, kind) {
 
 /* ---------- kamera ---------- */
 const orbit = new OrbitControls(camera, canvas);
-orbit.enableDamping = true; orbit.minDistance = 8; orbit.maxDistance = 85; orbit.maxPolarAngle = 1.4;
+orbit.enableDamping = true; orbit.minDistance = 8; orbit.autoRotate = !LOWQ && !matchMedia("(prefers-reduced-motion: reduce)").matches; orbit.autoRotateSpeed = 0.35; orbit.maxDistance = 85; orbit.maxPolarAngle = 1.4;
 const HOME = { p: MOBILE ? new THREE.Vector3(-22, 48, 50) : new THREE.Vector3(-17, 27, 33), t: new THREE.Vector3(0, 0, 1) };
 camera.position.copy(HOME.p); orbit.target.copy(HOME.t); orbit.update(); orbit.addEventListener("change", () => { dirty = Math.max(dirty, 2); });
 let mode = "over", sel = null, seat = 1, yaw = 0, pitch = 0, fov = 62, flying = null;
@@ -464,13 +462,31 @@ const E = new THREE.Euler(0, 0, 0, "YXZ");
 const aim = (from, to) => { const d = new THREE.Vector3().subVectors(to, from); return [Math.atan2(-d.x, -d.z), Math.atan2(d.y, Math.hypot(d.x, d.z))]; };
 function setMode(m) {
   mode = m; const over = m === "over";
-  inside.visible = !over; marks.visible = over; beams.visible = !over;
+  inside.visible = !over; marks.visible = over; beams.visible = true; ring.visible = over && !!sel; if (over) photoHide(); else photoShow();
   slabM.transparent = over; slabM.opacity = over ? 0.35 : 1; slabM.depthWrite = !over; slabM.needsUpdate = true;
   orbit.enabled = over && !flying;
 }
-function fly(p, q, f, done) {
-  if (still) { camera.position.copy(p); camera.quaternion.copy(q); camera.fov = f; camera.updateProjectionMatrix(); flying = null; done(); dirty = 3; return; } flying = { p0: camera.position.clone(), q0: camera.quaternion.clone(), f0: camera.fov, p, q, f, t0: performance.now(), done }; orbit.enabled = false; }
-let standing = false;                               // pohled vsedě / ve stoje
+function fly(p, q, f, done, ms) {
+  photoHide();
+  if (still) { camera.position.copy(p); camera.quaternion.copy(q); camera.fov = f; camera.updateProjectionMatrix(); flying = null; done(); dirty = 3; return; } const far = camera.position.distanceTo(p), mid = camera.position.clone().lerp(p, 0.62);
+  if (far > 9) mid.y = Math.max(mid.y, p.y + Math.min(9, far * 0.28)); else mid.y += 0.35;
+  const len = CALM ? 1 : ms || Math.min(3200, 900 + far * 42);
+  document.body.classList.toggle("flying", far > 9 && !CALM);
+  flying = { mid, len, far, p0: camera.position.clone(), q0: camera.quaternion.clone(), f0: camera.fov, p, q, f, t0: performance.now(), done }; orbit.enabled = false; }
+/* PŘELETY v6 */
+const CALM = matchMedia("(prefers-reduced-motion: reduce)").matches, FOTO = Q.get("foto") === "1";
+if (FOTO) document.body.classList.add("foto");
+let photos = [], photoOn = true;
+const photoFor = () => photos.find((p) => p.stul === sel && p.misto === seat && !!p.stoje === standing);
+function photoHide() { $("real").classList.remove("on"); }
+function photoShow() {
+  const p = photoFor(); if (!p || !photoOn || FOTO) return photoHide();
+  const im = $("realImg"); im.onload = () => { if (mode === "seat" && photoFor() === p) $("real").classList.add("on"); };
+  im.alt = "Realistická ukázka výhledu, stůl " + p.stul; if (im.getAttribute("src") !== p.soubor) im.src = p.soubor; else im.onload();
+}
+const ring = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.55, 5, 40, 1, true), new THREE.MeshBasicMaterial({ color: 0xffcf6b, map: beamT, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+ring.rotation.x = PI; ring.visible = false; scene.add(ring);
+let standing = Q.get("stoje") === "1";                               // pohled vsedě / ve stoje
 const eyeOf = (t, n) => { const p = seatPos(t, n); return new THREE.Vector3(p.x + Math.sin(p.ry) * 0.12, t.base + (standing ? 1.62 : EYE + 0.04), p.z + Math.cos(p.ry) * 0.12); };
 let info = null;
 function sit(id, n, quick) {
@@ -506,7 +522,8 @@ function card() {
   dirty = 3;
   const c = $("card"), t = sel && tables[sel];
   if (!t) {
-    c.innerHTML = "<h2>Vyber si stůl</h2><p>Klepni na kuličku nad stolem nebo ho najdi v seznamu nahoře. Zlatá = je tam volno, šedá = plno.</p>";
+    c.innerHTML = "<h2>Vyber si stůl</h2><p>Klepni na kuličku nad stolem nebo ho najdi v seznamu nahoře. Zlatá = je tam volno, šedá = plno.</p>" +
+      (photos.length ? '<div class="rowb" style="margin-top:12px">' + photos.map((p, i) => '<button class="btn" data-a="demo" data-i="' + i + '">' + p.nazev + "</button>").join("") + "</div>" : "");
     $("pick").value = ""; return;
   }
   $("pick").value = sel;
@@ -517,6 +534,7 @@ function card() {
     const li = (n, k) => { const w = word(info.v[k]); return "<li><span>" + n + ", asi " + Math.round(info.d[k]) + ' m</span><b class="' + w[0] + '">' + w[1] + "</b></li>"; };
     h += '<ul class="see">' + li("Pódium", "stage") + li("Parket", "floor") + li("Plátno", "screen") + "</ul>" +
       '<div class="rowb"><button class="btn" data-a="prev" aria-label="Předchozí místo">◀</button><button class="btn" style="flex:3" data-a="none" disabled>Místo ' + seat + (t.seats.indexOf(seat) !== -1 ? " (obsazené)" : "") + '</button><button class="btn" data-a="next" aria-label="Další místo">▶</button></div>' +
+      (photoFor() ? '<div class="rowb" style="margin-top:8px"><button class="btn" data-a="real">' + (photoOn ? "Rozhlédnout se ve 3D" : "Realistický obrázek") + "</button></div>" : "") +
       '<div class="rowb" style="margin-top:8px"><button class="btn" data-a="stand">' + (standing ? "Sednout si" : "Postavit se") + '</button><button class="btn main" data-a="home">Celý sál</button></div>';
   } else {
     h += '<div class="seats">' + row(1, half) + '<div class="t">stůl</div>' + row(half + 1, t.cap) + '</div><div class="rowb"><button class="btn main" data-a="go">Podívat se odsud</button></div>';
@@ -526,7 +544,11 @@ function card() {
 let seated = false;
 const inSeat = () => seated;
 const go = (id, n, quick) => { seated = true; sit(id, n, quick); };
-function choose(id) { const t = tables[id]; if (!t || !usable(t)) return; if (seated) { go(id, firstFree(t)); return; } sel = id; card(); }
+function choose(id) { const t = tables[id]; if (!t || !usable(t)) return; if (seated) { go(id, firstFree(t)); return; }
+  sel = id; card(); orbit.autoRotate = false;
+  const c = new THREE.Vector3(t.x, t.base + 0.8, t.z), cam = camera.clone(); ring.position.set(t.x, t.base + 2.5, t.z); ring.visible = true;
+  cam.position.set(t.x - 5.5, t.base + 9, t.z + 10.5); cam.lookAt(c);
+  fly(cam.position.clone(), cam.quaternion.clone(), 45, () => { orbit.target.copy(c); setMode("over"); orbit.enabled = true; }, 1500); }
 const firstFree = (t) => { for (let n = 1; n <= t.cap; n++) if (t.seats.indexOf(n) === -1) return n; return 1; };
 $("card").addEventListener("click", (e) => {
   const s = e.target.closest("[data-seat]"), a = e.target.closest("[data-a]");
@@ -534,6 +556,8 @@ $("card").addEventListener("click", (e) => {
   if (!a) return;
   const t = tables[sel];
   if (a.dataset.a === "go") go(sel, firstFree(t));
+  if (a.dataset.a === "real") { photoOn = !photoOn; if (photoOn) photoShow(); else photoHide(); card(); return; }
+  if (a.dataset.a === "demo") { const p = photos[+a.dataset.i]; standing = !!p.stoje; photoOn = true; go(p.stul, p.misto); return; }
   if (a.dataset.a === "stand") { standing = !standing; go(sel, seat); }
   if (a.dataset.a === "home") { seated = false; home(); }
   if (a.dataset.a === "next") go(sel, seat % t.cap + 1);
@@ -547,12 +571,10 @@ function fillPick() {
 }
 const toggle = (b, on) => { b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); };
 $("bPeople").addEventListener("click", () => { dirty = 3; folk.visible = !folk.visible; toggle($("bPeople"), folk.visible); renderer.shadowMap.needsUpdate = true; });
-curtain.visible = Q.get("zaves") === "1"; toggle($("bCurtain"), curtain.visible);
-$("bCurtain").addEventListener("click", () => { dirty = 3; curtain.visible = !curtain.visible; toggle($("bCurtain"), curtain.visible); if (seated) { const y = yaw, p = pitch; sit(sel, seat, true); yaw = y; pitch = p; } });
 
 /* ---------- myš, prst, klávesy ---------- */
 const ptr = new Map(); let down = null, pinch = 0;
-canvas.addEventListener("pointerdown", (e) => { ptr.set(e.pointerId, [e.clientX, e.clientY]); down = ptr.size === 1 ? [e.clientX, e.clientY] : null; if (mode === "seat") canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener("pointerdown", (e) => { orbit.autoRotate = false; ptr.set(e.pointerId, [e.clientX, e.clientY]); down = ptr.size === 1 ? [e.clientX, e.clientY] : null; if (mode === "seat") canvas.setPointerCapture(e.pointerId); });
 canvas.addEventListener("pointermove", (e) => {
   const o = ptr.get(e.pointerId); if (!o) return; dirty = 2;
   if (mode === "seat" && !flying) {
@@ -587,17 +609,18 @@ function loop() {
   requestAnimationFrame(loop); if (document.hidden) { tF = 0; return; }
   const t = still ? 2 : clock.getElapsedTime(), now = performance.now();
   if (flying) {
-    const f = flying, k = Math.min(1, (now - f.t0) / 1500), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-    camera.position.lerpVectors(f.p0, f.p, e); camera.quaternion.slerpQuaternions(f.q0, f.q, e); camera.fov = f.f0 + (f.f - f.f0) * e; camera.updateProjectionMatrix();
-    if (k === 1) { flying = null; f.done(); }
+    const f = flying, k = Math.min(1, (now - f.t0) / f.len), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+    const u = 1 - e; camera.position.set(0, 0, 0).addScaledVector(f.p0, u * u).addScaledVector(f.mid, 2 * u * e).addScaledVector(f.p, e * e); camera.quaternion.slerpQuaternions(f.q0, f.q, e); camera.fov = f.f0 + (f.f - f.f0) * e + (f.far > 9 ? 11 * Math.sin(Math.PI * e) : 0); camera.updateProjectionMatrix();
+    if (k === 1) { flying = null; document.body.classList.remove("flying"); f.done(); }
   } else if (mode === "seat") {
-    camera.quaternion.setFromEuler(E.set(pitch, yaw, 0)); if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * 0.25; camera.updateProjectionMatrix(); }
+    const br = still || CALM ? 0 : 1; camera.quaternion.setFromEuler(E.set(pitch + br * Math.sin(t * 0.9) * 0.0022, yaw + br * Math.sin(t * 0.37) * 0.004, 0)); if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * 0.25; camera.updateProjectionMatrix(); }
   } else orbit.update();
   if (still && !flying) { if (dirty <= 0) return; dirty--; }
   if (folk.visible) {
     movers.forEach((m) => { m.g.position.set(m.x + Math.sin(t * 0.3 + m.ph) * 0.45, 0.03 + Math.abs(Math.sin(t * 2.4 + m.ph)) * 0.03, m.z + Math.cos(t * 0.27 + m.ph) * 0.45); m.g.rotation.y = t * m.sp + m.ph; });
     band.forEach((b, i) => { b.rotation.z = Math.sin(t * 2.2 + i) * 0.035; });
   }
+  if (ring.visible) { ring.material.opacity = 0.45 + Math.sin(t * 3) * 0.12; }
   danceL.forEach((l, i) => l.target.position.set(X(FX) + Math.sin(t * 0.5 + i * 2.1) * 4, 0, Z(SY) + Math.cos(t * 0.42 + i * 2.1) * 3.6));
   beams.children.forEach((b, i) => { b.rotation.z = 1.22 + Math.sin(t * 0.6 + i) * 0.1; });
   if (composer) composer.render(); else renderer.render(scene, camera);
@@ -630,6 +653,8 @@ async function load(first) {
 
 buildSeats(); setMode("over"); orbit.enabled = true; paint(); card();
 renderer.shadowMap.needsUpdate = true;
+fetch("vyhledy/seznam.json?t=" + Date.now()).then((r) => r.ok ? r.json() : []).then((l) => { photos = l; card(); if (mode === "seat" && !flying) photoShow(); }).catch(() => {});
 loop(); $("load").hidden = true;
+if (!Q.get("stul") && !still && !CALM) { const c = camera.clone(); c.position.copy(HOME.p); c.lookAt(HOME.t); camera.position.set(34, 62, 78); camera.lookAt(HOME.t); fly(HOME.p.clone(), c.quaternion.clone(), 45, () => { orbit.target.copy(HOME.t); setMode("over"); orbit.enabled = true; }, 3200); }
 if (Q.get("stul") && tables[Q.get("stul")]) go(Q.get("stul"), +Q.get("misto") || 1, true);
 load(true); setInterval(() => { if (!document.hidden) load(false); }, 60000);
