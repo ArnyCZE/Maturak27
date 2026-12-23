@@ -14,6 +14,7 @@ const P = window.IDEON_PLAN, CFG = window.PLES_CONFIG || {};
 const $ = (id) => document.getElementById(id);
 const MOBILE = matchMedia("(pointer: coarse)").matches || innerWidth < 760;
 const Q = new URLSearchParams(location.search);
+const SEL = document.body.dataset.rezim === "vyber";      // stránka vyber.html: jen výběr místa, bez hry
 /* LEHKÁ VERZE: mobily a počítače bez grafiky – méně trojúhelníků, jednodušší materiály, méně světel */
 const SOFT = (() => { try { const g = document.createElement("canvas").getContext("webgl"), e = g.getExtension("WEBGL_debug_renderer_info"), n = g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER); const l = g.getExtension("WEBGL_lose_context"); if (l) l.loseContext(); return /swiftshader|llvmpipe|software|basic render/i.test(n); } catch (e) { return false; } })();
 /* DOLADĚNÍ 4 */
@@ -511,7 +512,7 @@ const E = new THREE.Euler(0, 0, 0, "YXZ");
 const aim = (from, to) => { const d = new THREE.Vector3().subVectors(to, from); return [Math.atan2(-d.x, -d.z), Math.atan2(d.y, Math.hypot(d.x, d.z))]; };
 function setMode(m) {
   mode = m; const over = m === "over"; arrive.visible = !over; document.body.classList.toggle("free", m === "free"); avatarShow(m === "free"); if (m !== "free") { canvas.style.filter = ""; barfStop(); }
-  inside.visible = !over; marks.visible = over; beams.visible = true; ring.visible = over && !!sel; if (m === "seat") photoShow(); else photoHide();
+  inside.visible = !over; marks.visible = over; beams.visible = true; ring.visible = over && !!sel && !SEL; if (SEL) { folk.visible = !over; marks.visible = false; renderer.shadowMap.needsUpdate = true; } if (m === "seat") photoShow(); else photoHide();
   slabM.transparent = over; slabM.opacity = over ? 0.35 : 1; slabM.depthWrite = !over; slabM.needsUpdate = true;
   orbit.enabled = over && !flying;
 }
@@ -589,6 +590,7 @@ function look(to, eye, quick) {
   fly(eye, q, fov, () => setMode("seat"));
 }
 function home() {
+  if (SEL) return selBack();
   hideGuest(null); setMode("over");
   const c = camera.clone(); c.position.copy(HOME.p); c.lookAt(HOME.t);
   fly(HOME.p.clone(), c.quaternion.clone(), 45, () => { orbit.target.copy(HOME.t); setMode("over"); orbit.enabled = true; });
@@ -704,7 +706,7 @@ let dataState = "load";
 const word = (k) => k >= 0.7 ? ["ok", "vidíš dobře"] : k >= 0.2 ? ["mid", "vidíš jen část"] : ["no", "nevidíš"];
 const freeTxt = (t) => dataState !== "ok" ? (dataState === "load" ? "Načítám obsazenost…" : "Obsazenost se nepodařilo načíst.") : free(t) ? "Volných míst: " + free(t) + " z " + t.cap : "Stůl je plný";
 function card() {
-  dirty = 3;
+  dirty = 3; if (SEL) return sheet();
   const c = $("card"), t = sel && tables[sel];
   if (place === "free") {
     const n = FR.near && tables[FR.near];
@@ -743,6 +745,7 @@ function card() {
 let seated = false;
 const inSeat = () => seated;
 const go = (id, n, quick) => {
+  if (SEL) { Object.assign(SL, { view: "seat", id, hall: id.split(" ")[0], note: false }); cutPlane.constant = 100; folk.visible = true; }
   const h = id.split(" ")[0], first = !seated && !been[h] && !quick && !still && !CALM; seated = true;
   if (!first) return sit(id, n, quick);
   sel = id; seat = n; been[h] = 1;
@@ -804,7 +807,7 @@ const up = (e) => {
   ptr.delete(e.pointerId); pinch = 0;
   if (e.type === "pointerup" && down && mode === "over" && !flying && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 7) {
     ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), camera);
-    const h = ray.intersectObjects([marks, clothMesh], false)[0]; if (h) choose(ids[h.instanceId]);
+    const h = SEL ? null : ray.intersectObjects([marks, clothMesh], false)[0]; if (h) choose(ids[h.instanceId]);
   }
   down = null;
 };
@@ -1154,6 +1157,74 @@ function drunkStep(dt) {
 }
 (() => { const b = person(false, false); b.position.set(X(762.3), 0, Z(338)); b.rotation.y = -Math.PI / 2; folk.add(b); talkers.push(b); })();
 
+/* ---------- VÝBĚR MÍSTA v15 (vyber.html): celý Ideon → sál → stůl → židle → výhled ---------- */
+const SL = { view: "all", hall: null, id: null, note: false, tags: [], dots: null, key: "" };
+const cutPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 100);      // u přízemních sálů odřízne galerii, aby bylo vidět dolů
+if (SEL) { renderer.clippingPlanes = [cutPlane]; AU.song = 2; HALLS.forEach((h) => { been[h[0]] = 1; }); orbit.minDistance = 4; orbit.maxDistance = 170; }
+const offered = (t) => usable(t) && (CFG.teacherTables || []).indexOf(t.id) === -1 && !(CFG.reservedNotes || {})[t.id];
+const hallName = (h) => HALLS.find((q) => q[0] === h)[1], inHall = (h) => ids.filter((i) => !h || i.split(" ")[0] === h);
+const freeIn = (h) => inHall(h).reduce((a, i) => a + (offered(tables[i]) ? free(tables[i]) : 0), 0);
+const places = (n) => n + (n === 1 ? " volné místo" : n > 1 && n < 5 ? " volná místa" : " volných míst");
+// kamera tak, aby se vešla celá skupina stolů a dole zbylo místo na kartu
+function frameOf(list, dir, pad) {
+  const b = new THREE.Box3(); list.forEach((i) => { const t = tables[i]; b.expandByPoint(D.position.set(t.x - pad, t.base, t.z - pad)); b.expandByPoint(D.position.set(t.x + pad, t.base, t.z + pad)); });
+  const c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3()), tan = Math.tan(22.5 * Math.PI / 180), asp = innerWidth / innerHeight, tall = asp < 1;
+  const d = Math.max(z.x / 2 / (tan * asp), z.z / 2 / (tan * 0.62)) + z.z * 0.25 + 1.5, v = new THREE.Vector3(...dir).normalize();
+  c.z += d * (tall ? 0.13 : 0.05); if (!tall) c.x -= d * 0.1; return { p: c.clone().addScaledVector(v, d), t: c };
+}
+function selFly(f, ms) {
+  hideGuest(null); seated = false; standing = false; orbit.autoRotate = false; if (mode !== "over") setMode("over");
+  const c = camera.clone(); c.position.copy(f.p); c.lookAt(f.t); card();
+  fly(f.p.clone(), c.quaternion.clone(), 45, () => { orbit.target.copy(f.t); setMode("over"); orbit.enabled = true; card(); }, ms || 1700);
+  document.body.classList.toggle("flying", !!flying);
+}
+function selAll(ms) { Object.assign(SL, { view: "all", hall: null, id: null }); sel = null; cutPlane.constant = 100; selPaint(); selFly(frameOf(ids, [-0.3, 0.85, 0.8], 2), ms); }
+function selHall(h) { Object.assign(SL, { view: "hall", hall: h, id: null }); sel = null; cutPlane.constant = h === "G" ? 100 : 3; selPaint(); selFly(frameOf(inHall(h), [-0.12, 1, 0.62], 1.6)); }
+function selTable(id) { Object.assign(SL, { view: "table", hall: id.split(" ")[0], id }); sel = id; cutPlane.constant = SL.hall === "G" ? 100 : 3; selPaint(); selFly(frameOf([id], [-0.2, 1, 0.75], 2.1), 1300); }
+function selBack() { if (SL.view === "seat") selTable(SL.id); else if (SL.view === "table") selHall(SL.hall); else selAll(); }
+// barevné tečky nad všemi židlemi
+function selPaint() {
+  const l = []; ids.forEach((id) => { const t = tables[id]; if (id === SOUND) return; const on = SL.id ? SL.id === id : !SL.hall || id.split(" ")[0] === SL.hall; for (let n = 1; n <= t.cap; n++) { const p = seatPos(t, n), f = offered(t) && t.seats.indexOf(n) === -1; l.push({ x: p.x, y: t.base + 1.08, z: p.z, s: on ? (f ? 1 : 0.7) : 0.4, c: f ? (on ? 0x5fe39a : 0x2f6b4a) : 0x3c3f48 }); } });
+  if (SL.dots) { scene.remove(SL.dots); SL.dots.dispose(); }
+  SL.dots = inst(SL.geo || (SL.geo = new THREE.SphereGeometry(0.2, 12, 9)), SL.mat || (SL.mat = new THREE.MeshBasicMaterial()), l, { recv: false });
+  SL.dots.visible = mode === "over"; SL.key = ""; dirty = 4;
+}
+function buildTags() {
+  const box = $("tags"); box.textContent = ""; SL.tags = [];
+  const tag = (cls, html, p, fn, label, off) => { const b = document.createElement("button"); b.className = cls; b.innerHTML = html; b.disabled = !!off; if (label) b.setAttribute("aria-label", label); b.addEventListener("click", fn); box.appendChild(b); SL.tags.push({ b, p }); };
+  if (SL.view === "all") HALLS.forEach(([h, name]) => { const l = inHall(h), p = new THREE.Vector3(); l.forEach((i) => p.add(D.position.set(tables[i].x, tables[i].base + 2, tables[i].z))); p.divideScalar(l.length); if (h === "G") p.set(X(631), FG + 2, Z(440)); if (h === "VS") p.z = Z(365); tag("big", name + (dataState === "ok" ? "<small>" + places(freeIn(h)) + "</small>" : ""), p, () => selHall(h)); });
+  if (SL.view === "hall") inHall(SL.hall).filter((i) => offered(tables[i]) && free(tables[i])).forEach((id) => { const t = tables[id]; tag("", id + (dataState === "ok" ? "<small>" + free(t) + " z " + t.cap + "</small>" : ""), new THREE.Vector3(t.x, t.base + 1, t.z), () => selTable(id), "Stůl " + id + ", volných míst " + free(t)); });
+  if (SL.view === "table") { const t = tables[SL.id]; for (let n = 1; n <= t.cap; n++) { const p = seatPos(t, n), off = !offered(t) || t.seats.indexOf(n) !== -1; tag("seat", n, new THREE.Vector3(p.x, t.base + 1.08, p.z), () => go(SL.id, n), "Místo " + n + (off ? ", obsazené" : ", volné"), off); } }
+}
+function selTags() {
+  const k = SL.view + SL.hall + SL.id + dataState; if (k !== SL.key) { SL.key = k; buildTags(); }
+  if (SL.dots) SL.dots.visible = mode === "over" && SL.view !== "seat";
+  camera.updateMatrixWorld();
+  SL.tags.forEach((q) => { dv.copy(q.p).project(camera); q.b.style.visibility = dv.z < 1 ? "" : "hidden"; q.b.style.transform = "translate(" + ((dv.x + 1) / 2 * innerWidth).toFixed(1) + "px," + ((1 - dv.y) / 2 * innerHeight).toFixed(1) + "px) translate(-50%,-50%)"; });
+}
+function sheet() {
+  const c = $("card"), t = SL.id && tables[SL.id], load = dataState === "load" ? "Načítám volná místa…" : dataState === "err" ? "Obsazenost se nepodařilo načíst." : "";
+  $("back").hidden = SL.view === "all";
+  $("halls").innerHTML = HALLS.map((h) => '<button data-h="' + h[0] + '" class="' + (SL.hall === h[0] ? "on" : "") + '" aria-pressed="' + (SL.hall === h[0]) + '">' + h[1] + "</button>").join("");
+  if (SL.view === "all") c.innerHTML = "<h2>Kde chceš sedět?</h2><p>" + (load || places(freeIn(null)) + ". Vyber sál.") + "</p>";
+  else if (SL.view === "hall") c.innerHTML = "<h2>" + hallName(SL.hall) + "</h2><p>" + (load || (freeIn(SL.hall) ? places(freeIn(SL.hall)) + ". Klepni na stůl." : "Všechno je obsazené.")) + "</p>";
+  else if (SL.view === "table") c.innerHTML = "<h2>Stůl " + SL.id + "</h2><p>" + (load || places(offered(t) ? free(t) : 0) + ". Klepni na zelenou židli a uvidíš výhled.") + "</p>";
+  else if (info) {
+    const taken = t.seats.indexOf(seat) !== -1 || !offered(t), tile = (k, n) => { const w = word(info.v[k]); return "<div><b>" + Math.round(info.d[k]) + " m</b><span>" + n + '</span><i class="' + w[0] + '">' + w[1] + "</i></div>"; };
+    c.innerHTML = "<h2>Stůl " + SL.id + ", místo " + seat + "</h2><p>" + hallName(SL.hall) + (taken ? ", obsazené" : dataState === "ok" ? ", volné" : "") + '</p><div class="tiles">' + tile("stage", "k pódiu") + tile("floor", "na parket") + tile("screen", "k plátnu") + "</div>" +
+      (SL.note ? '<p class="note">Volný prodej začne na začátku ledna, o velkých přestávkách ve škole. Zapamatuj si stůl ' + SL.id + " a místo " + seat + ".</p>" : "") +
+      '<div class="acts"><button data-s="back">Jiné místo</button>' + (t.base ? '<button data-s="stand">' + (standing ? "Sednout" : "Postavit se") + "</button>" : "") + (taken ? "" : '<button class="main" data-s="buy">' + (CFG.price || 450) + " Kč</button>") + "</div>";
+  }
+}
+function selInit() {
+  $("back").addEventListener("click", selBack);
+  $("halls").addEventListener("click", (e) => { const b = e.target.closest("[data-h]"); if (b) selHall(b.dataset.h); });
+  $("card").addEventListener("click", (e) => { const b = e.target.closest("[data-s]"); if (!b) return; if (b.dataset.s === "back") selBack(); if (b.dataset.s === "stand") { standing = !standing; sit(sel, seat); } if (b.dataset.s === "buy") { SL.note = !SL.note; card(); } });
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && !seated && SL.view !== "all" && !flying) selBack(); });
+  camera.position.set(70, 95, 120); camera.lookAt(0, 0, 0); setMode("over"); selAll(3000);
+  if (KROK[0] && HALLS.some((h) => h[0] === KROK[0])) selHall(KROK[0]); if (tables[Q.get("u")]) selTable(Q.get("u"));
+}
+
 /* ---------- vykreslování ---------- */
 let composer = null;
 if (!MOBILE && (!still || KV === "vysoka")) {
@@ -1186,6 +1257,7 @@ function loop() {
   flashes.forEach((q) => { const on = !still && folk.visible && (t + q.ph) % 6.5 < 0.13; q.fl.visible = on; if (q.li) q.li.intensity = on ? 60 : 0; });
   danceL.forEach((l, i) => l.target.position.set(X(FX) + Math.sin(t * 0.5 + i * 2.1) * 4, 0, Z(SY) + Math.cos(t * 0.42 + i * 2.1) * 3.6));
   beams.children.forEach((b, i) => { b.rotation.z = 1.22 + Math.sin(t * 0.6 + i) * 0.1; });
+  if (SEL) selTags();
   if (composer) composer.render(); else renderer.render(scene, camera);
   // když to zařízení nestíhá, uber kvalitu
   frames++; if (!tF) { tF = now; frames = 0; } else if (now - tF > 2500) { const fps = frames * 1000 / (now - tF); tF = now; frames = 0; if (!still && fps < 26) { slow++; if (composer) composer = null; else if (slow < 4) ratio = Math.max(0.8, ratio * 0.75); else if (fps < 14) still = true; resize(); } }
@@ -1202,7 +1274,7 @@ function jsonp(params) {
 }
 function paint() {
   ids.forEach((id, i) => { const t = tables[id]; marks.setColorAt(i, new THREE.Color(dataState !== "ok" ? 0xb79a5c : usable(t) && free(t) ? 0xffc64a : 0x57524a)); });
-  marks.instanceColor.needsUpdate = true; fillPick();
+  marks.instanceColor.needsUpdate = true; fillPick(); if (SEL) selPaint();
 }
 async function load(first) {
   const r = await jsonp({ action: "state" });
@@ -1220,7 +1292,8 @@ fetch("vyhledy/seznam.json?t=" + Date.now()).then((r) => r.ok ? r.json() : []).t
 loop(); $("load").hidden = true;
 const KROK = (Q.get("krok") || "").split(":");
 const CH = (Q.get("chodit") || "").split(",").map(Number);
-if (CH.length > 2) { seated = false; startFree(CH[0], CH[1], CH[2], (CH[3] || 0) * Math.PI / 180); }
+if (SEL) selInit();
+else if (CH.length > 2) { seated = false; startFree(CH[0], CH[1], CH[2], (CH[3] || 0) * Math.PI / 180); }
 else if (ROUTES[KROK[0]]) { setMode("walk"); place = "foyer"; walkPose(ROUTES[KROK[0]], +KROK[1] || 0, true, 0); card(); dirty = 5; }
 else if (!Q.get("stul") && !still && !CALM) walkTo("arr", () => { place = "foyer"; card(); });
 if (Q.get("stul") && tables[Q.get("stul")]) go(Q.get("stul"), +Q.get("misto") || 1, true);
