@@ -16,7 +16,8 @@ const MOBILE = matchMedia("(pointer: coarse)").matches || innerWidth < 760;
 const Q = new URLSearchParams(location.search);
 /* LEHKÁ VERZE: mobily a počítače bez grafiky – méně trojúhelníků, jednodušší materiály, méně světel */
 const SOFT = (() => { try { const g = document.createElement("canvas").getContext("webgl"), e = g.getExtension("WEBGL_debug_renderer_info"), n = g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER); const l = g.getExtension("WEBGL_lose_context"); if (l) l.loseContext(); return /swiftshader|llvmpipe|software|basic render/i.test(n); } catch (e) { return false; } })();
-const LOWQ = SOFT || Q.get("kvalita") === "nizka", LO = MOBILE || LOWQ;
+/* DOLADĚNÍ 4 */
+const KV = Q.get("kvalita"), LOWQ = (SOFT && KV !== "vysoka") || KV === "nizka", LO = MOBILE || LOWQ;
 const STD = (o) => {
   if (!LO) return new THREE.MeshStandardMaterial(o);
   const c = Object.assign({}, o); ["roughness", "metalness", "envMap", "envMapIntensity"].forEach((k) => delete c[k]);
@@ -47,13 +48,13 @@ const renderer = new THREE.WebGLRenderer({ antialias: !LOWQ, powerPreference: "h
 let ratio = Math.min(MOBILE ? 1.5 : 1.75, devicePixelRatio || 1);
 renderer.setPixelRatio(ratio);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.0;
+renderer.toneMappingExposure = 1.15;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate = false;
 host.appendChild(renderer.domElement);
 const canvas = renderer.domElement;
-let still = LOWQ;   // úsporný režim: kreslí se jen při změně, bez animací
+let still = LOWQ || SOFT;   // úsporný režim: kreslí se jen při změně, bez animací
 if (still) ratio = Math.min(1, ratio);
 
 const scene = new THREE.Scene();
@@ -144,7 +145,7 @@ plane(W, HC - FG, wallM, cx, (HC + FG) / 2, zS, Math.PI, { occ: true });
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) p.setY(i, -0.45 + 0.45 * Math.abs(Math.sin((p.getX(i) + W / 2) / W * Math.PI * 7)));
   g.computeVertexNormals();
-  const m = new THREE.Mesh(g, mat(0xe9dfcd, 0.95));
+  const m = new THREE.Mesh(g, mat(0xe9dfcd, 0.95, 0, { emissive: 0x4a3c2e }));
   m.position.set(cx, HC, (zN + zS) / 2);
   add(m, { recv: false });
 })();
@@ -168,7 +169,7 @@ const wp = (a, b, axis, at, ry) => { const len = Math.abs(b - a) * S, m = (a + b
 const PI = Math.PI;
 wp(360, 535, "y", 455, PI / 2); wp(455, 592, "x", 535, PI); wp(454, 498, "y", 573, -PI / 2); wp(498, 535, "y", 592, -PI / 2); wp(573, 592, "x", 498, 0); wp(455, 493, "x", 360, 0);
 wp(422, 535, "y", 809, -PI / 2); wp(672, 809, "x", 535, PI); wp(454, 498, "y", 692, PI / 2); wp(498, 535, "y", 672, PI / 2); wp(672, 692, "x", 498, 0); wp(787, 809, "x", 422, 0); wp(422, 454, "y", 787, PI / 2);
-const ceilM = STD({ color: 0xe9dfcd, roughness: 0.95, shadowSide: THREE.DoubleSide });
+const ceilM = STD({ color: 0xe9dfcd, roughness: 0.95, emissive: 0x4a3828, shadowSide: THREE.DoubleSide });
 [[455, 454, 573, 535], [455, 360, 493, 454], [573, 498, 592, 535], [692, 454, 809, 535], [672, 498, 692, 535], [787, 422, 809, 454]].forEach((r) => {
   const c = new THREE.Mesh(new THREE.PlaneGeometry((r[2] - r[0]) * S, (r[3] - r[1]) * S), ceilM);
   c.rotation.x = PI / 2; c.position.set(X((r[0] + r[2]) / 2), HS, Z((r[1] + r[3]) / 2));
@@ -233,6 +234,7 @@ const kick = cyl(0.3, 0.3, 0.42, kit, dx + 0.35, py + 0.31, sz, 24); kick.rotati
 [-1.9, 1.9].forEach((d) => box(0.35, 0.9, 0.7, black, X(525), py + 0.45, sz + d, { cast: true }));
 [PO.y0 - 5, PO.y1 + 3.5].forEach((y) => { box(0.7, 1.1, 0.7, black, X(551), 0.55, Z(y), { cast: true, occ: true }); box(0.45, 1.0, 0.45, black, X(551), 2.35, Z(y), { cast: true, occ: true }); cyl(0.03, 0.03, 0.8, steel, X(551), 1.5, Z(y), 8); });
 const beams = new THREE.Group(); scene.add(beams);
+const beamT = canvasTex(4, 128, (g, w, h) => { const l = g.createLinearGradient(0, 0, 0, h); l.addColorStop(0, "#fff"); l.addColorStop(0.35, "#777"); l.addColorStop(1, "#000"); g.fillStyle = l; g.fillRect(0, 0, w, h); });
 const beamC = [0xffb347, 0xff5f8a, 0x5fa8ff, 0xffb347];
 [PO.y0 + 2, PO.y1 - 2].forEach((y, k) => {
   const tx = X(536) + 0.2;
@@ -242,7 +244,7 @@ const beamC = [0xffb347, 0xff5f8a, 0x5fa8ff, 0xffb347];
     const z = Z(y) - 0.7 + i * 0.47, c = beamC[(i + k) % 4];
     const l = cyl(0.09, 0.12, 0.24, black, tx + 0.06, py + 3.45, z, 12); l.rotation.z = PI / 2.6;
     const d = new THREE.Mesh(new THREE.CircleGeometry(0.09, 14), glow(c)); d.position.set(tx + 0.19, py + 3.39, z); d.rotation.y = PI / 2; add(d, { recv: false });
-    const len = 9, cone = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 1.15, len, 20, 1, true), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.035, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+    const len = 9, cone = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 1.15, len, 20, 1, true), new THREE.MeshBasicMaterial({ color: c, map: beamT, transparent: true, opacity: 0.09, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
     cone.geometry.translate(0, -len / 2, 0);
     cone.position.set(tx + 0.2, py + 3.4, z); cone.rotation.set((i - 1.5) * 0.12 * (k ? 1 : -1), 0, 1.22); beams.add(cone);
   }
@@ -382,7 +384,7 @@ function hideGuest(key) {
 const gownG = mergeGeometries([new THREE.LatheGeometry([[0.36, 0.02], [0.33, 0.3], [0.22, 0.75], [0.135, 1.03], [0.165, 1.25], [0.12, 1.4]].map((q) => new THREE.Vector2(q[0], q[1])), 18)]);
 const suitG = mergeGeometries([(() => { const g = new THREE.CapsuleGeometry(0.18, 0.4, 4, 12); g.scale(1.08, 1, 0.68); g.translate(0, 1.17, 0); return g; })(), cap(0.075, 0.68, -0.09, 0.45, 0), cap(0.075, 0.68, 0.09, 0.45, 0)]);
 const armsG = (up) => up ? mergeGeometries([cap(0.045, 0.42, -0.25, 1.32, 0.2, 1.3), cap(0.045, 0.42, 0.25, 1.32, 0.2, 1.3)]) : mergeGeometries([cap(0.045, 0.45, -0.25, 1.13, 0.02, 0, -0.12), cap(0.045, 0.45, 0.25, 1.13, 0.02, 0, 0.12)]);
-const armUp = armsG(true), armDn = armsG(false);
+const armUp = mergeGeometries([cap(0.042, 0.3, -0.25, 1.3, 0.16, 1.25), cap(0.042, 0.3, 0.25, 1.3, 0.16, 1.25)]), armDn = armsG(false);
 const stSkin = mergeGeometries([headG().translate(0, 1.66, 0), new THREE.CylinderGeometry(0.045, 0.055, 0.14, 8).translate(0, 1.51, -0.01)]);
 const solid = (c, m) => { const k = "p" + c + m.roughness; if (!matCache[k]) { matCache[k] = m.clone(); matCache[k].color.set(c); } return matCache[k]; };
 function person(lady, up) {
@@ -397,7 +399,7 @@ const movers = [];
 for (let i = 0; i < (MOBILE ? 9 : 17); i++) {
   const g = new THREE.Group(), a = person(false, true), b = person(true, true);
   a.position.z = -0.3; b.position.z = 0.3; b.rotation.y = Math.PI;
-  [a, b].forEach((p) => { const s = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.022, 6, 20), sashM); s.scale.set(1.1, 1.35, 1); s.position.y = 1.2; s.rotation.set(Math.PI / 2, 0.75, 0); p.add(s); });
+  [a, b].forEach((p) => { const s = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.022, 6, 20), sashM); s.scale.set(1.4, 0.8, 1); s.position.y = 1.2; s.rotation.set(Math.PI / 2, 0.75, 0); p.add(s); });
   g.add(a, b); folk.add(g);
   const col = i % 6, row = Math.floor(i / 6);
   movers.push({ g, x: X(561 + col * 11 + (row % 2) * 4), z: Z(360 + row * 22 + (col % 2) * 6), ph: R() * 6.3, sp: 0.7 + R() * 0.5 });
@@ -411,7 +413,7 @@ const band = [[546, -2.4, 0], [546, 0, 1], [546, 2.4, 0], [534, 2.2, 0]].map(([x
 for (let i = 0; i < (MOBILE ? 5 : 9); i++) { const p = person(R() < 0.5, false); p.position.set(X(753) - (i % 2) * 0.7, 0, Z(323 + i * 4.1)); p.rotation.y = Math.PI / 2 + (R() - 0.5); folk.add(p); }
 
 /* ---------- světla ---------- */
-scene.add(new THREE.HemisphereLight(0xffe9cc, 0x4a3a2c, 0.62));
+scene.add(new THREE.HemisphereLight(0xffe9cc, 0x9a7c5e, 1.0));
 const key = new THREE.DirectionalLight(0xffe2b8, 0.85);
 key.position.set(8, 26, -5); key.castShadow = true;
 Object.assign(key.shadow.camera, { left: -28, right: 28, top: 20, bottom: -20, near: 2, far: 45 });
@@ -468,7 +470,8 @@ function setMode(m) {
 }
 function fly(p, q, f, done) {
   if (still) { camera.position.copy(p); camera.quaternion.copy(q); camera.fov = f; camera.updateProjectionMatrix(); flying = null; done(); dirty = 3; return; } flying = { p0: camera.position.clone(), q0: camera.quaternion.clone(), f0: camera.fov, p, q, f, t0: performance.now(), done }; orbit.enabled = false; }
-const eyeOf = (t, n) => { const p = seatPos(t, n); return new THREE.Vector3(p.x, t.base + EYE, p.z); };
+let standing = false;                               // pohled vsedě / ve stoje
+const eyeOf = (t, n) => { const p = seatPos(t, n); return new THREE.Vector3(p.x + Math.sin(p.ry) * 0.12, t.base + (standing ? 1.62 : EYE + 0.04), p.z + Math.cos(p.ry) * 0.12); };
 let info = null;
 function sit(id, n, quick) {
   const t = tables[id]; if (!t || !usable(t)) return;
@@ -478,6 +481,7 @@ function sit(id, n, quick) {
   info = { v, d: { stage: eye.distanceTo(new THREE.Vector3(X(536), 2, Z(SY))), floor: eye.distanceTo(new THREE.Vector3(X(FX), 1, Z(SY))), screen: eye.distanceTo(new THREE.Vector3(SCR.x, SCR.y, SCR.z)) } };
   let to;
   if (v.stage >= 0.2) to = new THREE.Vector3(X(540), 1.8, Z(SY)); else if (v.floor >= 0.12) to = new THREE.Vector3(X(FX), 1.1, Z(SY));
+  else if (t.base) to = v.screen > 0.2 && v.floor < 0.02 && t.x < X(560) ? new THREE.Vector3(X(620), 2.5, Z(370)) : new THREE.Vector3(X(585), 2.2, Z(SY));
   else { const door = DOORS.map((d) => new THREE.Vector3(X((d[0] + d[1]) / 2), 1.4, Z(454))).sort((a, b) => a.distanceTo(eye) - b.distanceTo(eye))[0]; to = door; }
   look(to, eye, quick); hideGuest(id + "#" + seat); card();
 }
@@ -513,7 +517,7 @@ function card() {
     const li = (n, k) => { const w = word(info.v[k]); return "<li><span>" + n + ", asi " + Math.round(info.d[k]) + ' m</span><b class="' + w[0] + '">' + w[1] + "</b></li>"; };
     h += '<ul class="see">' + li("Pódium", "stage") + li("Parket", "floor") + li("Plátno", "screen") + "</ul>" +
       '<div class="rowb"><button class="btn" data-a="prev" aria-label="Předchozí místo">◀</button><button class="btn" style="flex:3" data-a="none" disabled>Místo ' + seat + (t.seats.indexOf(seat) !== -1 ? " (obsazené)" : "") + '</button><button class="btn" data-a="next" aria-label="Další místo">▶</button></div>' +
-      '<div class="rowb" style="margin-top:8px"><button class="btn main" data-a="home">Zpět na celý sál</button></div>';
+      '<div class="rowb" style="margin-top:8px"><button class="btn" data-a="stand">' + (standing ? "Sednout si" : "Postavit se") + '</button><button class="btn main" data-a="home">Celý sál</button></div>';
   } else {
     h += '<div class="seats">' + row(1, half) + '<div class="t">stůl</div>' + row(half + 1, t.cap) + '</div><div class="rowb"><button class="btn main" data-a="go">Podívat se odsud</button></div>';
   }
@@ -530,6 +534,7 @@ $("card").addEventListener("click", (e) => {
   if (!a) return;
   const t = tables[sel];
   if (a.dataset.a === "go") go(sel, firstFree(t));
+  if (a.dataset.a === "stand") { standing = !standing; go(sel, seat); }
   if (a.dataset.a === "home") { seated = false; home(); }
   if (a.dataset.a === "next") go(sel, seat % t.cap + 1);
   if (a.dataset.a === "prev") go(sel, (seat + t.cap - 2) % t.cap + 1);
@@ -571,7 +576,7 @@ addEventListener("keydown", (e) => { if (!seated || /SELECT|INPUT/.test(e.target
 
 /* ---------- vykreslování ---------- */
 let composer = null;
-if (!MOBILE && !still) {
+if (!MOBILE && (!still || KV === "vysoka")) {
   composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }));
   composer.addPass(new RenderPass(scene, camera)); composer.addPass(new UnrealBloomPass(new THREE.Vector2(4, 4), 0.28, 0.5, 0.92)); composer.addPass(new OutputPass());
 }
