@@ -411,8 +411,9 @@ function buildSeats() {
   });
   chairMesh = inst(chairG, chairM, chairs, { cast: true });
   const mb = inst(sitBody, clothMat, body, { cast: !LO, to: folk }), ms = inst(sitSkin, skinMat, skin, { to: folk }), a = inst(hairShort, hairMat, hs, { to: folk }), b = inst(hairLong, hairMat, hl, { to: folk });
-  seatedMeshes = [mb, ms, a, b];
-  Object.values(seatIndex).forEach((v) => { v.meshes = [[mb, v[0]], [ms, v[0]], [v[1] === hl ? b : a, v[2]]]; });
+  const me = inst(sitEyes, eyeM, skin.map((q) => ({ x: q.x, y: q.y, z: q.z, ry: q.ry, s: q.s })), { to: folk, recv: false });
+  seatedMeshes = [mb, ms, a, b, me];
+  Object.values(seatIndex).forEach((v) => { v.meshes = [[mb, v[0]], [ms, v[0]], [me, v[0]], [v[1] === hl ? b : a, v[2]]]; });
   renderer.shadowMap.needsUpdate = true;
 }
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -429,20 +430,23 @@ const suitG = mergeGeometries([(() => { const g = new THREE.CapsuleGeometry(0.18
 const armsG = (up) => up ? mergeGeometries([cap(0.045, 0.42, -0.25, 1.32, 0.2, 1.3), cap(0.045, 0.42, 0.25, 1.32, 0.2, 1.3)]) : mergeGeometries([cap(0.045, 0.45, -0.25, 1.13, 0.02, 0, -0.12), cap(0.045, 0.45, 0.25, 1.13, 0.02, 0, 0.12)]);
 const armUp = mergeGeometries([cap(0.042, 0.3, -0.25, 1.3, 0.16, 1.25), cap(0.042, 0.3, 0.25, 1.3, 0.16, 1.25)]), armDn = armsG(false);
 const stSkin = mergeGeometries([headG().translate(0, 1.66, 0), new THREE.CylinderGeometry(0.045, 0.055, 0.14, 8).translate(0, 1.51, -0.01)]);
+const faceG = (y) => mergeGeometries([sph(0.0125, -0.034, y + 0.018, 0.094, 6, 5), sph(0.0125, 0.034, y + 0.018, 0.094, 6, 5), new THREE.BoxGeometry(0.036, 0.007, 0.01).translate(0, y - 0.05, 0.088)].map((g) => g.toNonIndexed()));
+const stEyes = faceG(1.66), sitEyes = faceG(1.2), eyeM = STD({ color: 0x2a1a16, roughness: 0.5 });
 const solid = (c, m) => { const k = "p" + c + m.roughness; if (!matCache[k]) { matCache[k] = m.clone(); matCache[k].color.set(c); } return matCache[k]; };
 function person(lady, up) {
   const g = new THREE.Group(), c = pick(lady ? DRESS : SUIT), sk = solid(pick(SKIN), skinMat), cm = solid(c, clothMat);
   const hair = new THREE.Mesh(lady ? hairLong : hairShort, solid(pick(HAIR), hairMat)); hair.position.y = 1.675;
-  g.add(new THREE.Mesh(lady ? gownG : suitG, cm), new THREE.Mesh(up ? armUp : armDn, lady ? sk : cm), new THREE.Mesh(stSkin, sk), hair);
+  g.add(new THREE.Mesh(lady ? gownG : suitG, cm), new THREE.Mesh(up ? armUp : armDn, lady ? sk : cm), new THREE.Mesh(stSkin, sk), hair, new THREE.Mesh(stEyes, eyeM));
   g.scale.setScalar(lady ? 0.97 : 1.05);
   return g;
 }
+const sashG = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6; return new THREE.Vector3(0.205 * Math.cos(a), 1.2 + 0.2 * Math.cos(a), 0.165 * Math.sin(a)); }), true), 28, 0.024, 4, true);
 const sashM = mat(0xd9b65c, 0.4, 0.3);
 const movers = [];
 for (let i = 0; i < (MOBILE ? 9 : 17); i++) {
   const g = new THREE.Group(), a = person(false, true), b = person(true, true);
   a.position.z = -0.3; b.position.z = 0.3; b.rotation.y = Math.PI;
-  [a, b].forEach((p) => { const s = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.022, 6, 20), sashM); s.scale.set(1.4, 0.8, 1); s.position.y = 1.2; s.rotation.set(Math.PI / 2, 0.75, 0); p.add(s); });
+  [a, b].forEach((p) => p.add(new THREE.Mesh(sashG, sashM)));
   g.add(a, b); folk.add(g);
   const col = i % 6, row = Math.floor(i / 6);
   movers.push({ g, x: X(561 + col * 11 + (row % 2) * 4), z: Z(360 + row * 22 + (col % 2) * 6), ph: R() * 6.3, sp: 0.7 + R() * 0.5 });
@@ -618,6 +622,11 @@ const BLOCK = [[494, 453.2, 538, 454.8, 0, HS], [560, 453.2, 573, 454.8, 0, HS],
 [534, 573, 612, 652, 731].forEach((x) => BLOCK.push([x - 1.5, 451, x + 1.5, 454, 0, 3]));
 for (let i = 0; i <= 7; i++) { const x = 494 + i * 274 / 7; BLOCK.push([x - 2, 309, x + 2, 313.6, 0, 9]); BLOCK.push([512 + i * 39, 450, 516 + i * 39, 454, FG, 9]); }
 Object.keys(tables).forEach((id) => { const t = tables[id], x = t.x / S + 631, y = t.z / S + 422, a = 1.2 / S, b = 0.6 / S; BLOCK.push(t.v ? [x - b, y - a, x + b, y + a, t.base, t.base + 1.2] : [x - a, y - b, x + a, y + b, t.base, t.base + 1.2]); });
+// fotokoutky podle plánku: x stěny, střed y, směr do místnosti
+const BOOTHS = [{ x: 456, y: 440, d: 1 }, { x: 808, y: 460, d: -1 }];
+BOOTHS.forEach((b) => { const r = (a, c, e) => BLOCK.push([Math.min(b.x + b.d * a, b.x + b.d * c), b.y - e, Math.max(b.x + b.d * a, b.x + b.d * c), b.y + e, 0, 2.6]); r(0, 9, 10); r(17.5, 23, 2); });
+const CHATS = [[604, 484, 4], [656, 484, 3], [664, 529, 3], [483, 375, 4]];
+CHATS.forEach((c) => BLOCK.push([c[0] - 4, c[1] - 4, c[0] + 4, c[1] + 4, 0, 1.8]));
 function canStand(x, y, h) {
   const f = floorAt(x, y, h); if (f === null) return null;
   for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; if (floorAt(x + Math.cos(a) * RAD, y + Math.sin(a) * RAD, f) === null) return null; }
@@ -630,7 +639,7 @@ function canStand(x, y, h) {
 }
 /*WALK-B*/
 const FR = { x: 631, y: 520, h: 0, last: 0, near: null, zone: "", jx: 0, jy: 0, ph: 0, pulse: 0 }, keys = {};
-const zoneOf = () => FR.y > 600 ? "Před Ideonem" : FR.h < -0.3 ? "Schodiště" : FR.h > 0.3 && FR.h < 3.3 ? "Schody na galerii" : FR.h > 3 ? "Galerie" : FR.x > 592 && FR.x < 672 && FR.y > 470 ? "Foyer" : FR.y < 454 && FR.x > 494 && FR.x < 770 ? "Velký sál" : FR.x < 600 ? "Levý sál" : "Pravý sál";
+const zoneOf = () => BOOTHS.some((b) => FR.h < 1 && Math.hypot(FR.x - b.x, FR.y - b.y) < 34) ? "Fotokoutek" : FR.y > 600 ? "Před Ideonem" : FR.h < -0.3 ? "Schodiště" : FR.h > 0.3 && FR.h < 3.3 ? "Schody na galerii" : FR.h > 3 ? "Galerie" : FR.x > 592 && FR.x < 672 && FR.y > 470 ? "Foyer" : FR.y < 454 && FR.x > 494 && FR.x < 770 ? "Velký sál" : FR.x < 600 ? "Levý sál" : "Pravý sál";
 function startFree(x, y, h, yw) {
   stopWalk(); flying = null; document.body.classList.remove("flying"); hideGuest(null); seated = false; sel = null; ring.visible = false;
   if (x === undefined) { x = camera.position.x / S + 631; y = camera.position.z / S + 422; h = camera.position.y - 1.65; E.setFromQuaternion(camera.quaternion); yaw = E.y; pitch = Math.max(-0.5, Math.min(0.5, E.x)); }
@@ -646,13 +655,17 @@ function startFree(x, y, h, yw) {
 }
 function tryMove(dx, dy) {
   const nx = FR.x + dx, ny = FR.y + dy, f = canStand(nx, ny, FR.h); if (f === null) return false;
-  if (folk.visible && FR.h < 0.5) for (const m of movers) { const a = Math.hypot(X(nx) - m.g.position.x, Z(ny) - m.g.position.z); if (a < 0.62 && a < Math.hypot(X(FR.x) - m.g.position.x, Z(FR.y) - m.g.position.z)) return false; }
+  if (folk.visible) for (const m of movers.concat(walkers)) { if (Math.abs(m.g.position.y - FR.h) > 1 || !m.g.visible) continue; const a = Math.hypot(X(nx) - m.g.position.x, Z(ny) - m.g.position.z); if (a < 0.62 && a < Math.hypot(X(FR.x) - m.g.position.x, Z(FR.y) - m.g.position.z)) return false; }
   FR.x = nx; FR.y = ny; FR.h = f; return true;
 }
 function stepFree(now) {
   const dt = Math.min(0.25, Math.max(0, (now - FR.last) / 1000)); FR.last = now;
   const turn = (keys.l || 0) - (keys.r || 0); if (turn) { yaw += turn * 1.9 * Math.max(dt, FR.pulse); dirty = Math.max(dirty, 2); }
-  let f = (keys.f || 0) - (keys.b || 0) - FR.jy, r = (keys.d || 0) - (keys.a || 0) + FR.jx; const n = Math.hypot(f, r);
+  // joystick do strany otáčí pohled (jemně u středu, rychleji u kraje), úkrok jen malý
+  const jt = Math.abs(FR.jx) > 0.12 ? Math.sign(FR.jx) * Math.pow((Math.abs(FR.jx) - 0.12) / 0.88, 1.5) : 0;
+  FR.turn = (FR.turn || 0) + (jt - (FR.turn || 0)) * (1 - Math.exp(-dt * 9));
+  if (Math.abs(FR.turn) > 0.004) { yaw -= FR.turn * 1.75 * dt; dirty = Math.max(dirty, 2); }
+  let f = (keys.f || 0) - (keys.b || 0) - FR.jy, r = (keys.d || 0) - (keys.a || 0) + FR.jx * 0.3; const n = Math.hypot(f, r);
   if (n > 0.08) {
     if (n > 1) { f /= n; r /= n; }
     const d = (keys.run ? 3.8 : 2.1) * Math.max(dt, FR.pulse) / S, dx = (-Math.sin(yaw) * f + Math.cos(yaw) * r) * d, dy = (-Math.cos(yaw) * f - Math.sin(yaw) * r) * d, k = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 0.8));
@@ -690,7 +703,7 @@ function card() {
   const c = $("card"), t = sel && tables[sel];
   if (place === "free") {
     const n = FR.near && tables[FR.near];
-    c.innerHTML = "<h2>" + (n ? "Stůl " + FR.near : FR.zone) + "</h2><p>" + (n ? freeTxt(n) : MOBILE ? "Kolečkem jdeš, tažením se rozhlížíš." : "Chodíš klávesami W A S D nebo šipkami, tažením myši se rozhlížíš. Shift = rychleji.") + '</p><div class="rowb" style="margin-top:10px">' +
+    c.innerHTML = "<h2>" + (n ? "Stůl " + FR.near : FR.zone) + "</h2><p>" + (n ? freeTxt(n) : MOBILE ? "Kolečkem jdeš a zatáčíš, tažením po obrazu se rozhlížíš." : "Chodíš klávesami W A S D nebo šipkami, tažením myši se rozhlížíš. Shift = rychleji.") + '</p><div class="rowb" style="margin-top:10px">' +
       (n ? '<button class="btn main" data-a="sitnear">Sednout si</button>' : "") + '<button class="btn" data-a="plan">Plánek stolů</button></div>';
     return;
   }
@@ -790,6 +803,96 @@ const zoom = (d) => { fov = Math.max(22, Math.min(80, fov + d)); dirty = 12; };
 canvas.addEventListener("wheel", (e) => { if (mode === "seat") { e.preventDefault(); zoom(e.deltaY * 0.03); } }, { passive: false });
 addEventListener("keydown", (e) => { if (!seated || /SELECT|INPUT/.test(e.target.tagName)) return; const c = tables[sel].cap; if (e.key === "ArrowRight") go(sel, seat % c + 1); if (e.key === "ArrowLeft") go(sel, (seat + c - 2) % c + 1); if (e.key === "Escape") { seated = false; home(); } });
 
+/* ---------- ŽIVÝ SÁL v9: lidé, co sami chodí ---------- */
+/*CROWD-A*/
+// kam se chodí: [x, y, výška, kam se tam koukají x, y]
+const POI = [[751, 330, 0, 764, 330], [751, 348, 0, 764, 348], [488, 440, 0, 460, 440], [788, 480, 0, 803, 460], [631, 512, 0, 631, 490], [556, 505, 0, 549, 454], [716, 505, 0, 711, 454],
+  [585, 426, 0, 560, 386], [630, 386, 0, 590, 386], [627, 326, 0, 590, 386], [526, 350, FG, 600, 386], [620, 422, FG, 590, 386], [733, 375, FG, 600, 386]];
+const NAV = (() => {
+  const st = 2, nodes = [], idx = new Map(), D8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]], key = (x, y, h) => x + "," + y + "," + Math.round(h);
+  const put = (x, y, h) => { const k = key(x, y, h); if (!idx.has(k)) { idx.set(k, nodes.length); nodes.push({ x, y, h, n: [] }); } return idx.get(k); };
+  put(631, 520, 0);
+  for (let i = 0; i < nodes.length; i++) { const a = nodes[i]; D8.forEach((d) => {
+    const x = a.x + d[0] * st, y = a.y + d[1] * st; if (y > 535 || (a.h < 1 && x > 554 && x < 626 && y > 349 && y < 423)) return;      // na parket mezi tanečníky nelezou
+    const h = canStand(x, y, a.h); if (h !== null && (!d[0] || !d[1] || (canStand(a.x + d[0] * st, a.y, a.h) !== null && canStand(a.x, a.y + d[1] * st, a.h) !== null))) a.n.push(put(x, y, h));
+  }); }
+  const near = (p) => { let b = 0, bd = 1e9; nodes.forEach((n, i) => { if (Math.abs(n.h - p[2]) > 0.4) return; const q = Math.hypot(n.x - p[0], n.y - p[1]); if (q < bd) { bd = q; b = i; } }); return [b, bd]; };
+  const fields = [];
+  const field = (p) => { if (!fields[p]) { const f = new Int32Array(nodes.length).fill(1e6), q = [near(POI[p])[0]]; f[q[0]] = 0; for (let i = 0; i < q.length; i++) nodes[q[i]].n.forEach((m) => { if (f[m] === 1e6) { f[m] = f[q[i]] + 1; q.push(m); } }); fields[p] = f; } return fields[p]; };
+  return { nodes, near, field };
+})();
+const rnd = (a, b) => a + Math.random() * (b - a);
+function newWalker(i) { const n = NAV.near(POI[i % POI.length])[0], q = NAV.nodes[n]; return { x: q.x, y: q.y, h: q.h, node: n, poi: Math.floor(Math.random() * POI.length), stop: Math.floor(rnd(0, 5)), wait: 0, look: null, tgt: null, sp: rnd(0.85, 1.3), ry: 0, ph: rnd(0, 6), v: 0, block: 0 }; }
+function clear(x0, y0, h, x1, y1) { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 0.8); for (let i = 1; i <= n; i++) { h = canStand(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, h); if (h === null) return false; } return true; }
+function stepWalker(w, dt, me) {
+  let dx = 0, dy = 0; w.v = 0;
+  if (w.wait > 0) { w.wait -= dt; if (w.look) { dx = w.look[0] - w.x; dy = w.look[1] - w.y; } }
+  else {
+    if (w.tgt === null) {
+      const f = NAV.field(w.poi);
+      if (f[w.node] <= w.stop) { w.look = [POI[w.poi][3], POI[w.poi][4]]; w.wait = rnd(4, 15); let p = w.poi; while (p === w.poi) p = Math.floor(Math.random() * POI.length); w.poi = p; w.stop = Math.floor(rnd(0, 5)); return; }
+      let c = w.node, best = null;
+      for (let i = 0; i < 9 && f[c] > w.stop; i++) { const o = NAV.nodes[c].n.filter((m) => f[m] < f[c]); c = o[Math.floor(Math.random() * o.length)]; if (best === null || clear(w.x, w.y, w.h, NAV.nodes[c].x, NAV.nodes[c].y)) best = c; else break; }
+      w.tgt = best;
+    }
+    const t = NAV.nodes[w.tgt]; dx = t.x - w.x; dy = t.y - w.y; const d = Math.hypot(dx, dy), go = w.sp * dt / S;
+    if (me && Math.abs(me[2] - w.h) < 1 && w.block < 2) { const a = me[0] - w.x, b = me[1] - w.y, q = Math.hypot(a, b); if (q < 1 / S && a * dx + b * dy > 0) { w.block += dt; return; } }
+    w.block = Math.max(0, w.block - dt * 0.4); w.v = w.sp;
+    if (d <= go) { w.x = t.x; w.y = t.y; w.h = t.h; w.node = w.tgt; w.tgt = null; }
+    else { w.x += dx / d * go; w.y += dy / d * go; const h = floorAt(w.x, w.y, w.h); if (h !== null) w.h = h; }
+  }
+  if (dx || dy) { let a = Math.atan2(dx, dy) - w.ry; a = Math.atan2(Math.sin(a), Math.cos(a)); w.ry += a * Math.min(1, dt * 6); }
+}
+/*CROWD-B*/
+const torsoG = (() => { const g = new THREE.CapsuleGeometry(0.18, 0.4, 3, 12); g.scale(1.08, 1, 0.68); g.translate(0, 1.17, 0); return g; })(), legG = cap(0.075, 0.68, 0, -0.42, 0), limbG = cap(0.045, 0.45, 0, -0.25, 0);
+const walkers = Array.from({ length: LO ? 14 : 34 }, (_, i) => {
+  const w = newWalker(i), lady = R() < 0.5, g = new THREE.Group(), cm = solid(pick(lady ? DRESS : SUIT), clothMat), sk = solid(pick(SKIN), skinMat), hair = new THREE.Mesh(lady ? hairLong : hairShort, solid(pick(HAIR), hairMat));
+  hair.position.y = 1.675; g.add(new THREE.Mesh(lady ? gownG : torsoG, cm), new THREE.Mesh(stSkin, sk), hair, new THREE.Mesh(stEyes, eyeM));
+  const joint = (geo, m, x, y) => { const j = new THREE.Mesh(geo, m); j.position.set(x, y, 0); g.add(j); return j; };
+  w.arms = [joint(limbG, lady ? sk : cm, -0.24, 1.38), joint(limbG, lady ? sk : cm, 0.24, 1.38)]; w.arms[0].rotation.z = -0.1; w.arms[1].rotation.z = 0.1;
+  w.legs = lady ? [] : [joint(legG, cm, -0.09, 0.87), joint(legG, cm, 0.09, 0.87)];
+  if (i % 4 === 0) g.add(new THREE.Mesh(sashG, sashM));
+  g.scale.setScalar(lady ? 0.97 : 1.05); folk.add(g); w.g = g; w.lady = lady; return w;
+});
+function poseCrowd(dt) {
+  walkers.forEach((w) => {
+    w.ph += dt * w.v * 5.2; const k = w.v ? Math.sin(w.ph) : 0;
+    w.arms[0].rotation.x = k * 0.5; w.arms[1].rotation.x = -k * 0.5; if (w.legs[0]) { w.legs[0].rotation.x = -k * 0.45; w.legs[1].rotation.x = k * 0.45; }
+    w.g.position.set(X(w.x), w.h + Math.abs(k) * 0.02, Z(w.y)); w.g.rotation.set(0, w.ry, w.lady ? k * 0.03 : 0);
+    w.g.visible = mode === "over" || w.g.position.distanceTo(dv.set(camera.position.x, w.h, camera.position.z)) > 0.6 || Math.abs(camera.position.y - w.h) > 2.5;
+  });
+}
+function stepCrowd(dt) { const me = mode === "free" ? [FR.x, FR.y, FR.h] : null; walkers.forEach((w) => stepWalker(w, dt, me)); poseCrowd(dt); }
+for (let i = 0; i < 300 + (+Q.get("ozivit") || 0) * 10; i++) walkers.forEach((w) => stepWalker(w, 0.1, null));
+poseCrowd(0);
+
+/* skupinky, co si povídají */
+const talkers = [];
+CHATS.forEach((c) => { for (let i = 0; i < c[2]; i++) { const a = i / c[2] * Math.PI * 2 + 0.4, p = person(i % 2 === 0, false); p.position.set(X(c[0]) + Math.cos(a) * 0.52, 0, Z(c[1]) + Math.sin(a) * 0.52); p.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a)); folk.add(p); talkers.push(p); } });
+
+/* fotokoutky: pozadí, softboxy, pózující parta, fotograf a blesk */
+const flashes = [];
+const boothT = canvasTex(1024, 768, (g) => {
+  const l = g.createRadialGradient(512, 340, 60, 512, 384, 700); l.addColorStop(0, "#4a3510"); l.addColorStop(0.6, "#1c1408"); l.addColorStop(1, "#0b0805"); g.fillStyle = l; g.fillRect(0, 0, 1024, 768);
+  for (let i = 0; i < 260; i++) { g.fillStyle = "rgba(255," + (190 + R() * 50 | 0) + ",110," + (0.15 + R() * 0.6) + ")"; g.beginPath(); g.arc(R() * 1024, R() * 768, 1 + R() * 3.5, 0, 7); g.fill(); }
+  g.strokeStyle = "#e2bd6a"; g.lineWidth = 10; g.strokeRect(26, 26, 972, 716);
+  g.textAlign = "center"; g.fillStyle = "#f0cf86"; g.font = "700 74px Cinzel, Georgia, serif"; g.fillText("BACK TO THE FUTURE", 512, 135); g.font = "600 40px Cinzel, Georgia, serif"; g.fillText("Maturitní ples 4. F a 4. H", 512, 200);
+});
+BOOTHS.forEach((b, k) => {
+  const at2 = (a, e = 0) => [X(b.x + b.d * a), Z(b.y) + e], [bx0, bz0] = at2(0.7), face = b.d * Math.PI / 2;
+  plane(3.4, 2.55, new THREE.MeshBasicMaterial({ map: boothT }), bx0, 1.3, bz0, face, { recv: false });
+  box(0.05, 2.7, 3.55, mat(0x1a140a, 0.6), bx0 - b.d * 0.05, 1.33, bz0, {});
+  slab(b.x + b.d * 0.5, b.y - 11, b.x + b.d * 11, b.y + 11, 0, 0.015, mat(0x5e1420, 0.95));
+  for (let i = 0; i < 4; i++) { const p = person(i % 2 === 1, i === 0 || i === 3), q = at2(5 + (i % 3 ? 0 : 0.8), (i - 1.5) * 0.52); p.position.set(q[0], 0.015, q[1]); p.rotation.y = face + (1.5 - i) * 0.16 * b.d; folk.add(p); talkers.push(p); if (i % 3 === 0) p.add(new THREE.Mesh(sashG, sashM)); }
+  [-1.75, 1.75].forEach((e) => { const q = at2(13, e); cyl(0.02, 0.02, 1.9, steel, q[0], 0.95, q[1], 6); const m = box(0.12, 0.62, 0.62, glow(0xfff4dc), q[0], 2.05, q[1], { recv: false }); m.rotation.y = e * b.d * 0.3; });
+  const c = at2(18.5), f = at2(21.8); [0, 2.1, 4.2].forEach((a) => { const l = cyl(0.012, 0.012, 1.45, steel, c[0] + Math.cos(a) * 0.14, 0.72, c[1] + Math.sin(a) * 0.14, 5); l.rotation.set(-Math.sin(a) * 0.2, 0, Math.cos(a) * 0.2); });
+  box(0.12, 0.12, 0.18, black, c[0], 1.52, c[1], {}); const o = cyl(0.045, 0.05, 0.13, black, c[0] - b.d * 0.11, 1.52, c[1], 12); o.rotation.z = Math.PI / 2;
+  const ph = person(false, true); ph.position.set(f[0], 0, f[1]); ph.rotation.y = -face; folk.add(ph);
+  const fl = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95 })); fl.position.set(c[0] - b.d * 0.06, 1.72, c[1]); fl.visible = false; scene.add(fl);
+  const li = LO ? null : new THREE.PointLight(0xffffff, 0, 7, 1.4); if (li) { li.position.set(c[0] - b.d * 0.5, 1.8, c[1]); scene.add(li); }
+  flashes.push({ fl, li, ph: k * 3.3 });
+});
+
 /* ---------- vykreslování ---------- */
 let composer = null;
 if (!MOBILE && (!still || KV === "vysoka")) {
@@ -814,9 +917,12 @@ function loop() {
   if (still && !flying) { if (dirty <= 0) return; dirty--; }
   if (folk.visible) {
     movers.forEach((m) => { m.g.position.set(m.x + Math.sin(t * 0.3 + m.ph) * 0.45, 0.03 + Math.abs(Math.sin(t * 2.4 + m.ph)) * 0.03, m.z + Math.cos(t * 0.27 + m.ph) * 0.45); m.g.rotation.y = t * m.sp + m.ph; });
+    if (!still) { stepCrowd(Math.min(0.1, Math.max(0, (now - (loop.last || now)) / 1000))); talkers.forEach((p, i) => { p.rotation.z = Math.sin(t * 1.1 + i * 1.7) * 0.022; }); }
     band.forEach((b, i) => { b.rotation.z = Math.sin(t * 2.2 + i) * 0.035; });
   }
   if (ring.visible) { ring.material.opacity = 0.45 + Math.sin(t * 3) * 0.12; }
+  loop.last = now;
+  flashes.forEach((q) => { const on = !still && folk.visible && (t + q.ph) % 6.5 < 0.13; q.fl.visible = on; if (q.li) q.li.intensity = on ? 60 : 0; });
   danceL.forEach((l, i) => l.target.position.set(X(FX) + Math.sin(t * 0.5 + i * 2.1) * 4, 0, Z(SY) + Math.cos(t * 0.42 + i * 2.1) * 3.6));
   beams.children.forEach((b, i) => { b.rotation.z = 1.22 + Math.sin(t * 0.6 + i) * 0.1; });
   if (composer) composer.render(); else renderer.render(scene, camera);
