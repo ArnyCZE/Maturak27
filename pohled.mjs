@@ -510,7 +510,7 @@ let mode = "over", sel = null, seat = 1, yaw = 0, pitch = 0, fov = 62, flying = 
 const E = new THREE.Euler(0, 0, 0, "YXZ");
 const aim = (from, to) => { const d = new THREE.Vector3().subVectors(to, from); return [Math.atan2(-d.x, -d.z), Math.atan2(d.y, Math.hypot(d.x, d.z))]; };
 function setMode(m) {
-  mode = m; const over = m === "over"; arrive.visible = !over; document.body.classList.toggle("free", m === "free"); avatarShow(m === "free"); if (m !== "free") canvas.style.filter = "";
+  mode = m; const over = m === "over"; arrive.visible = !over; document.body.classList.toggle("free", m === "free"); avatarShow(m === "free"); if (m !== "free") { canvas.style.filter = ""; barfStop(); }
   inside.visible = !over; marks.visible = over; beams.visible = true; ring.visible = over && !!sel; if (m === "seat") photoShow(); else photoHide();
   slabM.transparent = over; slabM.opacity = over ? 0.35 : 1; slabM.depthWrite = !over; slabM.needsUpdate = true;
   orbit.enabled = over && !flying;
@@ -665,7 +665,8 @@ function stepFree(now) {
   const jt = Math.abs(FR.jx) > 0.12 ? Math.sign(FR.jx) * Math.pow((Math.abs(FR.jx) - 0.12) / 0.88, 1.5) : 0;
   FR.turn = (FR.turn || 0) + (jt - (FR.turn || 0)) * (1 - Math.exp(-dt * 9));
   if (Math.abs(FR.turn) > 0.004) { yaw -= FR.turn * 1.75 * dt; dirty = Math.max(dirty, 2); }
-  let f = (keys.f || 0) - (keys.b || 0) - FR.jy, r = (keys.d || 0) - (keys.a || 0) + FR.jx * 0.3; if (DR.lvl > 0.8 && (f || r)) { const q = Math.min(1, DR.lvl / 4.5); r += (Math.sin(now / 610) + 0.6 * Math.sin(now / 370)) * 0.5 * q; yaw += Math.sin(now / 830) * 0.55 * q * dt; }
+  let f = (keys.f || 0) - (keys.b || 0) - FR.jy, r = (keys.d || 0) - (keys.a || 0) + FR.jx * 0.3; if (DR.barf > 0) f = r = 0;
+  if (DR.lvl > 0.8 && (f || r)) { const q = Math.min(1, DR.lvl / 4.5); r += (Math.sin(now / 610) + 0.6 * Math.sin(now / 370)) * 0.5 * q; yaw += Math.sin(now / 830) * 0.55 * q * dt; }
   const n = Math.hypot(f, r);
   if (n > 0.08) {
     if (n > 1) { f /= n; r /= n; }
@@ -685,7 +686,7 @@ function stepFree(now) {
 const KEYS = { KeyW: "f", ArrowUp: "f", KeyS: "b", ArrowDown: "b", KeyA: "a", KeyD: "d", ArrowLeft: "l", ArrowRight: "r", ShiftLeft: "run", ShiftRight: "run", w: "f", s: "b", a: "a", d: "d" };
 const keyOf = (e) => KEYS[e.code] || KEYS[e.key];
 addEventListener("keydown", (e) => { if (mode !== "free" || flying || /SELECT|INPUT/.test(e.target.tagName) || e.ctrlKey || e.metaKey) return; if (e.key === "Escape") return home();
-  if (!e.repeat) { const c = e.code || "Key" + e.key.toUpperCase(); if (c === "KeyV") return setView(); if (c === "KeyC") return nextAvatar(); if (c === "KeyM") return nextSong(); if (c === "KeyB" && FR.zone === "Bar") return drink(); if (c === "KeyE" && FR.near) { missionSit(); return go(FR.near, firstFree(tables[FR.near])); } }
+  if (!e.repeat) { const c = e.code || "Key" + e.key.toUpperCase(); if (c === "KeyV") return setView(); if (c === "KeyC") return nextAvatar(); if (c === "KeyM") return nextSong(); if (c === "KeyB" && FR.zone === "Bar") return drink(); if (c === "KeyG") return barf(); if (c === "KeyE" && FR.near) { missionSit(); return go(FR.near, firstFree(tables[FR.near])); } }
   const k = keyOf(e); if (!k) return; e.preventDefault(); if (!e.repeat) { FR.pulse = 0.12; keys[k + "Up"] = 0; } keys[k] = 1; });
 addEventListener("keyup", (e) => { const k = keyOf(e); if (!k) return; if (FR.pulse && k !== "run") keys[k + "Up"] = 1; else keys[k] = 0; });
 addEventListener("blur", () => Object.keys(keys).forEach((k) => { keys[k] = 0; }));
@@ -708,7 +709,7 @@ function card() {
   if (place === "free") {
     const n = FR.near && tables[FR.near];
     c.innerHTML = "<h2>" + (n ? "Stůl " + FR.near : FR.zone) + "</h2><p>" + (n ? freeTxt(n) : FR.zone === "Bar" ? barTxt() : MOBILE ? "Kolečkem jdeš a zatáčíš, tažením po obrazu se rozhlížíš." : "Chodíš klávesami W A S D nebo šipkami, tažením myši se rozhlížíš. Shift = běh, V = pohled, C = postava, E = sednout.") + '</p><div class="rowb" style="margin-top:10px">' +
-      (n ? '<button class="btn main" data-a="sitnear">Sednout si</button>' : FR.zone === "Bar" ? '<button class="btn main" data-a="drink">Dát si drink</button><button class="btn" data-a="water">Voda</button>' : "") + '<button class="btn" data-a="view">' + (tpv ? "Pohled z očí" : "Pohled zezadu") + '</button><button class="btn" data-a="ava">Postava</button><button class="btn" data-a="plan">Plánek</button></div>';
+      (n ? '<button class="btn main" data-a="sitnear">Sednout si</button>' : FR.zone === "Bar" ? '<button class="btn main" data-a="drink">Dát si drink</button><button class="btn" data-a="water">Voda</button>' : "") + (DR.lvl >= 2.5 ? '<button class="btn" data-a="barf">Vyblít se</button>' : "") + '<button class="btn" data-a="view">' + (tpv ? "Pohled z očí" : "Pohled zezadu") + '</button><button class="btn" data-a="ava">Postava</button><button class="btn" data-a="plan">Plánek</button></div>';
     return;
   }
   if (place) {
@@ -763,6 +764,7 @@ $("card").addEventListener("click", (e) => {
   if (a.dataset.a === "arrive") return arriveIn();
   if (a.dataset.a === "drink") return drink();
   if (a.dataset.a === "water") return water();
+  if (a.dataset.a === "barf") return barf();
   if (a.dataset.a === "view") return setView();
   if (a.dataset.a === "ava") return nextAvatar();
   if (a.dataset.a === "free") { standing = false; return startFree(); }
@@ -914,7 +916,7 @@ const avatars = [[0xe9e4d8, 0, 0x1b130d, 0xe9bd9c], [0xd01f5b, 1, 0x3a2416, 0xf0
   hair.position.y = 1.675; g.add(new THREE.Mesh(lady ? gownG : torsoG, cm), new THREE.Mesh(stSkin, sk), hair, new THREE.Mesh(stEyes, eyeM), sash(lady));
   const joint = (geo, m, x, y) => { const j = new THREE.Mesh(geo, m); j.position.set(x, y, 0); g.add(j); return j; };
   const a = { g, arms: [joint(limbG, lady ? sk : cm, -0.225, 1.39), joint(limbG, lady ? sk : cm, 0.225, 1.39)], legs: lady ? [] : [joint(legG, dark, -0.09, 0.87), joint(legG, dark, 0.09, 0.87)], lady };
-  limbs(a, sk); blob(g); g.scale.setScalar(lady ? 0.97 : 1.04); g.visible = false; scene.add(g); return a;
+  limbs(a, sk); blob(g); g.scale.setScalar(lady ? 0.97 : 1.04); g.visible = false; g.rotation.order = "YXZ"; scene.add(g); return a;
 });
 function avatarShow(on) { avatars.forEach((a, i) => { a.g.visible = on && tpv && i === avaI; }); marker.visible = on && MIS.i < MISSIONS.length; }
 function setView() { tpv = !tpv; FR.snap = true; avatarShow(true); card(); }
@@ -949,6 +951,10 @@ function freeCam(dt, moving) {
   if (DR.lvl > 0.8) av.g.rotation.z += Math.sin(t * 2.1) * 0.032 * DR.lvl;
   av.arms[0].rotation.set(dance ? -2.2 + Math.sin(t * 5) * 0.5 : k * 0.55 * run, 0, -0.12); av.arms[1].rotation.set(dance ? -2.2 - Math.sin(t * 5) * 0.5 : -k * 0.55 * run, 0, 0.12);
   if (av.legs[0]) { av.legs[0].rotation.x = -k * 0.5 * run; av.legs[1].rotation.x = k * 0.5 * run; }
+  if (DR.barf > 0) {
+    const q = barfK(); av.g.rotation.x = 0.62 * q; av.g.position.x -= Math.sin(FR.face) * 0.3 * q; av.g.position.z -= Math.cos(FR.face) * 0.3 * q;
+    av.arms[0].rotation.set(-0.95 * q, 0, 0.1); av.arms[1].rotation.set(-0.95 * q, 0, -0.1);
+  }
   FR.snap = false;
 }
 
@@ -1052,6 +1058,7 @@ function sfx(n) {
   if (n === "win") [72, 76, 79, 84].forEach((m, i) => tone(hz(m), t + i * 0.09, 0.35, "triangle", 0.16, F));
   if (n === "drink") { tone(2250, t, 0.5, "sine", 0.1, F); tone(3380, t + 0.01, 0.35, "sine", 0.06, F); [0.35, 0.6, 0.85].forEach((q) => tone(170, t + q, 0.12, "sine", 0.3, F, 320)); }
   if (n === "hic") tone(310, t, 0.09, "triangle", 0.2, F, 780);
+  if (n === "barf") { tone(120, t, 0.5, "sawtooth", 0.16, F, 75); [0.45, 0.85, 1.3].forEach((q, i) => { hiss(t + q, 0.42, 0.42 - i * 0.08, "lowpass", 750 - i * 120, F); tone(150 - i * 15, t + q, 0.36, "sawtooth", 0.13, F, 62); }); [0.95, 1.3, 1.65, 1.9].forEach((q) => hiss(t + q, 0.12, 0.2, "bandpass", 1100, F)); }
   if (n === "out") tone(420, t, 1.3, "sawtooth", 0.09, F, 48);
 }
 function auStart() {
@@ -1085,20 +1092,53 @@ setInterval(auTick, 90);
 if (Q.get("test") === "zvuk") setInterval(() => { if (!AU.an) return; const d = new Float32Array(2048); AU.an.getFloatTimeDomainData(d); let m = 0, q = 0; d.forEach((v) => { q += v * v; m = Math.max(m, Math.abs(v)); }); document.title = "zvuk " + AU.ctx.state + " " + SONGS[AU.song] + " rms " + Math.sqrt(q / 2048).toFixed(3) + " max " + m.toFixed(2) + " krok " + AU.step + " drink " + DR.lvl.toFixed(1); }, 300);
 
 /* bar */
-const DR = { lvl: Math.min(4.6, +Q.get("pit") || 0), hic: 6, css: "", out: false };
+const DR = { lvl: Math.min(4.6, +Q.get("pit") || 0), hic: 6, css: "", out: false, barf: 0, sick: 18 };
+/* ZVRACENÍ v13 */
+const BT = 2.8, barfM = mat(0xa89a3a, 0.45), drops = [], puddles = [];
+const dropMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.03, 7, 5), barfM, 70); dropMesh.count = 0; dropMesh.frustumCulled = false; scene.add(dropMesh);
+const barfK = () => Math.max(0, Math.min(1, (BT - DR.barf) / 0.45, DR.barf / 0.5));
+function barfStop() { DR.barf = 0; drops.length = 0; dropMesh.count = 0; }
+function barf() {
+  if (mode !== "free" || DR.out || DR.barf > 0 || DR.lvl < 2.5) return;
+  // postava se natočí bokem ke kameře, kde je před ní volno
+  const base = yaw + Math.PI, opts = tpv ? [base - 1.25, base + 1.25, base, base + Math.PI] : [base];
+  FR.dir = opts.find((a) => canStand(FR.x + Math.sin(a) * 0.9 / S, FR.y + Math.cos(a) * 0.9 / S, FR.h) !== null); if (FR.dir === undefined) FR.dir = opts[0];
+  if (!tpv) pitch = -0.65;
+  DR.barf = BT; DR.sick = 18; sfx("barf");
+  const g = new THREE.CircleGeometry(0.34, 22), p = g.attributes.position; for (let i = 1; i < p.count; i++) { const k = 0.68 + Math.random() * 0.45; p.setXY(i, p.getX(i) * k, p.getY(i) * k); }
+  p.setXY(p.count - 1, p.getX(1), p.getY(1)); g.rotateX(-Math.PI / 2);
+  const m = new THREE.Mesh(g, barfM); m.position.set(X(FR.x) + Math.sin(FR.dir) * 0.88, FR.h + 0.045, Z(FR.y) + Math.cos(FR.dir) * 0.88); m.scale.setScalar(0.01); scene.add(m); puddles.push(m);
+  if (puddles.length > 8) { const o = puddles.shift(); scene.remove(o); o.geometry.dispose(); }
+  card();
+}
+function barfStep(dt) {
+  if (DR.barf <= 0 && !drops.length) return;
+  dirty = Math.max(dirty, 3);
+  if (DR.barf > 0) {
+    DR.barf -= dt; const t = BT - DR.barf, sx = Math.sin(FR.dir), cz = Math.cos(FR.dir), a = tpv ? 0.62 : 0.3, y = FR.h + (tpv ? 1.24 : 1.42);
+    if (t > 0.45 && t < 2.1) for (let i = 0; i < Math.ceil(dt * 45) && drops.length < 70; i++) { const v = 0.7 + Math.random() * 0.6, e = (Math.random() - 0.5) * 0.35; drops.push({ x: X(FR.x) + sx * a, y, z: Z(FR.y) + cz * a, vx: sx * v + cz * e, vy: -0.3 - Math.random() * 0.8, vz: cz * v - sx * e, s: 0.6 + Math.random() * 0.9, h: FR.h }); }
+    puddles[puddles.length - 1].scale.setScalar(Math.max(0.01, Math.min(1, (t - 0.7) / 1.3)));
+    if (DR.barf <= 0) { DR.barf = 0; puddles[puddles.length - 1].scale.setScalar(1); DR.lvl = Math.max(0, DR.lvl - 2); banner("Vyblil ses", "Hned je ti líp. Uklízečce ne."); if (!tpv) pitch = 0; card(); }
+  }
+  for (let i = drops.length - 1; i >= 0; i--) { const q = drops[i]; q.vy -= 9.8 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; if (q.y < q.h + 0.04) drops.splice(i, 1); }
+  drops.forEach((q, i) => { D.position.set(q.x, q.y, q.z); D.rotation.set(0, 0, 0); D.scale.setScalar(q.s); D.updateMatrix(); dropMesh.setMatrixAt(i, D.matrix); });
+  dropMesh.count = drops.length; dropMesh.instanceMatrix.needsUpdate = true;
+}
 function atBar() { return FR.h < 0.5 && FR.h > -0.5 && FR.x > 738 && FR.x < 757 && FR.y > 316 && FR.y < 362; }
 const MOOD = ["Jsi střízlivý. Co to bude?", "Máš dobrou náladu.", "Začínáš se motat.", "Sál se houpe. Nechceš radši vodu?", "Sotva stojíš. Ještě jeden a je konec."];
 function barTxt() { return "Barman: " + MOOD[Math.min(4, Math.round(DR.lvl))]; }
 function drink() {
-  if (DR.out || !atBar()) return; DR.lvl += 1; sfx("drink"); dirty = 4;
+  if (DR.out || DR.barf > 0 || !atBar()) return; DR.lvl += 1; sfx("drink"); dirty = 4;
   if (DR.lvl < 4.95) { card(); return; }
   DR.out = true; sfx("out"); banner("Vytuhl jsi", "Tohle už bylo moc."); $("fade").classList.add("on");
   setTimeout(() => { DR.out = false; DR.lvl = 0.6; $("fade").classList.remove("on"); if (mode !== "free") return; startFree(618, 512, 0, 0); banner("Probral ses ve foyer", "Kamarádi tě odnesli. Příště prokládej vodou."); }, 2600);
 }
-function water() { if (DR.out) return; DR.lvl = Math.max(0, DR.lvl - 1); sfx("drink"); dirty = 4; card(); }
+function water() { if (DR.out || DR.barf > 0) return; DR.lvl = Math.max(0, DR.lvl - 1); sfx("drink"); dirty = 4; card(); }
 function drunkStep(dt) {
   const was = Math.round(DR.lvl); if (!DR.out && !Q.get("pit")) DR.lvl = Math.max(0, DR.lvl - dt / 40);
-  if (FR.zone === "Bar" && Math.round(DR.lvl) !== was) card();
+  if (Math.round(DR.lvl) !== was) card();
+  if (DR.lvl > 3.3 && !DR.out && DR.barf <= 0) { if ((DR.sick -= dt) < 0) barf(); } else if (DR.lvl <= 3.3) DR.sick = 14 + Math.random() * 10;
+  barfStep(dt);
   if (DR.lvl > 2.2 && (DR.hic -= dt) < 0) { DR.hic = 4 + Math.random() * 7; sfx("hic"); }
   const css = DR.lvl > 1.6 ? "blur(" + ((DR.lvl - 1.4) * 0.75).toFixed(1) + "px) saturate(" + (1 + DR.lvl * 0.12).toFixed(1) + ")" : "";
   if (css !== DR.css || canvas.style.filter !== css) { DR.css = css; canvas.style.filter = css; }
