@@ -289,6 +289,7 @@ const doorL = new THREE.Group(), doorR = new THREE.Group(); arrive.add(doorL, do
   plane(9, 2.64, new THREE.MeshBasicMaterial({ map: sign, transparent: true }), X(631), 1.9, fz + 0.06, 0, A);
   slab(606, 600, 656, 616, GL + 2.75, GL + 2.95, glow(0x2a2f3d), A); slab(606, 615.6, 656, 616, GL + 2.75, GL + 2.95, glow(0x6fbdff), A);
   [[doorL, 615, 631], [doorR, 631, 647]].forEach(([g, a, b]) => { const o = { to: g, recv: false }; slab(a, 599.8, b, 600.1, GL, GL + 2.7, glassM, o); [[a, a + 0.6], [b - 0.6, b]].forEach((q) => slab(q[0], 599.7, q[1], 600.3, GL, GL + 2.7, frame, o)); });
+  [[592, 615, GL], [647, 672, GL], [615, 647, GL + 2.7]].forEach((q) => plane((q[1] - q[0]) * S, HS - q[2], inner, X((q[0] + q[1]) / 2), (HS + q[2]) / 2, fz - 0.03, PI, A));
   // vstupní hala + schodiště nahoru do foyer
   slab(592, 540, 672, 600, GL - 0.05, GL + 0.01, stair, A);
   for (let i = 0; i < 22; i++) slab(604, 540 + i * 1.6, 658, 541.6 + i * 1.6, GL, GL * (i / 22) - 0.001, i % 2 ? stair : lit(0x7d7368, 0x30271f), A);
@@ -505,7 +506,7 @@ let mode = "over", sel = null, seat = 1, yaw = 0, pitch = 0, fov = 62, flying = 
 const E = new THREE.Euler(0, 0, 0, "YXZ");
 const aim = (from, to) => { const d = new THREE.Vector3().subVectors(to, from); return [Math.atan2(-d.x, -d.z), Math.atan2(d.y, Math.hypot(d.x, d.z))]; };
 function setMode(m) {
-  mode = m; const over = m === "over"; arrive.visible = !over;
+  mode = m; const over = m === "over"; arrive.visible = !over; document.body.classList.toggle("free", m === "free");
   inside.visible = !over; marks.visible = over; beams.visible = true; ring.visible = over && !!sel; if (m === "seat") photoShow(); else photoHide();
   slabM.transparent = over; slabM.opacity = over ? 0.35 : 1; slabM.depthWrite = !over; slabM.needsUpdate = true;
   orbit.enabled = over && !flying;
@@ -590,6 +591,96 @@ function home() {
   card();
 }
 
+/* ---------- VOLNÁ CHŮZE v8 (souřadnice půdorysu, výšky v metrech) ---------- */
+/*WALK-A*/
+const RAD = 0.22 / S;
+// podlahy: [x0, y0, x1, y1, výška]
+const FLOORS = [[494, 309, 768, 454, 0], [455, 454, 573, 535, 0], [573, 498, 592, 535, 0], [455, 360, 493, 454, 0], [592, 473, 672, 540, 0], [692, 454, 809, 535, 0], [672, 498, 692, 535, 0], [787, 422, 809, 454, 0],
+  [592, 575, 672, 600, GL], [592, 540, 604, 575, GL], [658, 540, 672, 575, GL], [540, 600, 722, 760, GL], [494, 309, 534, 415.5, FG], [727, 309, 768, 415.5, FG], [494, 415.5, 768, 457, FG]];
+function floorAt(x, y, h) {
+  const c = [];
+  if (y >= 315 && y <= 326 && x >= 534 && x <= 565) c.push(FG * (1 - (x - 534) / 31));
+  else if (y >= 315 && y <= 326 && x >= 696 && x <= 727) c.push(FG * (x - 696) / 31);
+  else {
+    if (x >= 604 && x <= 658 && y >= 540 && y <= 575.2) c.push(GL * (y - 540) / 35.2);
+    FLOORS.forEach((f) => { if (x >= f[0] && x <= f[2] && y >= f[1] && y <= f[3]) c.push(f[4]); });
+  }
+  let best = null; c.forEach((v) => { if (Math.abs(v - h) <= 0.5 && (best === null || Math.abs(v - h) < Math.abs(best - h))) best = v; });
+  return best;
+}
+// překážky: [x0, y0, x1, y1, od výšky, do výšky]
+const BLOCK = [[494, 453.2, 538, 454.8, 0, HS], [560, 453.2, 573, 454.8, 0, HS], [691, 453.2, 693, 454.8, 0, HS], [729, 453.2, 787, 454.8, 0, HS],
+  [591.5, 511, 592.5, 535, 0, HS], [591.5, 497, 592.5, 499, 0, HS], [671.5, 511, 672.5, 535, 0, HS], [671.5, 497, 672.5, 499, 0, HS],
+  [592, 599.5, 615, 600.5, GL, 9], [647, 599.5, 672, 600.5, GL, 9], [519, 360, 552, 412, 0, 0.8], [517.5, 327, 518.5, 415, 0, 3], [548.5, 352.5, 553.5, 357.5, 0, 3], [548.5, 413, 553.5, 418, 0, 3],
+  [755.4, 319.4, 760, 358.6, 0, 1.1], [764, 320, 768, 358, 0, 2], [763.7, 362, 768, 367, 0, 2], [494, 436, 508, 453, 0, 3], [743, 440, 768, 453, 0, 3]];
+[[538, 1], [560, -1], [693, 1], [729, -1]].forEach((d) => BLOCK.push([Math.min(d[0], d[0] + d[1] * 3.2), 454.8, Math.max(d[0], d[0] + d[1] * 3.2), 460.5, 0, 2.6]));
+[[497, 495], [532, 497], [767, 495]].forEach((c) => BLOCK.push([c[0] - 1.4, c[1] - 1.4, c[0] + 1.4, c[1] + 1.4, 0, HS]));
+[534, 573, 612, 652, 731].forEach((x) => BLOCK.push([x - 1.5, 451, x + 1.5, 454, 0, 3]));
+for (let i = 0; i <= 7; i++) { const x = 494 + i * 274 / 7; BLOCK.push([x - 2, 309, x + 2, 313.6, 0, 9]); BLOCK.push([512 + i * 39, 450, 516 + i * 39, 454, FG, 9]); }
+Object.keys(tables).forEach((id) => { const t = tables[id], x = t.x / S + 631, y = t.z / S + 422, a = 1.2 / S, b = 0.6 / S; BLOCK.push(t.v ? [x - b, y - a, x + b, y + a, t.base, t.base + 1.2] : [x - a, y - b, x + a, y + b, t.base, t.base + 1.2]); });
+function canStand(x, y, h) {
+  const f = floorAt(x, y, h); if (f === null) return null;
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; if (floorAt(x + Math.cos(a) * RAD, y + Math.sin(a) * RAD, f) === null) return null; }
+  for (const b of BLOCK) {
+    if (f > b[5] - 0.1 || f + 1.7 < b[4]) continue;
+    const dx = x - Math.max(b[0], Math.min(b[2], x)), dy = y - Math.max(b[1], Math.min(b[3], y));
+    if (dx * dx + dy * dy < RAD * RAD) return null;
+  }
+  return f;
+}
+/*WALK-B*/
+const FR = { x: 631, y: 520, h: 0, last: 0, near: null, zone: "", jx: 0, jy: 0, ph: 0, pulse: 0 }, keys = {};
+const zoneOf = () => FR.y > 600 ? "Před Ideonem" : FR.h < -0.3 ? "Schodiště" : FR.h > 0.3 && FR.h < 3.3 ? "Schody na galerii" : FR.h > 3 ? "Galerie" : FR.x > 592 && FR.x < 672 && FR.y > 470 ? "Foyer" : FR.y < 454 && FR.x > 494 && FR.x < 770 ? "Velký sál" : FR.x < 600 ? "Levý sál" : "Pravý sál";
+function startFree(x, y, h, yw) {
+  stopWalk(); flying = null; document.body.classList.remove("flying"); hideGuest(null); seated = false; sel = null; ring.visible = false;
+  if (x === undefined) { x = camera.position.x / S + 631; y = camera.position.z / S + 422; h = camera.position.y - 1.65; E.setFromQuaternion(camera.quaternion); yaw = E.y; pitch = Math.max(-0.5, Math.min(0.5, E.x)); }
+  else { yaw = yw || 0; pitch = 0; }
+  h = h > 2.6 ? FG : h < -2 ? GL : Math.abs(h) < 0.8 ? 0 : h;
+  let ok = canStand(x, y, h);
+  for (let r = 1; ok === null && r < 60; r++) for (let i = 0; i < 24 && ok === null; i++) { const a = i * Math.PI / 12, X1 = x + Math.cos(a) * r, Y1 = y + Math.sin(a) * r, f = canStand(X1, Y1, h); if (f !== null) { x = X1; y = Y1; ok = f; } }
+  if (ok === null) { x = 631; y = 520; ok = 0; }
+  Object.assign(FR, { x, y, h: ok, last: performance.now(), near: null, zone: "", jx: 0, jy: 0 });
+  Object.keys(keys).forEach((k) => { keys[k] = 0; }); HALLS.forEach((q) => { been[q[0]] = 1; });
+  fov = innerWidth < innerHeight ? 78 : 66; camera.fov = fov; camera.updateProjectionMatrix();
+  camera.position.set(X(x), ok + EY, Z(y)); setMode("free"); place = "free"; stepFree(performance.now()); card(); dirty = 4;
+}
+function tryMove(dx, dy) {
+  const nx = FR.x + dx, ny = FR.y + dy, f = canStand(nx, ny, FR.h); if (f === null) return false;
+  if (folk.visible && FR.h < 0.5) for (const m of movers) { const a = Math.hypot(X(nx) - m.g.position.x, Z(ny) - m.g.position.z); if (a < 0.62 && a < Math.hypot(X(FR.x) - m.g.position.x, Z(FR.y) - m.g.position.z)) return false; }
+  FR.x = nx; FR.y = ny; FR.h = f; return true;
+}
+function stepFree(now) {
+  const dt = Math.min(0.25, Math.max(0, (now - FR.last) / 1000)); FR.last = now;
+  const turn = (keys.l || 0) - (keys.r || 0); if (turn) { yaw += turn * 1.9 * Math.max(dt, FR.pulse); dirty = Math.max(dirty, 2); }
+  let f = (keys.f || 0) - (keys.b || 0) - FR.jy, r = (keys.d || 0) - (keys.a || 0) + FR.jx; const n = Math.hypot(f, r);
+  if (n > 0.08) {
+    if (n > 1) { f /= n; r /= n; }
+    const d = (keys.run ? 3.8 : 2.1) * Math.max(dt, FR.pulse) / S, dx = (-Math.sin(yaw) * f + Math.cos(yaw) * r) * d, dy = (-Math.cos(yaw) * f - Math.sin(yaw) * r) * d, k = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 0.8));
+    for (let i = 0; i < k; i++) if (!tryMove(dx / k, dy / k)) { tryMove(dx / k, 0); tryMove(0, dy / k); }
+    FR.ph += dt * (keys.run ? 13 : 9); dirty = Math.max(dirty, 3);
+  }
+  if (FR.pulse) { FR.pulse = 0; ["f", "b", "a", "d", "l", "r"].forEach((q) => { if (keys[q + "Up"]) { keys[q] = 0; keys[q + "Up"] = 0; } }); }
+  const ty = FR.h + EY + (n > 0.08 && !CALM ? Math.sin(FR.ph) * 0.018 : 0), g = camera.position.y;
+  camera.position.set(X(FR.x), still ? ty : g + (ty - g) * (1 - Math.exp(-dt * 12)), Z(FR.y)); if (Math.abs(camera.position.y - ty) > 0.02) dirty = Math.max(dirty, 2);
+  camera.quaternion.setFromEuler(E.set(pitch, yaw, 0)); if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * 0.25; camera.updateProjectionMatrix(); }
+  const o = Math.max(0, Math.min(1, (Z(600) + 8 - camera.position.z) / 5)); doorL.position.x = -o * 2.2; doorR.position.x = o * 2.2;
+  let near = null, nd = 2.1; ids.forEach((id) => { const t = tables[id]; if (!usable(t) || Math.abs(t.base - FR.h) > 0.6) return; const q = Math.hypot(t.x - camera.position.x, t.z - camera.position.z); if (q < nd) { nd = q; near = id; } });
+  const z = zoneOf(); if (near !== FR.near || z !== FR.zone) { FR.near = near; FR.zone = z; card(); }
+}
+const KEYS = { KeyW: "f", ArrowUp: "f", KeyS: "b", ArrowDown: "b", KeyA: "a", KeyD: "d", ArrowLeft: "l", ArrowRight: "r", ShiftLeft: "run", ShiftRight: "run", w: "f", s: "b", a: "a", d: "d" };
+const keyOf = (e) => KEYS[e.code] || KEYS[e.key];
+addEventListener("keydown", (e) => { if (mode !== "free" || flying || /SELECT|INPUT/.test(e.target.tagName) || e.ctrlKey || e.metaKey) return; if (e.key === "Escape") return home(); const k = keyOf(e); if (!k) return; e.preventDefault(); if (!e.repeat) { FR.pulse = 0.12; keys[k + "Up"] = 0; } keys[k] = 1; });
+addEventListener("keyup", (e) => { const k = keyOf(e); if (!k) return; if (FR.pulse && k !== "run") keys[k + "Up"] = 1; else keys[k] = 0; });
+addEventListener("blur", () => Object.keys(keys).forEach((k) => { keys[k] = 0; }));
+(() => {
+  const j = $("joy"), b = j.firstElementChild; let id = null;
+  const mv = (e) => { const r = j.getBoundingClientRect(), R0 = r.width / 2; let x = (e.clientX - r.left - R0) / (R0 * 0.75), y = (e.clientY - r.top - R0) / (R0 * 0.75); const n = Math.hypot(x, y); if (n > 1) { x /= n; y /= n; } FR.jx = x; FR.jy = y; b.style.transform = "translate(" + x * R0 * 0.55 + "px," + y * R0 * 0.55 + "px)"; };
+  const end = (e) => { if (e.pointerId !== id) return; id = null; FR.jx = FR.jy = 0; b.style.transform = ""; };
+  j.addEventListener("pointerdown", (e) => { if (id !== null) return; id = e.pointerId; j.setPointerCapture(id); mv(e); e.preventDefault(); });
+  j.addEventListener("pointermove", (e) => { if (e.pointerId === id) mv(e); });
+  j.addEventListener("pointerup", end); j.addEventListener("pointercancel", end);
+})();
+
 /* ---------- panel ---------- */
 let dataState = "load";
 const word = (k) => k >= 0.7 ? ["ok", "vidíš dobře"] : k >= 0.2 ? ["mid", "vidíš jen část"] : ["no", "nevidíš"];
@@ -597,11 +688,17 @@ const freeTxt = (t) => dataState !== "ok" ? (dataState === "load" ? "Načítám 
 function card() {
   dirty = 3;
   const c = $("card"), t = sel && tables[sel];
+  if (place === "free") {
+    const n = FR.near && tables[FR.near];
+    c.innerHTML = "<h2>" + (n ? "Stůl " + FR.near : FR.zone) + "</h2><p>" + (n ? freeTxt(n) : MOBILE ? "Kolečkem jdeš, tažením se rozhlížíš." : "Chodíš klávesami W A S D nebo šipkami, tažením myši se rozhlížíš. Shift = rychleji.") + '</p><div class="rowb" style="margin-top:10px">' +
+      (n ? '<button class="btn main" data-a="sitnear">Sednout si</button>' : "") + '<button class="btn" data-a="plan">Plánek stolů</button></div>';
+    return;
+  }
   if (place) {
     const hb = HALLS.filter((h) => h[0] !== place).map((h) => '<button class="btn" data-a="hall" data-h="' + h[0] + '">' + h[1] + "</button>").join("");
     if (place === "walk") c.innerHTML = '<div class="rowb"><button class="btn" data-a="skip">Přeskočit chůzi</button></div>';
-    else if (place === "foyer") c.innerHTML = '<h2>Vítej v Ideonu</h2><p>Jsi ve foyer. Kam půjdeš?</p><div class="rowb two">' + hb + '</div><div class="rowb" style="margin-top:8px"><button class="btn main" data-a="plan">Vybrat stůl na plánku</button></div>';
-    else c.innerHTML = "<h2>" + HALLS.find((h) => h[0] === place)[1] + '</h2><p>Takhle to uvidíš, až vejdeš.</p><div class="rowb" style="margin-top:12px"><button class="btn main" data-a="here">Sednout si tady</button></div><div class="rowb" style="margin-top:8px"><button class="btn" data-a="foyer">Zpět do foyer</button><button class="btn" data-a="plan">Plánek stolů</button></div>';
+    else if (place === "foyer") c.innerHTML = '<h2>Vítej v Ideonu</h2><p>Jsi ve foyer. Kam půjdeš?</p><div class="rowb two">' + hb + '</div><div class="rowb" style="margin-top:8px"><button class="btn main" data-a="free">Chodit volně</button><button class="btn" data-a="plan">Plánek stolů</button></div>';
+    else c.innerHTML = "<h2>" + HALLS.find((h) => h[0] === place)[1] + '</h2><p>Takhle to uvidíš, až vejdeš.</p><div class="rowb" style="margin-top:12px"><button class="btn main" data-a="free">Chodit volně</button><button class="btn" data-a="here">Sednout si</button></div><div class="rowb" style="margin-top:8px"><button class="btn" data-a="foyer">Zpět do foyer</button><button class="btn" data-a="plan">Plánek stolů</button></div>';
     return;
   }
   if (!t) {
@@ -619,7 +716,7 @@ function card() {
     h += '<ul class="see">' + li("Pódium", "stage") + li("Parket", "floor") + li("Plátno", "screen") + "</ul>" +
       '<div class="rowb"><button class="btn" data-a="prev" aria-label="Předchozí místo">◀</button><button class="btn" style="flex:3" data-a="none" disabled>Místo ' + seat + (t.seats.indexOf(seat) !== -1 ? " (obsazené)" : "") + '</button><button class="btn" data-a="next" aria-label="Další místo">▶</button></div>' +
       (photoFor() ? '<div class="rowb" style="margin-top:8px"><button class="btn" data-a="real">' + (photoOn ? "Rozhlédnout se ve 3D" : "Realistický obrázek") + "</button></div>" : "") +
-      '<div class="rowb" style="margin-top:8px"><button class="btn" data-a="stand">' + (standing ? "Sednout si" : "Postavit se") + '</button><button class="btn main" data-a="home">Celý sál</button></div>';
+      '<div class="rowb" style="margin-top:8px"><button class="btn" data-a="stand">' + (standing ? "Sednout si" : "Postavit se") + '</button><button class="btn" data-a="free">Jít dál</button><button class="btn main" data-a="home">Celý sál</button></div>';
   } else {
     h += '<div class="seats">' + row(1, half) + '<div class="t">stůl</div>' + row(half + 1, t.cap) + '</div><div class="rowb"><button class="btn main" data-a="go">Podívat se odsud</button></div>';
   }
@@ -647,6 +744,8 @@ $("card").addEventListener("click", (e) => {
   if (a.dataset.a === "go") go(sel, firstFree(t));
   if (a.dataset.a === "skip") { if (walk) { walkPose(walk.r, 1, true, 0); endWalk(); } return; }
   if (a.dataset.a === "arrive") return arriveIn();
+  if (a.dataset.a === "free") { standing = false; return startFree(); }
+  if (a.dataset.a === "sitnear") { const id = FR.near; if (id) go(id, firstFree(tables[id])); return; }
   if (a.dataset.a === "hall") return enter(a.dataset.h);
   if (a.dataset.a === "plan") { seated = false; sel = null; return home(); }
   if (a.dataset.a === "foyer") return cut(() => { const r = ROUTES.arr; setMode("walk"); walkPose(r, 1, true, 0); place = "foyer"; card(); });
@@ -669,10 +768,10 @@ $("bPeople").addEventListener("click", () => { dirty = 3; folk.visible = !folk.v
 
 /* ---------- myš, prst, klávesy ---------- */
 const ptr = new Map(); let down = null, pinch = 0;
-canvas.addEventListener("pointerdown", (e) => { orbit.autoRotate = false; ptr.set(e.pointerId, [e.clientX, e.clientY]); down = ptr.size === 1 ? [e.clientX, e.clientY] : null; if (mode === "seat") canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener("pointerdown", (e) => { orbit.autoRotate = false; ptr.set(e.pointerId, [e.clientX, e.clientY]); down = ptr.size === 1 ? [e.clientX, e.clientY] : null; if (mode === "seat" || mode === "free") canvas.setPointerCapture(e.pointerId); });
 canvas.addEventListener("pointermove", (e) => {
   const o = ptr.get(e.pointerId); if (!o) return; dirty = 2;
-  if (mode === "seat" && !flying) {
+  if ((mode === "seat" || mode === "free") && !flying) {
     if (ptr.size === 1) { const k = fov / innerHeight * Math.PI / 180; yaw += (e.clientX - o[0]) * k; pitch = Math.max(-1.2, Math.min(1.2, pitch + (e.clientY - o[1]) * k)); }
     else { ptr.set(e.pointerId, [e.clientX, e.clientY]); const a = [...ptr.values()], d = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); if (pinch) zoom((pinch - d) * 0.12); pinch = d; }
   }
@@ -710,7 +809,8 @@ function loop() {
     if (k === 1) { flying = null; document.body.classList.remove("flying"); f.done(); }
   } else if (mode === "seat") {
     const br = still || CALM ? 0 : 1; camera.quaternion.setFromEuler(E.set(pitch + br * Math.sin(t * 0.9) * 0.0022, yaw + br * Math.sin(t * 0.37) * 0.004, 0)); if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * 0.25; camera.updateProjectionMatrix(); }
-  } else if (mode === "over") orbit.update();
+  } else if (mode === "free") stepFree(now);
+  else if (mode === "over") orbit.update();
   if (still && !flying) { if (dirty <= 0) return; dirty--; }
   if (folk.visible) {
     movers.forEach((m) => { m.g.position.set(m.x + Math.sin(t * 0.3 + m.ph) * 0.45, 0.03 + Math.abs(Math.sin(t * 2.4 + m.ph)) * 0.03, m.z + Math.cos(t * 0.27 + m.ph) * 0.45); m.g.rotation.y = t * m.sp + m.ph; });
@@ -752,7 +852,9 @@ renderer.shadowMap.needsUpdate = true;
 fetch("vyhledy/seznam.json?t=" + Date.now()).then((r) => r.ok ? r.json() : []).then((l) => { photos = l; card(); if (mode === "seat" && !flying) photoShow(); }).catch(() => {});
 loop(); $("load").hidden = true;
 const KROK = (Q.get("krok") || "").split(":");
-if (ROUTES[KROK[0]]) { setMode("walk"); place = "foyer"; walkPose(ROUTES[KROK[0]], +KROK[1] || 0, true, 0); card(); dirty = 5; }
+const CH = (Q.get("chodit") || "").split(",").map(Number);
+if (CH.length > 2) { seated = false; startFree(CH[0], CH[1], CH[2], (CH[3] || 0) * Math.PI / 180); }
+else if (ROUTES[KROK[0]]) { setMode("walk"); place = "foyer"; walkPose(ROUTES[KROK[0]], +KROK[1] || 0, true, 0); card(); dirty = 5; }
 else if (!Q.get("stul") && !still && !CALM) walkTo("arr", () => { place = "foyer"; card(); });
 if (Q.get("stul") && tables[Q.get("stul")]) go(Q.get("stul"), +Q.get("misto") || 1, true);
 load(true); setInterval(() => { if (!document.hidden) load(false); }, 60000);
