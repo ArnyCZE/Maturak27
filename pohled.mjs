@@ -440,13 +440,13 @@ function person(lady, up) {
   g.scale.setScalar(lady ? 0.97 : 1.05);
   return g;
 }
-const sashG = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6; return new THREE.Vector3(0.205 * Math.cos(a), 1.2 + 0.2 * Math.cos(a), 0.165 * Math.sin(a)); }), true), 28, 0.024, 4, true);
-const sashM = mat(0xd9b65c, 0.4, 0.3);
+const sashG = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6; return new THREE.Vector3(0.188 * Math.cos(a), 1.2 + 0.2 * Math.cos(a), 0.138 * Math.sin(a)); }), true), 28, 0.024, 4, true);
+const sashM = mat(0xd9b65c, 0.4, 0.3), sash = (lady) => { const q = new THREE.Mesh(sashG, sashM); q.scale.z = lady ? 1.24 : 1; return q; };
 const movers = [];
 for (let i = 0; i < (MOBILE ? 9 : 17); i++) {
   const g = new THREE.Group(), a = person(false, true), b = person(true, true);
   a.position.z = -0.3; b.position.z = 0.3; b.rotation.y = Math.PI;
-  [a, b].forEach((p) => p.add(new THREE.Mesh(sashG, sashM)));
+  [a, b].forEach((p, k) => p.add(sash(k === 1)));
   g.add(a, b); folk.add(g);
   const col = i % 6, row = Math.floor(i / 6);
   movers.push({ g, x: X(561 + col * 11 + (row % 2) * 4), z: Z(360 + row * 22 + (col % 2) * 6), ph: R() * 6.3, sp: 0.7 + R() * 0.5 });
@@ -510,7 +510,7 @@ let mode = "over", sel = null, seat = 1, yaw = 0, pitch = 0, fov = 62, flying = 
 const E = new THREE.Euler(0, 0, 0, "YXZ");
 const aim = (from, to) => { const d = new THREE.Vector3().subVectors(to, from); return [Math.atan2(-d.x, -d.z), Math.atan2(d.y, Math.hypot(d.x, d.z))]; };
 function setMode(m) {
-  mode = m; const over = m === "over"; arrive.visible = !over; document.body.classList.toggle("free", m === "free"); avatarShow(m === "free");
+  mode = m; const over = m === "over"; arrive.visible = !over; document.body.classList.toggle("free", m === "free"); avatarShow(m === "free"); if (m !== "free") canvas.style.filter = "";
   inside.visible = !over; marks.visible = over; beams.visible = true; ring.visible = over && !!sel; if (m === "seat") photoShow(); else photoHide();
   slabM.transparent = over; slabM.opacity = over ? 0.35 : 1; slabM.depthWrite = !over; slabM.needsUpdate = true;
   orbit.enabled = over && !flying;
@@ -639,7 +639,7 @@ function canStand(x, y, h) {
 }
 /*WALK-B*/
 const FR = { x: 631, y: 520, h: 0, last: 0, near: null, zone: "", jx: 0, jy: 0, ph: 0, pulse: 0 }, keys = {};
-const zoneOf = () => BOOTHS.some((b) => FR.h < 1 && Math.hypot(FR.x - b.x, FR.y - b.y) < 34) ? "Fotokoutek" : FR.y > 600 ? "Před Ideonem" : FR.h < -0.3 ? "Schodiště" : FR.h > 0.3 && FR.h < 3.3 ? "Schody na galerii" : FR.h > 3 ? "Galerie" : FR.x > 592 && FR.x < 672 && FR.y > 470 ? "Foyer" : FR.y < 454 && FR.x > 494 && FR.x < 770 ? "Velký sál" : FR.x < 600 ? "Levý sál" : "Pravý sál";
+const zoneOf = () => atBar() ? "Bar" : BOOTHS.some((b) => FR.h < 1 && Math.hypot(FR.x - b.x, FR.y - b.y) < 34) ? "Fotokoutek" : FR.y > 600 ? "Před Ideonem" : FR.h < -0.3 ? "Schodiště" : FR.h > 0.3 && FR.h < 3.3 ? "Schody na galerii" : FR.h > 3 ? "Galerie" : FR.x > 592 && FR.x < 672 && FR.y > 470 ? "Foyer" : FR.y < 454 && FR.x > 494 && FR.x < 770 ? "Velký sál" : FR.x < 600 ? "Levý sál" : "Pravý sál";
 function startFree(x, y, h, yw) {
   stopWalk(); flying = null; document.body.classList.remove("flying"); hideGuest(null); seated = false; sel = null; ring.visible = false;
   if (x === undefined) { x = camera.position.x / S + 631; y = camera.position.z / S + 422; h = camera.position.y - 1.65; E.setFromQuaternion(camera.quaternion); yaw = E.y; pitch = Math.max(-0.5, Math.min(0.5, E.x)); }
@@ -665,25 +665,27 @@ function stepFree(now) {
   const jt = Math.abs(FR.jx) > 0.12 ? Math.sign(FR.jx) * Math.pow((Math.abs(FR.jx) - 0.12) / 0.88, 1.5) : 0;
   FR.turn = (FR.turn || 0) + (jt - (FR.turn || 0)) * (1 - Math.exp(-dt * 9));
   if (Math.abs(FR.turn) > 0.004) { yaw -= FR.turn * 1.75 * dt; dirty = Math.max(dirty, 2); }
-  let f = (keys.f || 0) - (keys.b || 0) - FR.jy, r = (keys.d || 0) - (keys.a || 0) + FR.jx * 0.3; const n = Math.hypot(f, r);
+  let f = (keys.f || 0) - (keys.b || 0) - FR.jy, r = (keys.d || 0) - (keys.a || 0) + FR.jx * 0.3; if (DR.lvl > 0.8 && (f || r)) { const q = Math.min(1, DR.lvl / 4.5); r += (Math.sin(now / 610) + 0.6 * Math.sin(now / 370)) * 0.5 * q; yaw += Math.sin(now / 830) * 0.55 * q * dt; }
+  const n = Math.hypot(f, r);
   if (n > 0.08) {
     if (n > 1) { f /= n; r /= n; }
     const d = (keys.run ? 4.2 : Math.hypot(FR.jx, FR.jy) > 0.95 ? 3 : 2.1) * Math.max(dt, FR.pulse) / S, dx = (-Math.sin(yaw) * f + Math.cos(yaw) * r) * d, dy = (-Math.cos(yaw) * f - Math.sin(yaw) * r) * d, k = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 0.8));
     for (let i = 0; i < k; i++) if (!tryMove(dx / k, dy / k)) { tryMove(dx / k, 0); tryMove(0, dy / k); }
-    FR.ph += dt * (keys.run ? 13 : 9); FR.dir = Math.atan2(dx, dy); dirty = Math.max(dirty, 3);
+    FR.ph += dt * (keys.run ? 13 : 9); FR.dir = Math.atan2(dx, dy); if (Math.floor(FR.ph / Math.PI) !== FR.st) { FR.st = Math.floor(FR.ph / Math.PI); sfx("step"); } dirty = Math.max(dirty, 3);
   }
   if (FR.pulse) { FR.pulse = 0; ["f", "b", "a", "d", "l", "r"].forEach((q) => { if (keys[q + "Up"]) { keys[q] = 0; keys[q + "Up"] = 0; } }); }
   freeCam(dt, n > 0.08);
   const o = Math.max(0, Math.min(1, (Z(600) + 8 - Z(FR.y)) / 5)); doorL.position.x = -o * 2.2; doorR.position.x = o * 2.2;
   let near = null, nd = 2.1; ids.forEach((id) => { const t = tables[id]; if (!usable(t) || Math.abs(t.base - FR.h) > 0.6) return; const q = Math.hypot(t.x - X(FR.x), t.z - Z(FR.y)); if (q < nd) { nd = q; near = id; } });
-  const z = zoneOf(); if (z !== FR.zone) flashZone(z);
+  const z = zoneOf(); if (z === "Bar") near = null; if (z !== FR.zone) flashZone(z);
+  drunkStep(dt);
   missionStep(dt); drawMini(now);
   if (near !== FR.near || z !== FR.zone) { FR.near = near; FR.zone = z; card(); }
 }
 const KEYS = { KeyW: "f", ArrowUp: "f", KeyS: "b", ArrowDown: "b", KeyA: "a", KeyD: "d", ArrowLeft: "l", ArrowRight: "r", ShiftLeft: "run", ShiftRight: "run", w: "f", s: "b", a: "a", d: "d" };
 const keyOf = (e) => KEYS[e.code] || KEYS[e.key];
 addEventListener("keydown", (e) => { if (mode !== "free" || flying || /SELECT|INPUT/.test(e.target.tagName) || e.ctrlKey || e.metaKey) return; if (e.key === "Escape") return home();
-  if (!e.repeat) { if (e.code === "KeyV") return setView(); if (e.code === "KeyC") return nextAvatar(); if (e.code === "KeyE" && FR.near) { missionSit(); return go(FR.near, firstFree(tables[FR.near])); } }
+  if (!e.repeat) { const c = e.code || "Key" + e.key.toUpperCase(); if (c === "KeyV") return setView(); if (c === "KeyC") return nextAvatar(); if (c === "KeyM") return nextSong(); if (c === "KeyB" && FR.zone === "Bar") return drink(); if (c === "KeyE" && FR.near) { missionSit(); return go(FR.near, firstFree(tables[FR.near])); } }
   const k = keyOf(e); if (!k) return; e.preventDefault(); if (!e.repeat) { FR.pulse = 0.12; keys[k + "Up"] = 0; } keys[k] = 1; });
 addEventListener("keyup", (e) => { const k = keyOf(e); if (!k) return; if (FR.pulse && k !== "run") keys[k + "Up"] = 1; else keys[k] = 0; });
 addEventListener("blur", () => Object.keys(keys).forEach((k) => { keys[k] = 0; }));
@@ -705,8 +707,8 @@ function card() {
   const c = $("card"), t = sel && tables[sel];
   if (place === "free") {
     const n = FR.near && tables[FR.near];
-    c.innerHTML = "<h2>" + (n ? "Stůl " + FR.near : FR.zone) + "</h2><p>" + (n ? freeTxt(n) : MOBILE ? "Kolečkem jdeš a zatáčíš, tažením po obrazu se rozhlížíš." : "Chodíš klávesami W A S D nebo šipkami, tažením myši se rozhlížíš. Shift = běh, V = pohled, C = postava, E = sednout.") + '</p><div class="rowb" style="margin-top:10px">' +
-      (n ? '<button class="btn main" data-a="sitnear">Sednout si</button>' : "") + '<button class="btn" data-a="view">' + (tpv ? "Pohled z očí" : "Pohled zezadu") + '</button><button class="btn" data-a="ava">Postava</button><button class="btn" data-a="plan">Plánek</button></div>';
+    c.innerHTML = "<h2>" + (n ? "Stůl " + FR.near : FR.zone) + "</h2><p>" + (n ? freeTxt(n) : FR.zone === "Bar" ? barTxt() : MOBILE ? "Kolečkem jdeš a zatáčíš, tažením po obrazu se rozhlížíš." : "Chodíš klávesami W A S D nebo šipkami, tažením myši se rozhlížíš. Shift = běh, V = pohled, C = postava, E = sednout.") + '</p><div class="rowb" style="margin-top:10px">' +
+      (n ? '<button class="btn main" data-a="sitnear">Sednout si</button>' : FR.zone === "Bar" ? '<button class="btn main" data-a="drink">Dát si drink</button><button class="btn" data-a="water">Voda</button>' : "") + '<button class="btn" data-a="view">' + (tpv ? "Pohled z očí" : "Pohled zezadu") + '</button><button class="btn" data-a="ava">Postava</button><button class="btn" data-a="plan">Plánek</button></div>';
     return;
   }
   if (place) {
@@ -759,6 +761,8 @@ $("card").addEventListener("click", (e) => {
   if (a.dataset.a === "go") go(sel, firstFree(t));
   if (a.dataset.a === "skip") { if (walk) { walkPose(walk.r, 1, true, 0); endWalk(); } return; }
   if (a.dataset.a === "arrive") return arriveIn();
+  if (a.dataset.a === "drink") return drink();
+  if (a.dataset.a === "water") return water();
   if (a.dataset.a === "view") return setView();
   if (a.dataset.a === "ava") return nextAvatar();
   if (a.dataset.a === "free") { standing = false; return startFree(); }
@@ -858,7 +862,7 @@ const walkers = Array.from({ length: LO ? 14 : 34 }, (_, i) => {
   const joint = (geo, m, x, y) => { const j = new THREE.Mesh(geo, m); j.position.set(x, y, 0); g.add(j); return j; };
   w.arms = [joint(limbG, lady ? sk : cm, -0.225, 1.39), joint(limbG, lady ? sk : cm, 0.225, 1.39)]; w.arms[0].rotation.z = -0.1; w.arms[1].rotation.z = 0.1;
   w.legs = lady ? [] : [joint(legG, cm, -0.09, 0.87), joint(legG, cm, 0.09, 0.87)];
-  limbs(w, sk); if (i % 4 === 0) g.add(new THREE.Mesh(sashG, sashM));
+  limbs(w, sk); if (i % 4 === 0) g.add(sash(lady));
   g.scale.setScalar(lady ? 0.97 : 1.05); folk.add(g); w.g = g; w.lady = lady; return w;
 });
 function poseCrowd(dt) {
@@ -890,7 +894,7 @@ BOOTHS.forEach((b, k) => {
   plane(3.4, 2.55, new THREE.MeshBasicMaterial({ map: boothT }), bx0, 1.3, bz0, face, { recv: false });
   box(0.05, 2.7, 3.55, mat(0x1a140a, 0.6), bx0 - b.d * 0.05, 1.33, bz0, {});
   slab(b.x + b.d * 0.5, b.y - 11, b.x + b.d * 11, b.y + 11, 0, 0.015, mat(0x5e1420, 0.95));
-  for (let i = 0; i < 4; i++) { const p = person(i % 2 === 1, i === 0 || i === 3), q = at2(5 + (i % 3 ? 0 : 0.8), (i - 1.5) * 0.52); p.position.set(q[0], 0.015, q[1]); p.rotation.y = face + (1.5 - i) * 0.16 * b.d; folk.add(p); talkers.push(p); if (i % 3 === 0) p.add(new THREE.Mesh(sashG, sashM)); }
+  for (let i = 0; i < 4; i++) { const p = person(i % 2 === 1, i === 0 || i === 3), q = at2(5 + (i % 3 ? 0 : 0.8), (i - 1.5) * 0.52); p.position.set(q[0], 0.015, q[1]); p.rotation.y = face + (1.5 - i) * 0.16 * b.d; folk.add(p); talkers.push(p); if (i % 3 === 0) p.add(sash(i % 2 === 1)); }
   [-1.75, 1.75].forEach((e) => { const q = at2(13, e); cyl(0.02, 0.02, 1.9, steel, q[0], 0.95, q[1], 6); const m = box(0.12, 0.62, 0.62, glow(0xfff4dc), q[0], 2.05, q[1], { recv: false }); m.rotation.y = e * b.d * 0.3; });
   const c = at2(18.5), f = at2(21.8); [0, 2.1, 4.2].forEach((a) => { const l = cyl(0.012, 0.012, 1.45, steel, c[0] + Math.cos(a) * 0.14, 0.72, c[1] + Math.sin(a) * 0.14, 5); l.rotation.set(-Math.sin(a) * 0.2, 0, Math.cos(a) * 0.2); });
   box(0.12, 0.12, 0.18, black, c[0], 1.52, c[1], {}); const o = cyl(0.045, 0.05, 0.13, black, c[0] - b.d * 0.11, 1.52, c[1], 12); o.rotation.z = Math.PI / 2;
@@ -907,7 +911,7 @@ const blob = (g) => { const b = new THREE.Mesh(blobG, blobM); b.position.y = 0.0
 walkers.forEach((w) => blob(w.g));
 const avatars = [[0xe9e4d8, 0, 0x1b130d, 0xe9bd9c], [0xd01f5b, 1, 0x3a2416, 0xf0cdb2], [0x17335f, 0, 0x6a4526, 0xd9a582], [0x0f7f7a, 1, 0xa67c48, 0xe9bd9c]].map(([c, lady, hc, sc]) => {
   const g = new THREE.Group(), cm = solid(c, clothMat), dark = solid(0x15171d, clothMat), sk = solid(sc, skinMat), hair = new THREE.Mesh(lady ? hairLong : hairShort, solid(hc, hairMat));
-  hair.position.y = 1.675; g.add(new THREE.Mesh(lady ? gownG : torsoG, cm), new THREE.Mesh(stSkin, sk), hair, new THREE.Mesh(stEyes, eyeM), new THREE.Mesh(sashG, sashM));
+  hair.position.y = 1.675; g.add(new THREE.Mesh(lady ? gownG : torsoG, cm), new THREE.Mesh(stSkin, sk), hair, new THREE.Mesh(stEyes, eyeM), sash(lady));
   const joint = (geo, m, x, y) => { const j = new THREE.Mesh(geo, m); j.position.set(x, y, 0); g.add(j); return j; };
   const a = { g, arms: [joint(limbG, lady ? sk : cm, -0.225, 1.39), joint(limbG, lady ? sk : cm, 0.225, 1.39)], legs: lady ? [] : [joint(legG, dark, -0.09, 0.87), joint(legG, dark, 0.09, 0.87)], lady };
   limbs(a, sk); blob(g); g.scale.setScalar(lady ? 0.97 : 1.04); g.visible = false; scene.add(g); return a;
@@ -925,7 +929,8 @@ const cf = new THREE.Vector3(), cp = new THREE.Vector3(), cb = new THREE.Vector3
 function freeCam(dt, moving) {
   const snap = FR.snap || still, hx = X(FR.x), hz = Z(FR.y); FR.cy = snap ? FR.h : FR.cy + (FR.h - FR.cy) * (1 - Math.exp(-dt * 12));
   if (Math.abs(FR.cy - FR.h) > 0.02) dirty = Math.max(dirty, 2);
-  camera.quaternion.setFromEuler(E.set(pitch, yaw, 0)); if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * 0.25; camera.updateProjectionMatrix(); }
+  const dq2 = DR.lvl > 0.8 ? DR.lvl * (CALM ? 0.25 : 1) : 0, dt2 = performance.now() / 1000;
+  camera.quaternion.setFromEuler(E.set(pitch + Math.sin(dt2 * 0.9) * 0.012 * dq2, yaw + Math.sin(dt2 * 0.63) * 0.02 * dq2, Math.sin(dt2 * 0.77) * 0.034 * dq2)); if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * 0.25; camera.updateProjectionMatrix(); }
   const av = avatars[avaI];
   if (!tpv) camera.position.set(hx, FR.cy + EY + (moving && !CALM ? Math.sin(FR.ph) * 0.018 : 0), hz);
   else {
@@ -941,6 +946,7 @@ function freeCam(dt, moving) {
   let a = FR.dir - FR.face; a = Math.atan2(Math.sin(a), Math.cos(a)); FR.face += a * (snap ? 1 : 1 - Math.exp(-dt * 11));
   const t = performance.now() / 1000, dance = !moving && FR.h < 0.3 && FR.x > 556 && FR.x < 624 && FR.y > 351 && FR.y < 421, k = moving ? Math.sin(FR.ph) : 0, run = keys.run ? 1.5 : 1;
   av.g.position.set(hx, FR.cy + Math.abs(k) * 0.025 + (dance ? Math.abs(Math.sin(t * 5)) * 0.04 : 0), hz); av.g.rotation.set(moving && keys.run ? 0.1 : 0, FR.face + (dance ? Math.sin(t * 2.5) * 0.5 : 0), dance ? Math.sin(t * 5) * 0.05 : 0);
+  if (DR.lvl > 0.8) av.g.rotation.z += Math.sin(t * 2.1) * 0.032 * DR.lvl;
   av.arms[0].rotation.set(dance ? -2.2 + Math.sin(t * 5) * 0.5 : k * 0.55 * run, 0, -0.12); av.arms[1].rotation.set(dance ? -2.2 - Math.sin(t * 5) * 0.5 : -k * 0.55 * run, 0, 0.12);
   if (av.legs[0]) { av.legs[0].rotation.x = -k * 0.5 * run; av.legs[1].rotation.x = k * 0.5 * run; }
   FR.snap = false;
@@ -955,7 +961,7 @@ const mkC = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 1.5, 32, 1, tr
 const mkA = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.32, 4), glow(0xff4f9a)); mkA.rotation.x = Math.PI; mkA.position.y = 2.35; marker.add(mkA);
 function missionShow() { const m = MISSIONS[MIS.i]; marker.visible = mode === "free" && !!m && m[1] > 0; if (m && m[1]) marker.position.set(X(m[1]), m[3], Z(m[2])); $("mis").innerHTML = m ? "<small>Mise " + (MIS.i + 1) + " z " + MISSIONS.length + "</small>" + m[0] : "<small>Hotovo</small>Ples je tvůj"; }
 let banT = 0;
-function missionDone() { const m = MISSIONS[MIS.i]; if (!m) return; MIS.i++; $("ban").innerHTML = "<b>Mise splněna</b><span>" + (MIS.i < MISSIONS.length ? m[0] : "Máš hotové všechny mise. Uvidíme se 30. 1. v Ideonu.") + "</span>"; $("ban").classList.add("on"); clearTimeout(banT); banT = setTimeout(() => $("ban").classList.remove("on"), 3400); missionShow(); }
+function missionDone() { const m = MISSIONS[MIS.i]; if (!m) return; sfx("win"); MIS.i++; $("ban").innerHTML = "<b>Mise splněna</b><span>" + (MIS.i < MISSIONS.length ? m[0] : "Máš hotové všechny mise. Uvidíme se 30. 1. v Ideonu.") + "</span>"; $("ban").classList.add("on"); clearTimeout(banT); banT = setTimeout(() => $("ban").classList.remove("on"), 3400); missionShow(); }
 function missionSit() { if (MIS.i === MISSIONS.length - 1) missionDone(); }
 function missionStep() {
   const m = MISSIONS[MIS.i]; if (m && m[1] && Math.abs(FR.h - m[3]) < 0.6 && Math.hypot(FR.x - m[1], FR.y - m[2]) < m[4]) missionDone();
@@ -1006,6 +1012,98 @@ function drawMini(now) {
   [606, 656].forEach((x) => [625, 665, 705, 745].forEach((y) => { slab(x - 0.35, y - 0.35, x + 0.35, y + 0.35, GL, GL + 3.4, steel, A); const l = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 10), glow(0xffc4dc)); l.position.set(X(x), GL + 3.5, Z(y)); add(l, A); }));
 })();
 missionShow();
+
+/* ---------- ZVUK A BAR v12 (hudba je složená tady v kódu, žádné nahrávky) ---------- */
+function banner(a, b) { $("ban").innerHTML = "<b>" + a + "</b><span>" + b + "</span>"; $("ban").classList.add("on"); clearTimeout(banT); banT = setTimeout(() => $("ban").classList.remove("on"), 3400); }
+const SONGS = ["Valčík", "Disco", "Vypnuto"], AU = { ctx: null, song: 0, step: 0, next: 0 }, hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+const W_CH = "CCGGGGCCFFCCGGCC", ACC = { C: [48, 60, 64, 67], G: [43, 59, 62, 65], F: [41, 60, 65, 69] };
+const W_ME = [76,0,79,0,84,0, 83,0,0,0,79,0, 77,0,79,0,83,0, 81,0,0,0,77,0, 74,0,77,0,81,0, 79,0,77,76,74,0, 76,0,0,0,72,0, 79,0,0,0,0,0, 81,0,84,0,81,0, 77,0,0,0,81,0, 79,0,84,0,79,0, 76,0,0,0,79,0, 77,0,76,0,74,0, 71,0,74,0,77,0, 76,0,74,0,72,0, 72,0,0,0,0,0];
+const D_CH = [[45, 57, 60, 64], [41, 57, 60, 65], [48, 55, 60, 64], [43, 55, 59, 62]];
+const D_ME = [76,0,0,74,0,0,72,0,74,0,76,0,0,0,69,0, 72,0,0,72,0,0,74,0,72,0,69,0,0,0,0,0, 79,0,0,76,0,0,74,0,76,0,79,0,0,0,76,0, 74,0,0,74,0,0,71,0,74,0,76,0,74,0,71,0];
+function tone(f, t, d, type, g, to, f2) {
+  const c = AU.ctx, o = c.createOscillator(), a = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+  if (to === AU.mus && DR.lvl > 1.5) o.detune.value = Math.sin(t * 1.4) * 16 * DR.lvl;
+  a.gain.setValueAtTime(0.0001, t); a.gain.linearRampToValueAtTime(g, t + 0.012); a.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(a).connect(to); o.start(t); o.stop(t + d + 0.03);
+}
+function hiss(t, d, g, type, f, to) { const c = AU.ctx, n = c.createBufferSource(), q = c.createBiquadFilter(), a = c.createGain(); n.buffer = AU.noise; q.type = type; q.frequency.value = f; a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(0.0001, t + d); n.connect(q).connect(a).connect(to); n.start(t, Math.random()); n.stop(t + d + 0.02); }
+function playStep() {
+  const t = AU.next, M = AU.mus;
+  if (AU.song === 0) {
+    const e = 60 / 172 / 2, i = AU.step % 96, bar = Math.floor(i / 6), k = i % 6, ch = ACC[W_CH[bar]], m = W_ME[i];
+    if (k === 0) { tone(hz(ch[0]), t, 0.5, "triangle", 0.3, M); tone(hz(ch[0] + 12), t, 0.35, "sine", 0.12, M); }
+    if (k === 2 || k === 4) { ch.slice(1).forEach((n) => tone(hz(n), t, 0.2, "triangle", 0.075, M)); hiss(t, 0.05, 0.035, "highpass", 6500, M); }
+    if (m) { let l = 1; while (l < 6 && k + l < 6 && !W_ME[i + l]) l++; tone(hz(m), t, e * l * 1.15, "sawtooth", 0.05, M); tone(hz(m) * 1.004, t, e * l * 1.15, "triangle", 0.13, M); }
+    AU.next += e;
+  } else {
+    const e = 60 / 120 / 4, i = AU.step % 128, k = i % 16, ch = D_CH[Math.floor(i / 16) % 4], m = i >= 64 ? D_ME[i - 64] : 0;
+    if (k % 4 === 0) tone(150, t, 0.22, "sine", 0.6, M, 45);
+    if (k === 4 || k === 12) hiss(t, 0.16, 0.22, "bandpass", 1800, M);
+    if (k % 4 === 2) hiss(t, 0.09, 0.12, "highpass", 7500, M); else if (k % 2 === 1) hiss(t, 0.03, 0.035, "highpass", 8500, M);
+    if (k % 2 === 0) tone(hz(ch[0] - 12 + (k % 4 === 2 ? 12 : 0)), t, 0.16, "sawtooth", 0.13, M);
+    if (k === 3 || k === 6 || k === 11 || k === 14) ch.slice(1).forEach((n) => tone(hz(n + 12), t, 0.12, "square", 0.028, M));
+    if (m) { tone(hz(m), t, 0.24, "square", 0.05, M); tone(hz(m) * 1.006, t, 0.24, "sawtooth", 0.04, M); }
+    AU.next += e;
+  }
+  AU.step++;
+}
+function sfx(n) {
+  const c = AU.ctx; if (!c || c.state !== "running" || AU.song === 2) return; const t = c.currentTime + 0.01, F = AU.fx;
+  if (n === "step") hiss(t, 0.06, 0.09, "lowpass", FR.h < -3 ? 900 : 420, F);
+  if (n === "win") [72, 76, 79, 84].forEach((m, i) => tone(hz(m), t + i * 0.09, 0.35, "triangle", 0.16, F));
+  if (n === "drink") { tone(2250, t, 0.5, "sine", 0.1, F); tone(3380, t + 0.01, 0.35, "sine", 0.06, F); [0.35, 0.6, 0.85].forEach((q) => tone(170, t + q, 0.12, "sine", 0.3, F, 320)); }
+  if (n === "hic") tone(310, t, 0.09, "triangle", 0.2, F, 780);
+  if (n === "out") tone(420, t, 1.3, "sawtooth", 0.09, F, 48);
+}
+function auStart() {
+  if (AU.song === 2) return;
+  if (!AU.ctx) {
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = AU.ctx = new C(), G = (v, to) => { const g = c.createGain(); g.gain.value = v; g.connect(to); return g; };
+    const comp = c.createDynamicsCompressor(); AU.an = c.createAnalyser(); AU.an.fftSize = 2048; comp.connect(AU.an); AU.an.connect(c.destination);
+    const out = G(0.75, comp); AU.lp = c.createBiquadFilter(); AU.lp.type = "lowpass"; AU.lp.frequency.value = 900; AU.lp.connect(out); AU.mus = G(0.2, AU.lp); AU.fx = G(0.9, out); AU.crowd = G(0, out);
+    const b = AU.noise = c.createBuffer(1, c.sampleRate * 3, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    [[380, 0.9, 1], [820, 1.4, 0.55], [1500, 2, 0.22]].forEach(([f, q, v], i) => { const n = c.createBufferSource(), p = c.createBiquadFilter(), g = G(v, AU.crowd), l = c.createOscillator(), lg = G(v * 0.35, g.gain); n.buffer = b; n.loop = true; n.playbackRate.value = 0.8 + i * 0.13; p.type = "bandpass"; p.frequency.value = f; p.Q.value = q; n.connect(p).connect(g); n.start(); l.frequency.value = 0.7 + i * 0.9; l.connect(lg); l.start(); });
+    AU.next = c.currentTime + 0.1;
+  }
+  if (AU.ctx.state !== "running" && !document.hidden) AU.ctx.resume();
+}
+function auTick() {
+  const c = AU.ctx; if (!c || c.state !== "running" || AU.song === 2) return;
+  if (AU.next < c.currentTime) AU.next = c.currentTime + 0.05; while (AU.next < c.currentTime + 0.35) playStep();
+  const L = camera.position, x = L.x / S + 631, y = L.z / S + 422, hall = x > 494 && x < 768 && y > 309 && y < 457, dist = Math.hypot(L.x - X(536), L.z - Z(SY));
+  let v = 0.32, f = 1100, p = 0.1;
+  if (mode === "over") { v = 0.45; f = 7000; p = 0.05; } else if (hall) { v = Math.max(0.42, 1 - dist / 48); f = 9500; p = 0.14; } else if (y > 600) { v = 0.2; f = 330; p = 0.012; } else if (y > 540) { v = 0.24; f = 550; p = 0.04; }
+  if (mode === "free" && DR.lvl > 2.5) f = Math.min(f, 5200 - DR.lvl * 850);
+  if (!folk.visible) p = 0;
+  AU.mus.gain.setTargetAtTime(v, c.currentTime, 0.25); AU.lp.frequency.setTargetAtTime(Math.max(300, f), c.currentTime, 0.25); AU.crowd.gain.setTargetAtTime(p, c.currentTime, 0.4);
+}
+function songLabel() { $("bSound").textContent = "♪ " + SONGS[AU.song]; $("bSound").classList.toggle("on", AU.song !== 2); }
+function nextSong() { AU.song = (AU.song + 1) % 3; AU.step = 0; if (AU.song === 2) { if (AU.ctx) AU.ctx.suspend(); } else { auStart(); if (AU.ctx) AU.next = AU.ctx.currentTime + 0.12; } songLabel(); }
+songLabel(); $("bSound").addEventListener("click", nextSong);
+["pointerup", "click", "keydown"].forEach((n) => addEventListener(n, (e) => { if (!(e.target.closest && e.target.closest("#bSound"))) auStart(); }, { passive: true }));
+document.addEventListener("visibilitychange", () => { if (!AU.ctx) return; if (document.hidden) AU.ctx.suspend(); else auStart(); });
+setInterval(auTick, 90);
+if (Q.get("test") === "zvuk") setInterval(() => { if (!AU.an) return; const d = new Float32Array(2048); AU.an.getFloatTimeDomainData(d); let m = 0, q = 0; d.forEach((v) => { q += v * v; m = Math.max(m, Math.abs(v)); }); document.title = "zvuk " + AU.ctx.state + " " + SONGS[AU.song] + " rms " + Math.sqrt(q / 2048).toFixed(3) + " max " + m.toFixed(2) + " krok " + AU.step + " drink " + DR.lvl.toFixed(1); }, 300);
+
+/* bar */
+const DR = { lvl: Math.min(4.6, +Q.get("pit") || 0), hic: 6, css: "", out: false };
+function atBar() { return FR.h < 0.5 && FR.h > -0.5 && FR.x > 738 && FR.x < 757 && FR.y > 316 && FR.y < 362; }
+const MOOD = ["Jsi střízlivý. Co to bude?", "Máš dobrou náladu.", "Začínáš se motat.", "Sál se houpe. Nechceš radši vodu?", "Sotva stojíš. Ještě jeden a je konec."];
+function barTxt() { return "Barman: " + MOOD[Math.min(4, Math.round(DR.lvl))]; }
+function drink() {
+  if (DR.out || !atBar()) return; DR.lvl += 1; sfx("drink"); dirty = 4;
+  if (DR.lvl < 4.95) { card(); return; }
+  DR.out = true; sfx("out"); banner("Vytuhl jsi", "Tohle už bylo moc."); $("fade").classList.add("on");
+  setTimeout(() => { DR.out = false; DR.lvl = 0.6; $("fade").classList.remove("on"); if (mode !== "free") return; startFree(618, 512, 0, 0); banner("Probral ses ve foyer", "Kamarádi tě odnesli. Příště prokládej vodou."); }, 2600);
+}
+function water() { if (DR.out) return; DR.lvl = Math.max(0, DR.lvl - 1); sfx("drink"); dirty = 4; card(); }
+function drunkStep(dt) {
+  const was = Math.round(DR.lvl); if (!DR.out && !Q.get("pit")) DR.lvl = Math.max(0, DR.lvl - dt / 40);
+  if (FR.zone === "Bar" && Math.round(DR.lvl) !== was) card();
+  if (DR.lvl > 2.2 && (DR.hic -= dt) < 0) { DR.hic = 4 + Math.random() * 7; sfx("hic"); }
+  const css = DR.lvl > 1.6 ? "blur(" + ((DR.lvl - 1.4) * 0.75).toFixed(1) + "px) saturate(" + (1 + DR.lvl * 0.12).toFixed(1) + ")" : "";
+  if (css !== DR.css || canvas.style.filter !== css) { DR.css = css; canvas.style.filter = css; }
+}
+(() => { const b = person(false, false); b.position.set(X(762.3), 0, Z(338)); b.rotation.y = -Math.PI / 2; folk.add(b); talkers.push(b); })();
 
 /* ---------- vykreslování ---------- */
 let composer = null;
