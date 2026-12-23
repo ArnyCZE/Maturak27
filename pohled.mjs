@@ -848,14 +848,17 @@ function stepWalker(w, dt, me) {
   if (dx || dy) { let a = Math.atan2(dx, dy) - w.ry; a = Math.atan2(Math.sin(a), Math.cos(a)); w.ry += a * Math.min(1, dt * 6); }
 }
 /*CROWD-B*/
-const torsoG = (() => { const g = new THREE.CapsuleGeometry(0.18, 0.4, 3, 12); g.scale(1.08, 1, 0.68); g.translate(0, 1.17, 0); return g; })(), legG = cap(0.075, 0.68, 0, -0.42, 0), limbG = cap(0.045, 0.45, 0, -0.25, 0);
+/* POSTAVY v11 */
+const torsoG = (() => { const g = new THREE.LatheGeometry([[0.001, 0.8], [0.165, 0.81], [0.17, 0.92], [0.155, 1.05], [0.185, 1.24], [0.195, 1.35], [0.16, 1.43], [0.07, 1.48], [0.05, 1.5]].map((q) => new THREE.Vector2(q[0], q[1])), 20); g.scale(1.08, 1, 0.66); return g; })(),
+  handG = new THREE.SphereGeometry(0.045, 8, 6).scale(0.85, 1.25, 0.7).translate(0, -0.53, 0), shoeG = new THREE.BoxGeometry(0.095, 0.075, 0.25).translate(0, -0.83, 0.045), shoeM = STD({ color: 0x0b0b0d, roughness: 0.3 }),
+  limbs = (o, sk) => { o.arms.forEach((a) => a.add(new THREE.Mesh(handG, sk))); o.legs.forEach((l) => l.add(new THREE.Mesh(shoeG, shoeM))); }, legG = cap(0.075, 0.68, 0, -0.42, 0), limbG = cap(0.045, 0.45, 0, -0.25, 0);
 const walkers = Array.from({ length: LO ? 14 : 34 }, (_, i) => {
   const w = newWalker(i), lady = R() < 0.5, g = new THREE.Group(), cm = solid(pick(lady ? DRESS : SUIT), clothMat), sk = solid(pick(SKIN), skinMat), hair = new THREE.Mesh(lady ? hairLong : hairShort, solid(pick(HAIR), hairMat));
   hair.position.y = 1.675; g.add(new THREE.Mesh(lady ? gownG : torsoG, cm), new THREE.Mesh(stSkin, sk), hair, new THREE.Mesh(stEyes, eyeM));
   const joint = (geo, m, x, y) => { const j = new THREE.Mesh(geo, m); j.position.set(x, y, 0); g.add(j); return j; };
-  w.arms = [joint(limbG, lady ? sk : cm, -0.24, 1.38), joint(limbG, lady ? sk : cm, 0.24, 1.38)]; w.arms[0].rotation.z = -0.1; w.arms[1].rotation.z = 0.1;
+  w.arms = [joint(limbG, lady ? sk : cm, -0.225, 1.39), joint(limbG, lady ? sk : cm, 0.225, 1.39)]; w.arms[0].rotation.z = -0.1; w.arms[1].rotation.z = 0.1;
   w.legs = lady ? [] : [joint(legG, cm, -0.09, 0.87), joint(legG, cm, 0.09, 0.87)];
-  if (i % 4 === 0) g.add(new THREE.Mesh(sashG, sashM));
+  limbs(w, sk); if (i % 4 === 0) g.add(new THREE.Mesh(sashG, sashM));
   g.scale.setScalar(lady ? 0.97 : 1.05); folk.add(g); w.g = g; w.lady = lady; return w;
 });
 function poseCrowd(dt) {
@@ -906,8 +909,8 @@ const avatars = [[0xe9e4d8, 0, 0x1b130d, 0xe9bd9c], [0xd01f5b, 1, 0x3a2416, 0xf0
   const g = new THREE.Group(), cm = solid(c, clothMat), dark = solid(0x15171d, clothMat), sk = solid(sc, skinMat), hair = new THREE.Mesh(lady ? hairLong : hairShort, solid(hc, hairMat));
   hair.position.y = 1.675; g.add(new THREE.Mesh(lady ? gownG : torsoG, cm), new THREE.Mesh(stSkin, sk), hair, new THREE.Mesh(stEyes, eyeM), new THREE.Mesh(sashG, sashM));
   const joint = (geo, m, x, y) => { const j = new THREE.Mesh(geo, m); j.position.set(x, y, 0); g.add(j); return j; };
-  const a = { g, arms: [joint(limbG, lady ? sk : cm, -0.24, 1.38), joint(limbG, lady ? sk : cm, 0.24, 1.38)], legs: lady ? [] : [joint(legG, dark, -0.09, 0.87), joint(legG, dark, 0.09, 0.87)], lady };
-  blob(g); g.scale.setScalar(lady ? 0.97 : 1.04); g.visible = false; scene.add(g); return a;
+  const a = { g, arms: [joint(limbG, lady ? sk : cm, -0.225, 1.39), joint(limbG, lady ? sk : cm, 0.225, 1.39)], legs: lady ? [] : [joint(legG, dark, -0.09, 0.87), joint(legG, dark, 0.09, 0.87)], lady };
+  limbs(a, sk); blob(g); g.scale.setScalar(lady ? 0.97 : 1.04); g.visible = false; scene.add(g); return a;
 });
 function avatarShow(on) { avatars.forEach((a, i) => { a.g.visible = on && tpv && i === avaI; }); marker.visible = on && MIS.i < MISSIONS.length; }
 function setView() { tpv = !tpv; FR.snap = true; avatarShow(true); card(); }
