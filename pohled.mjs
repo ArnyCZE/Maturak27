@@ -14,6 +14,14 @@ const P = window.IDEON_PLAN, CFG = window.PLES_CONFIG || {};
 const $ = (id) => document.getElementById(id);
 const MOBILE = matchMedia("(pointer: coarse)").matches || innerWidth < 760;
 const Q = new URLSearchParams(location.search);
+/* LEHKÁ VERZE: mobily a počítače bez grafiky – méně trojúhelníků, jednodušší materiály, méně světel */
+const SOFT = (() => { try { const g = document.createElement("canvas").getContext("webgl"), e = g.getExtension("WEBGL_debug_renderer_info"), n = g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER); const l = g.getExtension("WEBGL_lose_context"); if (l) l.loseContext(); return /swiftshader|llvmpipe|software|basic render/i.test(n); } catch (e) { return false; } })();
+const LOWQ = SOFT || Q.get("kvalita") === "nizka", LO = MOBILE || LOWQ;
+const STD = (o) => {
+  if (!LO) return new THREE.MeshStandardMaterial(o);
+  const c = Object.assign({}, o); ["roughness", "metalness", "envMap", "envMapIntensity"].forEach((k) => delete c[k]);
+  return new THREE.MeshLambertMaterial(c);
+};
 
 /* ---------- PLESOVÉ USPOŘÁDÁNÍ v2: souřadnice = pixely oficiálního půdorysu z ideon-pardubice.cz ----------
    (.openclaw/tmp/ideon-pudorys-ples.jpg); měřítko z popsaného pódia 8 × 5 m: 1 px = 0,1525 m. Výšky jsou odhad z fotek. */
@@ -35,7 +43,7 @@ const pick = (a) => a[Math.floor(R() * a.length)];
 
 /* ---------- základ ---------- */
 const host = $("scene");
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+const renderer = new THREE.WebGLRenderer({ antialias: !LOWQ, powerPreference: "high-performance" });
 let ratio = Math.min(MOBILE ? 1.5 : 1.75, devicePixelRatio || 1);
 renderer.setPixelRatio(ratio);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -45,21 +53,19 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate = false;
 host.appendChild(renderer.domElement);
 const canvas = renderer.domElement;
-const SOFT = (() => { try { const g = renderer.getContext(), e = g.getExtension("WEBGL_debug_renderer_info"); return /swiftshader|llvmpipe|software|basic render/i.test(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER)); } catch (e) { return false; } })();
-let still = SOFT || Q.get("kvalita") === "nizka";   // úsporný režim: kreslí se jen při změně, bez animací
+let still = LOWQ;   // úsporný režim: kreslí se jen při změně, bez animací
 if (still) ratio = Math.min(1, ratio);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0a0907);
-const pm = new THREE.PMREMGenerator(renderer);
-const envTex = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+const envTex = LO ? null : new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 const camera = new THREE.PerspectiveCamera(45, 1, 0.05, 220);
 
 const matCache = {};
 function mat(color, rough = 0.8, metal = 0, extra) {
   const k = color + "|" + rough + "|" + metal + "|" + JSON.stringify(extra || 0);
   if (!matCache[k]) {
-    matCache[k] = new THREE.MeshStandardMaterial(Object.assign({ color, roughness: rough, metalness: metal, envMap: envTex, envMapIntensity: metal > 0.3 ? 0.9 : 0.12 }, extra || {}));
+    matCache[k] = STD(Object.assign({ color, roughness: rough, metalness: metal, envMap: envTex, envMapIntensity: metal > 0.3 ? 0.9 : 0.12 }, extra || {}));
   }
   return matCache[k];
 }
@@ -103,8 +109,8 @@ const carpetC = (g, w, h) => {
   g.fillStyle = "rgba(50,46,44,.22)";
   for (let i = 0; i < 9; i++) { g.beginPath(); g.ellipse(R() * w, R() * h, 26, 16, R() * 3, 0, 7); g.fill(); }
 };
-const carpet = new THREE.MeshStandardMaterial({ map: canvasTex(256, 256, carpetC, 26, 15), roughness: 1 });
-const parquet = new THREE.MeshStandardMaterial({
+const carpet = STD({ map: canvasTex(256, 256, carpetC, 26, 15), roughness: 1 });
+const parquet = STD({
   map: canvasTex(512, 512, (g, w, h) => {
     const n = 16, s = w / n;
     for (let i = 0; i < n; i++) for (let j = 0; j < n; j += 1) {
@@ -119,7 +125,7 @@ const foldsC = (dark) => (g, w, h) => {
     g.fillStyle = "rgb(" + v + "," + v + "," + (v + 3) + ")"; g.fillRect(i, 0, 1, h);
   }
 };
-const drape = (w) => new THREE.MeshStandardMaterial({ map: canvasTex(256, 4, foldsC(9), Math.max(1, Math.round(w / 2.4)), 1), roughness: 1, side: THREE.DoubleSide });
+const drape = (w) => STD({ map: canvasTex(256, 4, foldsC(9), Math.max(1, Math.round(w / 2.4)), 1), roughness: 1, side: THREE.DoubleSide });
 const wallM = mat(0xe4d9c6, 0.95), wallIn = mat(0xd9cebb, 0.95), white = mat(0xf0e9db, 0.85), woodM = mat(0xa9682f, 0.5), capM = mat(0xd9b27a, 0.5);
 
 /* ---------- podlahy ---------- */
@@ -133,7 +139,7 @@ plane(zS - zN, HC, wallM, xL, HC / 2, (zN + zS) / 2, Math.PI / 2, { occ: true })
 plane(zS - zN, HC, wallM, xR, HC / 2, (zN + zS) / 2, -Math.PI / 2, { occ: true });
 plane(W, HC - FG, wallM, cx, (HC + FG) / 2, zS, Math.PI, { occ: true });
 (() => {                                   // zvlněný strop
-  const g = new THREE.PlaneGeometry(W, zS - zN, 160, 1);
+  const g = new THREE.PlaneGeometry(W, zS - zN, 112, 1);
   g.rotateX(Math.PI / 2);
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) p.setY(i, -0.45 + 0.45 * Math.abs(Math.sin((p.getX(i) + W / 2) / W * Math.PI * 7)));
@@ -162,7 +168,7 @@ const wp = (a, b, axis, at, ry) => { const len = Math.abs(b - a) * S, m = (a + b
 const PI = Math.PI;
 wp(360, 535, "y", 455, PI / 2); wp(455, 592, "x", 535, PI); wp(454, 498, "y", 573, -PI / 2); wp(498, 535, "y", 592, -PI / 2); wp(573, 592, "x", 498, 0); wp(455, 493, "x", 360, 0);
 wp(422, 535, "y", 809, -PI / 2); wp(672, 809, "x", 535, PI); wp(454, 498, "y", 692, PI / 2); wp(498, 535, "y", 672, PI / 2); wp(672, 692, "x", 498, 0); wp(787, 809, "x", 422, 0); wp(422, 454, "y", 787, PI / 2);
-const ceilM = new THREE.MeshStandardMaterial({ color: 0xe9dfcd, roughness: 0.95, shadowSide: THREE.DoubleSide });
+const ceilM = STD({ color: 0xe9dfcd, roughness: 0.95, shadowSide: THREE.DoubleSide });
 [[455, 454, 573, 535], [455, 360, 493, 454], [573, 498, 592, 535], [692, 454, 809, 535], [672, 498, 692, 535], [787, 422, 809, 454]].forEach((r) => {
   const c = new THREE.Mesh(new THREE.PlaneGeometry((r[2] - r[0]) * S, (r[3] - r[1]) * S), ceilM);
   c.rotation.x = PI / 2; c.position.set(X((r[0] + r[2]) / 2), HS, Z((r[1] + r[3]) / 2));
@@ -172,18 +178,18 @@ const ceilM = new THREE.MeshStandardMaterial({ color: 0xe9dfcd, roughness: 0.95,
 [[497, 495], [532, 497], [767, 495]].forEach((q) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, HS, 24), white); c.position.set(X(q[0]), HS / 2, Z(q[1])); add(c, { occ: true, cast: true }); });
 
 /* ---------- galerie do U ---------- */
-const slabM = new THREE.MeshStandardMaterial({ color: 0x8b8378, roughness: 0.95 });
+const slabM = STD({ color: 0x8b8378, roughness: 0.95 });
 const gal = new THREE.Group(); scene.add(gal);
 const G0 = 3.05;
 [[H.x0, H.y0, RAIL_W, RAIL_S], [RAIL_E, H.y0, H.x1, RAIL_S], [H.x0, RAIL_S, H.x1, 457]].forEach((r) => slab(r[0], r[1], r[2], r[3], G0, FG, slabM, { occ: true, cast: true, to: gal }));
-const fasM = new THREE.MeshStandardMaterial({ roughness: 0.8, color: 0xffffff,
+const fasM = STD({ roughness: 0.8, color: 0xffffff,
   map: canvasTex(64, 128, (g, w, h) => {
     const l = g.createLinearGradient(0, 0, 0, h);
     l.addColorStop(0, "#ece4d4"); l.addColorStop(0.3, "#e6e0d6"); l.addColorStop(0.55, "#a9cdf5"); l.addColorStop(0.75, "#dfe0de"); l.addColorStop(0.92, "#8fc3ff"); l.addColorStop(1, "#4aa6ff");
     g.fillStyle = l; g.fillRect(0, 0, w, h); g.fillStyle = "rgba(90,85,75,.45)"; g.fillRect(0, 0, 1, h);
   }, 1, 1) });
 fasM.emissiveMap = fasM.map; fasM.emissive = new THREE.Color(0x3f6ea8); fasM.emissiveIntensity = 0.55;
-const glassM = new THREE.MeshStandardMaterial({ color: 0xcfe6e2, transparent: true, opacity: 0.13, roughness: 0.05, metalness: 0.1, envMap: envTex, envMapIntensity: 0.7, side: THREE.DoubleSide, depthWrite: false });
+const glassM = STD({ color: 0xcfe6e2, transparent: true, opacity: 0.13, roughness: 0.05, metalness: 0.1, envMap: envTex, envMapIntensity: 0.7, side: THREE.DoubleSide, depthWrite: false });
 const ledM = glow(0x6fbdff);
 function rail(x0, y0, x1, y1) {
   const alongX = y0 === y1, len = (alongX ? x1 - x0 : y1 - y0) * S, mx = X((x0 + x1) / 2), mz = Z((y0 + y1) / 2);
@@ -299,7 +305,7 @@ function inst(geo, m, list, o = {}) {
   return add(im, o);
 }
 const cloth = (() => {
-  const g = new THREE.BoxGeometry(TL + 0.06, 0.68, TW + 0.06, 24, 1, 10), p = g.attributes.position;
+  const g = new THREE.BoxGeometry(TL + 0.06, 0.68, TW + 0.06, LO ? 8 : 20, 1, LO ? 4 : 8), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) if (p.getY(i) < 0) { const x = p.getX(i), z = p.getZ(i), k = 1.035 + 0.022 * Math.sin(x * 17 + z * 19); p.setX(i, x * k); p.setZ(i, z * (k + 0.03)); }
   g.computeVertexNormals(); return g;
 })();
@@ -309,11 +315,11 @@ const at = (dx2, y, dz) => ids.filter((i) => i !== SOUND).map((id) => { const t 
 inst(new THREE.BoxGeometry(TL + 0.08, 0.006, 0.26), mat(0xb98f3c, 0.45, 0.35), at(0, 0.745, 0));
 const flame = glow(0xffd58a);
 [-0.45, 0.45].forEach((d) => {
-  inst(new THREE.CylinderGeometry(0.035, 0.03, 0.09, 10), new THREE.MeshStandardMaterial({ color: 0xffe2b0, transparent: true, opacity: 0.45, roughness: 0.1 }), at(d, 0.795, 0));
+  inst(new THREE.CylinderGeometry(0.035, 0.03, 0.09, 10), STD({ color: 0xffe2b0, transparent: true, opacity: 0.45, roughness: 0.1 }), at(d, 0.795, 0));
   inst(new THREE.SphereGeometry(0.014, 8, 6), flame, at(d, 0.8, 0), { recv: false });
 });
 inst(new THREE.CylinderGeometry(0.05, 0.04, 0.16, 10), mat(0xe9e2d2, 0.4), at(0, 0.83, 0));
-const flowers = (() => { const a = []; for (let i = 0; i < 9; i++) { const g = new THREE.IcosahedronGeometry(0.042, 1); g.translate(Math.cos(i * 2.4) * 0.028 * Math.sqrt(i), 0.02 * Math.cos(i), Math.sin(i * 2.4) * 0.028 * Math.sqrt(i)); a.push(g); } return mergeGeometries(a); })();
+const flowers = (() => { const a = []; for (let i = 0; i < 9; i++) { const g = new THREE.IcosahedronGeometry(0.044, 0); g.translate(Math.cos(i * 2.4) * 0.028 * Math.sqrt(i), 0.02 * Math.cos(i), Math.sin(i * 2.4) * 0.028 * Math.sqrt(i)); a.push(g); } return mergeGeometries(a); })();
 inst(flowers, mat(0xf3ead8, 0.8), at(0, 0.95, 0));
 const bottle = mergeGeometries([new THREE.CylinderGeometry(0.036, 0.036, 0.2, 10).translate(0, 0.1, 0), new THREE.CylinderGeometry(0.013, 0.034, 0.1, 10).translate(0, 0.25, 0)]);
 inst(bottle, mat(0x1f3b26, 0.12, 0.1), at(0.2, 0.745, 0.09)); inst(bottle, mat(0x4d1220, 0.12, 0.1), at(-0.22, 0.745, -0.08));
@@ -321,7 +327,7 @@ inst(bottle, mat(0x1f3b26, 0.12, 0.1), at(0.2, 0.745, 0.09)); inst(bottle, mat(0
 (() => {
   const t = tables[SOUND]; if (!t) return;
   const T = canvasTex(256, 128, (g) => { g.fillStyle = "#121315"; g.fillRect(0, 0, 256, 128); for (let i = 0; i < 24; i++) { g.fillStyle = "#3a3d42"; g.fillRect(6 + i * 10.4, 44, 2, 74); g.fillStyle = "#e6e6e6"; g.fillRect(3 + i * 10.4, 52 + (i * 29) % 50, 8, 6); g.fillStyle = ["#58d06a", "#f5c344", "#ea5a4a"][i % 3]; g.fillRect(4 + i * 10.4, 12, 6, 4); } });
-  const m = box(0.7, 0.14, 1.5, new THREE.MeshStandardMaterial({ map: T, emissive: 0xffffff, emissiveMap: T, emissiveIntensity: 0.5, roughness: 0.5 }), t.x, 0.82, t.z, {}); m.rotation.z = 0.08;
+  const m = box(0.7, 0.14, 1.5, STD({ map: T, emissive: 0xffffff, emissiveMap: T, emissiveIntensity: 0.5, roughness: 0.5 }), t.x, 0.82, t.z, {}); m.rotation.z = 0.08;
 })();
 
 /* ---------- židle a lidé ---------- */
@@ -329,19 +335,19 @@ function tint(g, c) { const col = new THREE.Color(c), n = g.attributes.position.
 const bx = (w, h, d, x, y, z, c) => tint(new THREE.BoxGeometry(w, h, d).translate(x, y, z), c);
 const chairG = mergeGeometries([bx(0.44, 0.06, 0.42, 0, 0.45, 0, 0x27408f), bx(0.43, 0.38, 0.035, 0, 0.72, -0.22, 0x15161a)]
   .concat([[-0.2, 0.18], [0.2, 0.18], [-0.2, -0.2], [0.2, -0.2]].map((l) => bx(0.022, 0.45, 0.022, l[0], 0.22, l[1], 0x9a9da3))));
-const chairM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });
-const cap = (r, l, x, y, z, rx = 0, rz = 0, s = 8) => { const g = new THREE.CapsuleGeometry(r, l, 3, s); g.rotateX(rx); g.rotateZ(rz); g.translate(x, y, z); return g; };
+const chairM = STD({ vertexColors: true, roughness: 0.7 });
+const cap = (r, l, x, y, z, rx = 0, rz = 0, s = LO ? 4 : 6) => { const g = new THREE.CapsuleGeometry(r, l, LO ? 1 : 2, s); g.rotateX(rx); g.rotateZ(rz); g.translate(x, y, z); return g; };
 const sph = (r, x, y, z, w = 12, h = 9) => new THREE.SphereGeometry(r, w, h).translate(x, y, z);
 // sedící: oblečení / kůže / vlasy
-const sitBody = mergeGeometries([(() => { const g = new THREE.CapsuleGeometry(0.17, 0.26, 4, 12); g.scale(1.05, 1, 0.68); g.translate(0, 0.78, -0.02); return g; })(),
-  cap(0.052, 0.22, -0.215, 0.86, 0.03, -0.25, -0.12), cap(0.052, 0.22, 0.215, 0.86, 0.03, -0.25, 0.12), cap(0.045, 0.2, -0.2, 0.76, 0.17, 1.35), cap(0.045, 0.2, 0.2, 0.76, 0.17, 1.35), cap(0.08, 0.28, -0.1, 0.53, 0.16, 1.57), cap(0.08, 0.28, 0.1, 0.53, 0.16, 1.57)]);
-const headG = () => { const g = new THREE.SphereGeometry(0.1, 14, 11); g.scale(0.92, 1.18, 1); return g; };
-const sitSkin = mergeGeometries([headG().translate(0, 1.2, 0), new THREE.CylinderGeometry(0.045, 0.055, 0.12, 8).translate(0, 1.07, -0.01), sph(0.04, -0.18, 0.79, 0.3, 8, 6), sph(0.04, 0.18, 0.79, 0.3, 8, 6)].map((g) => g));
-const hairShort = (() => { const g = new THREE.SphereGeometry(0.108, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.52); g.scale(0.95, 1.18, 1.03); g.rotateX(-0.42); return g; })();
-const hairLong = mergeGeometries([hairShort.clone(), (() => { const g = new THREE.CapsuleGeometry(0.088, 0.17, 3, 10); g.scale(1.05, 1, 0.5); g.translate(0, -0.1, -0.075); return g; })()]);
+const sitBody = mergeGeometries([(() => { const g = new THREE.CapsuleGeometry(0.17, 0.26, LO ? 2 : 3, LO ? 8 : 12); g.scale(1.05, 1, 0.68); g.translate(0, 0.78, -0.02); return g; })(),
+  cap(0.052, 0.22, -0.215, 0.86, 0.03, -0.25, -0.12), cap(0.052, 0.22, 0.215, 0.86, 0.03, -0.25, 0.12), cap(0.045, 0.2, -0.2, 0.76, 0.17, 1.35), cap(0.045, 0.2, 0.2, 0.76, 0.17, 1.35)]);
+const headG = () => { const g = new THREE.SphereGeometry(0.1, LO ? 8 : 12, LO ? 6 : 9); g.scale(0.92, 1.18, 1); return g; };
+const sitSkin = mergeGeometries([headG().translate(0, 1.2, 0), new THREE.CylinderGeometry(0.045, 0.055, 0.12, 6, 1, true).translate(0, 1.07, -0.01), sph(0.04, -0.18, 0.79, 0.3, 5, 4), sph(0.04, 0.18, 0.79, 0.3, 5, 4)].map((g) => g));
+const hairShort = (() => { const g = new THREE.SphereGeometry(0.108, LO ? 8 : 12, LO ? 4 : 6, 0, Math.PI * 2, 0, Math.PI * 0.52); g.scale(0.95, 1.18, 1.03); g.rotateX(-0.42); return g; })();
+const hairLong = mergeGeometries([hairShort.clone(), (() => { const g = new THREE.CapsuleGeometry(0.088, 0.17, 2, LO ? 6 : 8); g.scale(1.05, 1, 0.5); g.translate(0, -0.1, -0.075); return g; })()]);
 const SUIT = [0x15171d, 0x1c2233, 0x23252b, 0x2b2320, 0x101114], DRESS = [0x6d1428, 0x123a3f, 0x24346b, 0x4b2359, 0xb08a4a, 0x8f2f45, 0x1d4a36, 0x15151b, 0xa8b7c9];
 const SKIN = [0xe9bd9c, 0xd9a582, 0xf0cdb2, 0xc18e68], HAIR = [0x1b130d, 0x3a2416, 0x6a4526, 0xa67c48, 0x2a2725, 0x8a8580];
-const clothMat = new THREE.MeshStandardMaterial({ roughness: 0.65 }), skinMat = new THREE.MeshStandardMaterial({ roughness: 0.6 }), hairMat = new THREE.MeshStandardMaterial({ roughness: 0.75 });
+const clothMat = STD({ roughness: 0.65 }), skinMat = STD({ roughness: 0.6 }), hairMat = STD({ roughness: 0.75 });
 const folk = new THREE.Group(); scene.add(folk);
 let seatedMeshes = [], chairMesh = null, seatIndex = {};
 function buildSeats() {
@@ -359,7 +365,7 @@ function buildSeats() {
     }
   });
   chairMesh = inst(chairG, chairM, chairs, { cast: true });
-  const mb = inst(sitBody, clothMat, body, { cast: true, to: folk }), ms = inst(sitSkin, skinMat, skin, { to: folk }), a = inst(hairShort, hairMat, hs, { to: folk }), b = inst(hairLong, hairMat, hl, { to: folk });
+  const mb = inst(sitBody, clothMat, body, { cast: !LO, to: folk }), ms = inst(sitSkin, skinMat, skin, { to: folk }), a = inst(hairShort, hairMat, hs, { to: folk }), b = inst(hairLong, hairMat, hl, { to: folk });
   seatedMeshes = [mb, ms, a, b];
   Object.values(seatIndex).forEach((v) => { v.meshes = [[mb, v[0]], [ms, v[0]], [v[1] === hl ? b : a, v[2]]]; });
   renderer.shadowMap.needsUpdate = true;
@@ -413,9 +419,9 @@ key.shadow.mapSize.set(MOBILE ? 1024 : 2048, MOBILE ? 1024 : 2048); key.shadow.b
 scene.add(key);
 const pl = (c, i, d, x, y, z) => { const l = new THREE.PointLight(c, i, d, 1.6); l.position.set(x, y, z); scene.add(l); return l; };
 [[490, 478], [545, 505], [715, 482], [772, 505]].forEach((q) => pl(0xffa869, 13, 14, X(q[0]), 2.6, Z(q[1])));
-pl(0xffb870, 12, 12, X(748), 2.6, Z(340)); pl(0x6fb2ff, 14, 14, X(630), 2.7, Z(412));
+pl(0xffb870, 12, 12, X(748), 2.6, Z(340)); if (!LO) pl(0x6fb2ff, 14, 14, X(630), 2.7, Z(412));
 const stageL = new THREE.SpotLight(0xffc27a, 170, 24, 0.5, 0.6, 1.7); stageL.position.set(X(588), 7, Z(SY)); stageL.target.position.set(X(538), 1.4, Z(SY)); scene.add(stageL, stageL.target);
-const danceL = [[0xff6f91, 575, 366], [0x6aa8ff, 606, 405], [0xffc46b, 590, 386]].map(([c, x, y]) => { const l = new THREE.SpotLight(c, 70, 14, 0.5, 0.8, 1.6); l.position.set(X(x), 7.3, Z(y)); scene.add(l, l.target); return l; });
+const danceL = [[0xff6f91, 575, 366], [0x6aa8ff, 606, 405], [0xffc46b, 590, 386]].slice(0, LO ? 1 : 3).map(([c, x, y]) => { const l = new THREE.SpotLight(c, 70, 14, 0.5, 0.8, 1.6); l.position.set(X(x), 7.3, Z(y)); scene.add(l, l.target); return l; });
 // svítidla a řetězy – vidět jen zevnitř
 const inside = new THREE.Group(); scene.add(inside);
 const lampM = glow(0xfff0d2), lamp = new THREE.CylinderGeometry(0.2, 0.2, 0.03, 20), lamps = [];
