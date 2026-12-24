@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Ples v Ideonu | minihra</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --gold:#e2bd6a; --ink:#f6efe0; --mut:#b3a88f; --card:rgba(14,12,9,.88); --line:rgba(226,189,106,.28); }
+  * { box-sizing:border-box; margin:0; }
+  html, body { height:100%; background:#0a0907; color:var(--ink); font:500 15px/1.45 Montserrat, system-ui, sans-serif; overflow:hidden; }
+  #scene { position:fixed; inset:0; }
+  #scene canvas { display:block; width:100%; height:100%; touch-action:none; cursor:grab; }
+  button, select { font:inherit; color:inherit; }
+  button { cursor:pointer; }
+  button:focus-visible, select:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
+  .btn { background:rgba(255,255,255,.07); border:1px solid var(--line); border-radius:9px; padding:10px 14px; min-height:42px; }
+  .btn:hover { border-color:var(--gold); }
+  .btn.on { background:rgba(226,189,106,.2); border-color:var(--gold); }
+  .btn.main { background:var(--gold); color:#1a1307; border-color:var(--gold); font-weight:700; }
+  #top { position:fixed; left:0; right:0; top:0; display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:14px 16px 26px;
+    background:linear-gradient(rgba(6,5,3,.85), transparent); pointer-events:none; }
+  #top > * { pointer-events:auto; }
+  #top h1 { font:600 20px/1.2 Cinzel, Georgia, serif; color:var(--gold); margin-right:auto; }
+  #top select { background:#17130c; border:1px solid var(--line); border-radius:9px; padding:9px 12px; min-height:42px; max-width:230px; }
+  #card { position:fixed; left:16px; bottom:16px; width:330px; max-width:calc(100vw - 32px); background:var(--card); border:1px solid var(--line);
+    border-radius:14px; padding:16px; backdrop-filter:blur(8px); }
+  #card h2 { font:600 22px/1.2 Cinzel, Georgia, serif; color:var(--gold); }
+  #card p { color:var(--mut); margin-top:4px; }
+  .seats { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin:12px 0; }
+  .seats .t { grid-column:1/-1; text-align:center; background:#efe6d2; color:#3a2f1a; border-radius:5px; font-weight:600; font-size:13px; padding:5px; }
+  .seats button { border-radius:8px; border:1px solid var(--gold); background:rgba(226,189,106,.14); min-height:42px; font-weight:600; }
+  .seats button.full { border-color:rgba(255,255,255,.16); background:rgba(255,255,255,.05); color:var(--mut); }
+  .seats button.cur { background:var(--gold); color:#1a1307; border-color:var(--gold); }
+  .see { list-style:none; padding:0; margin:12px 0; display:grid; gap:6px; }
+  .see li { display:flex; justify-content:space-between; gap:12px; border-bottom:1px solid rgba(255,255,255,.08); padding-bottom:6px; }
+  .see b { font-weight:600; text-align:right; }
+  .ok { color:#9fd6a0; } .mid { color:#f0cf7c; } .no { color:#ef9a86; }
+  .rowb { display:flex; gap:8px; flex-wrap:wrap; }
+  .rowb .btn { flex:1; padding-left:8px; padding-right:8px; }
+  #load { position:fixed; inset:0; display:grid; place-items:center; background:#0a0907; color:var(--gold); font:600 20px Cinzel, Georgia, serif; text-align:center; padding:24px; }
+  #load[hidden] { display:none; }
+  #real { position:fixed; inset:0; overflow:hidden; opacity:0; visibility:hidden; transition:opacity .9s ease, visibility 0s .9s; background:#0a0907; }
+  #real.on { opacity:1; visibility:visible; transition:opacity .9s ease; }
+  #real img { width:100%; height:100%; object-fit:cover; display:block; transform:scale(1.12); }
+  #real.on img { animation:settle 9s cubic-bezier(.16,.8,.3,1) forwards; }
+  @keyframes settle { from { transform:scale(1.12); } to { transform:scale(1.01); } }
+  #real span { position:absolute; right:14px; bottom:12px; font-size:12px; color:#e9e0cd; background:rgba(8,7,5,.72); padding:5px 10px; border-radius:7px; max-width:60vw; }
+  #bars { position:fixed; inset:0; pointer-events:none; }
+  #bars::before, #bars::after { content:""; position:absolute; left:0; right:0; height:9vh; background:#000; transition:transform .55s cubic-bezier(.3,.8,.3,1); }
+  #bars::before { top:0; transform:translateY(-100%); } #bars::after { bottom:0; transform:translateY(100%); }
+  .flying #bars::before, .flying #bars::after { transform:none; }
+  #top, #card { transition:opacity .4s ease, transform .5s cubic-bezier(.3,.8,.3,1); }
+  .flying #top { opacity:0; transform:translateY(-14px); } .flying #card { opacity:0; transform:translateY(18px); pointer-events:none; }
+  .foto #top, .foto #card { display:none; }
+  #grade, #hud, #zone, #ban { position:fixed; pointer-events:none; }
+  #grade { inset:0; opacity:0; transition:opacity .6s; background:linear-gradient(200deg, rgba(255,84,140,.2), transparent 45%, rgba(48,84,255,.17)); } .free #grade { opacity:1; }
+  #hud { display:none; left:20px; bottom:20px; } .free #hud { display:block; } .flying #hud { display:none; }
+  #mini { display:block; width:190px; height:190px; border-radius:50%; border:3px solid rgba(255,255,255,.85); }
+  #mis { position:absolute; left:206px; bottom:14px; width:210px; font-weight:700; font-size:17px; line-height:1.25; text-shadow:0 2px 8px #000; } #mis small { display:block; color:#ff8fbd; font-size:13px; font-weight:600; }
+  #zone { right:26px; top:84px; font:italic 700 34px/1.1 Cinzel, Georgia, serif; color:#fff; text-shadow:0 3px 14px #000; opacity:0; transition:opacity .5s; } .free #zone.on { opacity:1; }
+  #ban { left:0; right:0; top:30%; text-align:center; padding:20px 16px; background:linear-gradient(90deg, transparent, rgba(8,5,14,.82) 25%, rgba(8,5,14,.82) 75%, transparent); opacity:0; transform:scale(1.06); transition:opacity .35s, transform .35s; } #ban.on { opacity:1; transform:none; }
+  #ban b { display:block; font:700 46px/1.1 Cinzel, Georgia, serif; color:#ffcf6b; } #ban span { font-size:17px; font-weight:600; }
+  .free #card { left:auto; right:16px; }
+  @media (max-width:700px) { #hud { left:10px; top:104px; bottom:auto; } #mini { width:116px; height:116px; } #mis { left:128px; bottom:auto; top:8px; width:170px; font-size:14px; } #zone { font-size:24px; right:14px; top:236px; } #ban b { font-size:30px; } #ban span { font-size:14px; } .free #card { left:8px; right:8px; } .free #top h1 { display:none; } }
+  #ryt { display:none; position:fixed; left:50%; bottom:18px; transform:translateX(-50%); width:min(640px, calc(100vw - 20px)); touch-action:none; user-select:none; -webkit-user-select:none; }
+  .rytm #ryt { display:block; } .rytm #card, .show #hud, .show #zone, .show #top { display:none !important; } .show #joy { display:none !important; }
+  #rytC { display:block; width:100%; height:62px; border-radius:12px; } #ryt .rt { display:flex; justify-content:space-between; align-items:end; min-height:44px; padding:0 6px 8px; font-weight:700; text-shadow:0 2px 8px #000; } #rytT { font-size:27px; color:#ffcf6b; }
+  #ryt .rk { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:8px; } #ryt .rk button { height:64px; font-size:28px; font-weight:700; border-radius:12px; border:1px solid var(--gold); background:rgba(14,12,9,.85); touch-action:none; } #ryt .rk button:active { background:var(--gold); color:#1a1307; }
+  @media (pointer:coarse) { .show.jdu #joy { display:block !important; } }
+  #joy { display:none; position:fixed; right:22px; bottom:170px; width:124px; height:124px; border-radius:50%; background:rgba(14,12,9,.55); border:1px solid var(--gold); touch-action:none; }
+  #joy i { position:absolute; left:50%; top:50%; width:52px; height:52px; margin:-26px 0 0 -26px; border-radius:50%; background:var(--gold); }
+  @media (pointer:coarse) { .free #joy { display:block; } .flying #joy { display:none; } }
+  #fade { position:fixed; inset:0; background:#000; opacity:0; pointer-events:none; transition:opacity .36s ease; } #fade.on { opacity:1; }
+  .walking #top { opacity:0; pointer-events:none; } .walking #card { width:auto; }
+  .rowb.two { margin-top:12px; display:grid; grid-template-columns:1fr 1fr; }
+  @media (prefers-reduced-motion:reduce) { #real.on img { animation:none; transform:none; } #bars { display:none; } }
+  @media (max-width:700px) {
+    #real span { bottom:auto; top:104px; right:10px; font-size:11px; }
+    #top { padding:10px 10px 22px; gap:8px; } #top h1 { width:100%; font-size:17px; }
+    #card { left:8px; right:8px; bottom:8px; width:auto; max-width:none; padding:12px; }
+    #card h2 { font-size:18px; } .seats { margin:8px 0; } .see { margin:8px 0; gap:3px; } .see li { font-size:14px; padding-bottom:3px; }
+  }
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div id="grade"></div>
+<div id="real"><img id="realImg" alt=""><span>Ilustrace vytvořená AI podle 3D modelu, skutečnost se může lišit</span></div>
+<div id="bars"></div>
+<div id="hud"><canvas id="mini" width="360" height="360" aria-hidden="true"></canvas><div id="mis"></div></div>
+<div id="zone"></div>
+<div id="ban" role="status"></div>
+<div id="ryt"><div class="rt"><b id="rytT"></b><span id="rytP"></span></div><canvas id="rytC" width="1120" height="110" aria-hidden="true"></canvas><div class="rk"><button data-k="0" aria-label="Vlevo">←</button><button data-k="1" aria-label="Nahoru">↑</button><button data-k="2" aria-label="Dolů">↓</button><button data-k="3" aria-label="Vpravo">→</button></div></div>
+<div id="fade"></div>
+<div id="joy" aria-label="Joystick pro chůzi"><i></i></div>
+<div id="top">
+  <h1>Ples v Ideonu</h1>
+  <select id="pick" aria-label="Vyber stůl"><option value="">Vyber stůl</option></select>
+  <button class="btn on" id="bPeople" aria-pressed="true">Plný sál</button>
+  <button class="btn on" id="bSound" title="Přepnout hudbu nebo vypnout zvuk">♪ Valčík</button>
+</div>
+<div id="card" aria-live="polite"></div>
+<div id="load">Připravuju sál…</div>
+<script src="config.js?v=25"></script>
+<script src="plan.js?v=30"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module" src="pohled.mjs?v=17"></script>
+</body>
+</html>

@@ -511,7 +511,7 @@ let mode = "over", sel = null, seat = 1, yaw = 0, pitch = 0, fov = 62, flying = 
 const E = new THREE.Euler(0, 0, 0, "YXZ");
 const aim = (from, to) => { const d = new THREE.Vector3().subVectors(to, from); return [Math.atan2(-d.x, -d.z), Math.atan2(d.y, Math.hypot(d.x, d.z))]; };
 function setMode(m) {
-  mode = m; const over = m === "over"; arrive.visible = !over; document.body.classList.toggle("free", m === "free"); avatarShow(m === "free"); if (m !== "free") { canvas.style.filter = ""; barfStop(); }
+  mode = m; const over = m === "over"; arrive.visible = !over; document.body.classList.toggle("free", m === "free"); avatarShow(m === "free"); if (m !== "free") { canvas.style.filter = ""; barfStop(); if (SHOW.on) showEnd(); }
   inside.visible = !over; marks.visible = over; beams.visible = true; ring.visible = over && !!sel && !SEL; if (SEL) { folk.visible = !over; marks.visible = false; renderer.shadowMap.needsUpdate = true; } if (m === "seat") photoShow(); else photoHide();
   slabM.transparent = over; slabM.opacity = over ? 0.35 : 1; slabM.depthWrite = !over; slabM.needsUpdate = true;
   orbit.enabled = over && !flying;
@@ -661,6 +661,7 @@ function tryMove(dx, dy) {
   FR.x = nx; FR.y = ny; FR.h = f; return true;
 }
 function stepFree(now) {
+  if (SHOW.on && showStep(now)) return;
   const dt = Math.min(0.25, Math.max(0, (now - FR.last) / 1000)); FR.last = now;
   const turn = (keys.l || 0) - (keys.r || 0); if (turn) { yaw += turn * 1.9 * Math.max(dt, FR.pulse); dirty = Math.max(dirty, 2); }
   // joystick do strany otáčí pohled (jemně u středu, rychleji u kraje), úkrok jen malý
@@ -706,24 +707,24 @@ let dataState = "load";
 const word = (k) => k >= 0.7 ? ["ok", "vidíš dobře"] : k >= 0.2 ? ["mid", "vidíš jen část"] : ["no", "nevidíš"];
 const freeTxt = (t) => dataState !== "ok" ? (dataState === "load" ? "Načítám obsazenost…" : "Obsazenost se nepodařilo načíst.") : free(t) ? "Volných míst: " + free(t) + " z " + t.cap : "Stůl je plný";
 function card() {
-  dirty = 3; if (SEL) return sheet();
+  dirty = 3; if (SEL) return sheet(); if (SHOW.on) return showCard();
   const c = $("card"), t = sel && tables[sel];
   if (place === "free") {
     const n = FR.near && tables[FR.near];
     c.innerHTML = "<h2>" + (n ? "Stůl " + FR.near : FR.zone) + "</h2><p>" + (n ? freeTxt(n) : FR.zone === "Bar" ? barTxt() : MOBILE ? "Kolečkem jdeš a zatáčíš, tažením po obrazu se rozhlížíš." : "Chodíš klávesami W A S D nebo šipkami, tažením myši se rozhlížíš. Shift = běh, V = pohled, C = postava, E = sednout.") + '</p><div class="rowb" style="margin-top:10px">' +
-      (n ? '<button class="btn main" data-a="sitnear">Sednout si</button>' : FR.zone === "Bar" ? '<button class="btn main" data-a="drink">Dát si drink</button><button class="btn" data-a="water">Voda</button>' : "") + (DR.lvl >= 2.5 ? '<button class="btn" data-a="barf">Vyblít se</button>' : "") + '<button class="btn" data-a="view">' + (tpv ? "Pohled z očí" : "Pohled zezadu") + '</button><button class="btn" data-a="ava">Postava</button><button class="btn" data-a="plan">Plánek</button></div>';
+      (n ? '<button class="btn main" data-a="sitnear">Sednout si</button>' : FR.zone === "Bar" ? '<button class="btn main" data-a="drink">Dát si drink</button><button class="btn" data-a="water">Voda</button>' : "") + (DR.lvl >= 2.5 ? '<button class="btn" data-a="barf">Vyblít se</button>' : "") + '<button class="btn" data-a="view">' + (tpv ? "Pohled z očí" : "Pohled zezadu") + '</button><button class="btn" data-a="ava">Postava</button><button class="btn" data-a="plan">Plánek</button><button class="btn" data-a="show">Večer maturanta</button></div>';
     return;
   }
   if (place) {
     const hb = HALLS.filter((h) => h[0] !== place).map((h) => '<button class="btn" data-a="hall" data-h="' + h[0] + '">' + h[1] + "</button>").join("");
     if (place === "walk") c.innerHTML = '<div class="rowb"><button class="btn" data-a="skip">Přeskočit chůzi</button></div>';
-    else if (place === "foyer") c.innerHTML = '<h2>Vítej v Ideonu</h2><p>Jsi ve foyer. Kam půjdeš?</p><div class="rowb two">' + hb + '</div><div class="rowb" style="margin-top:8px"><button class="btn main" data-a="free">Chodit volně</button><button class="btn" data-a="plan">Plánek stolů</button></div>';
+    else if (place === "foyer") c.innerHTML = '<h2>Vítej v Ideonu</h2><p>Jsi ve foyer. Kam půjdeš?</p><div class="rowb two">' + hb + '</div><div class="rowb" style="margin-top:8px"><button class="btn main" data-a="free">Chodit volně</button><button class="btn main" data-a="show">Hrát jako maturant</button><button class="btn" data-a="plan">Plánek stolů</button></div>';
     else c.innerHTML = "<h2>" + HALLS.find((h) => h[0] === place)[1] + '</h2><p>Takhle to uvidíš, až vejdeš.</p><div class="rowb" style="margin-top:12px"><button class="btn main" data-a="free">Chodit volně</button><button class="btn" data-a="here">Sednout si</button></div><div class="rowb" style="margin-top:8px"><button class="btn" data-a="foyer">Zpět do foyer</button><button class="btn" data-a="plan">Plánek stolů</button></div>';
     return;
   }
   if (!t) {
     c.innerHTML = "<h2>Vyber si stůl</h2><p>Klepni na kuličku nad stolem nebo ho najdi v seznamu nahoře. Zlatá = je tam volno, šedá = plno.</p>" +
-      '<div class="rowb" style="margin-top:12px"><button class="btn main" data-a="arrive">Projít se Ideonem</button></div>' +
+      '<div class="rowb" style="margin-top:12px"><button class="btn main" data-a="arrive">Projít se Ideonem</button><button class="btn" data-a="show">Hrát jako maturant</button></div>' +
       (photos.length ? '<div class="rowb" style="margin-top:12px">' + photos.map((p, i) => '<button class="btn" data-a="demo" data-i="' + i + '">' + p.nazev + "</button>").join("") + "</div>" : "");
     $("pick").value = ""; return;
   }
@@ -768,6 +769,8 @@ $("card").addEventListener("click", (e) => {
   if (a.dataset.a === "drink") return drink();
   if (a.dataset.a === "water") return water();
   if (a.dataset.a === "barf") return barf();
+  if (a.dataset.a === "show") return startShow(0);
+  if (a.dataset.a.indexOf("sh-") === 0) return showAct(a.dataset.a.slice(3));
   if (a.dataset.a === "view") return setView();
   if (a.dataset.a === "ava") return nextAvatar();
   if (a.dataset.a === "free") { standing = false; return startFree(); }
@@ -973,6 +976,7 @@ let banT = 0;
 function missionDone() { const m = MISSIONS[MIS.i]; if (!m) return; sfx("win"); MIS.i++; $("ban").innerHTML = "<b>Mise splněna</b><span>" + (MIS.i < MISSIONS.length ? m[0] : "Máš hotové všechny mise. Uvidíme se 30. 1. v Ideonu.") + "</span>"; $("ban").classList.add("on"); clearTimeout(banT); banT = setTimeout(() => $("ban").classList.remove("on"), 3400); missionShow(); }
 function missionSit() { if (MIS.i === MISSIONS.length - 1) missionDone(); }
 function missionStep() {
+  if (SHOW.on) return;
   const m = MISSIONS[MIS.i]; if (m && m[1] && Math.abs(FR.h - m[3]) < 0.6 && Math.hypot(FR.x - m[1], FR.y - m[2]) < m[4]) missionDone();
   marker.rotation.y = performance.now() / 700; mkA.position.y = 2.35 + Math.sin(performance.now() / 350) * 0.08;
 }
@@ -1062,6 +1066,9 @@ function sfx(n) {
   if (n === "drink") { tone(2250, t, 0.5, "sine", 0.1, F); tone(3380, t + 0.01, 0.35, "sine", 0.06, F); [0.35, 0.6, 0.85].forEach((q) => tone(170, t + q, 0.12, "sine", 0.3, F, 320)); }
   if (n === "hic") tone(310, t, 0.09, "triangle", 0.2, F, 780);
   if (n === "barf") { tone(120, t, 0.5, "sawtooth", 0.16, F, 75); [0.45, 0.85, 1.3].forEach((q, i) => { hiss(t + q, 0.42, 0.42 - i * 0.08, "lowpass", 750 - i * 120, F); tone(150 - i * 15, t + q, 0.36, "sawtooth", 0.13, F, 62); }); [0.95, 1.3, 1.65, 1.9].forEach((q) => hiss(t + q, 0.12, 0.2, "bandpass", 1100, F)); }
+  if (n === "clap") for (let i = 0; i < 70; i++) hiss(t + Math.random() * 2.8, 0.035, 0.05 + Math.random() * 0.06, "bandpass", 1100 + Math.random() * 1300, F);
+  if (n === "ok") tone(880, t, 0.09, "triangle", 0.1, F);
+  if (n === "bad") tone(150, t, 0.16, "sawtooth", 0.07, F, 95);
   if (n === "out") tone(420, t, 1.3, "sawtooth", 0.09, F, 48);
 }
 const ambPlay = (on) => (AU.amb || []).forEach((a) => { if (!on) a.el.pause(); else if (a.el.paused) { const p = a.el.play(); if (p) p.catch(() => {}); } });
@@ -1232,6 +1239,149 @@ function selInit() {
   if (KROK[0] && HALLS.some((h) => h[0] === KROK[0])) selHall(KROK[0]); if (tables[Q.get("u")]) selTable(Q.get("u"));
 }
 
+/* ---------- VEČER MATURANTA v17: předtančení, šerpování, tanec s rodiči, půlnočka ---------- */
+const SHOW = { on: false, i: 0, phase: "intro", T: 0, last: 0, t0: 0, notes: [], pts: 0, res: [], sash: false, kick: 0, slip: 0, given: false, say: "", sayT: 0 };
+const ACTS = [
+  { name: "Předtančení", song: 0, n: 20, gap: 1.0465, text: "Celý sál se dívá. Když šipka dojede do kroužku, zmáčkni ji." },
+  { name: "Šerpování", text: "Třídní čte jména. Až uslyšíš svoje, dojdi si pro šerpu." },
+  { name: "Tanec s rodiči", song: 0, n: 12, gap: 1.0465, text: "Teď vyzvi k tanci mámu nebo tátu." },
+  { name: "Půlnoční překvapení", song: 1, n: 26, gap: 1, text: "Půlnoc. Hraje disco a jde se na pódium večera." }
+];
+const cast = new THREE.Group(); cast.visible = false; scene.add(cast);
+const grads = SEL ? [] : Array.from({ length: 10 }, (_, i) => { const p = person(i % 2 === 1, false), q = sash(i % 2 === 1); p.add(q); p.userData.sash = q; cast.add(p); return p; });
+const teacher = person(true, true), gift = sash(true); gift.position.set(0, 0.1, 0.42); teacher.add(gift); cast.add(teacher);
+const parents = [person(true, true), person(false, true)]; parents.forEach((p) => { p.children[3].material = solid(0x8a8580, hairMat); cast.add(p); });
+const CN = LO ? 70 : 160, conf = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.07, 0.045), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), CN), confP = []; conf.frustumCulled = false; conf.visible = false; scene.add(conf);
+for (let i = 0; i < CN; i++) { conf.setColorAt(i, new THREE.Color([0xffcf6b, 0xffffff, 0xd01f5b, 0x5fa8ff][i % 4])); confP.push({ x: 0, y: -1, z: 0, v: 1, r: 0 }); }
+function confetti(x, z) { confP.forEach((q) => { q.x = x + (Math.random() - 0.5) * 6; q.z = z + (Math.random() - 0.5) * 6; q.y = 3.2 + Math.random() * 3; q.v = 0.8 + Math.random() * 0.9; q.r = Math.random() * 6; }); conf.visible = true; }
+const CX = X(FX), CZ = Z(SY), KEYSYM = ["←", "↑", "↓", "→"];
+const partner = () => SHOW.i === 2 ? parents[avatars[avaI].lady ? 1 : 0] : avatars[avaI ^ 1].g;
+function sashes() {
+  avatars.forEach((a) => { a.g.children[4].visible = !SHOW.on || SHOW.sash; });
+  movers.forEach((m) => m.g.children.forEach((p) => { p.children[p.children.length - 1].visible = !SHOW.on || SHOW.sash; }));
+  grads.forEach((p, i) => { p.userData.sash.visible = SHOW.sash || (SHOW.i === 1 && i < 7); });
+}
+function startShow(i) {
+  if (SHOW.on) showEnd();
+  DR.lvl = 0; barfStop(); canvas.style.filter = ""; folk.visible = true; toggle($("bPeople"), true); tpv = true;
+  startFree(616, 386, 0, Math.PI / 2); Object.assign(SHOW, { on: true, res: [] }); document.body.classList.add("show"); setAct(i);
+}
+function setAct(i) {
+  Object.assign(SHOW, { i, phase: "intro", T: 0, last: performance.now(), notes: [], pts: 0, sash: i > 1, given: false, kick: 0, slip: 0 });
+  cast.visible = true; gift.visible = true; conf.visible = false; document.body.classList.remove("rytm", "jdu"); sashes(); card(); dirty = 4;
+}
+function showEnd() {
+  SHOW.on = false; cast.visible = false; conf.visible = false; avatars.forEach((a) => { a.g.visible = false; }); movers.forEach((m) => { m.g.visible = true; });
+  document.body.classList.remove("show", "rytm", "jdu"); sashes(); FR.snap = true;
+}
+function showAct(a) {
+  if (a === "ava") { avatars.forEach((q) => { q.g.visible = false; }); avaI = (avaI + 1) % avatars.length; dirty = 4; return; }
+  if (a === "end") { showEnd(); return startFree(600, 424, 0, 0); }
+  if (a === "again") return setAct(SHOW.i);
+  if (a === "restart") return startShow(0);
+  if (a === "next") { if (SHOW.i < 3) return setAct(SHOW.i + 1); SHOW.phase = "final"; sfx("win"); confetti(CX, CZ); return card(); }
+  if (a !== "go") return;
+  const A = ACTS[SHOW.i], now = performance.now(); SHOW.last = now;
+  if (SHOW.i === 1) {
+    SHOW.phase = "walk"; document.body.classList.add("jdu"); Object.keys(keys).forEach((k) => { keys[k] = 0; });
+    Object.assign(FR, { x: 616, y: 386, h: 0, last: now, snap: true, jx: 0, jy: 0, dir: -Math.PI / 2, face: -Math.PI / 2 }); yaw = Math.PI / 2; pitch = 0; fov = innerWidth < innerHeight ? 78 : 66;
+    marker.position.set(X(565), 0, CZ); sfx("clap"); banner("Teď jsi na řadě", "Třídní právě přečetla tvoje jméno."); return card();
+  }
+  SHOW.phase = "play"; SHOW.t0 = now + 3200; SHOW.pts = 0; SHOW.say = "Připrav se"; SHOW.sayT = now + 2600;
+  let k = -1; SHOW.notes = Array.from({ length: A.n }, (_, i) => { let q = Math.floor(Math.random() * 4); if (q === k) q = (q + 1) % 4; k = q; return { t: SHOW.t0 + (i + 1) * A.gap * 1000, k: q, r: 0 }; });
+  if (AU.song !== 2) { AU.song = A.song; AU.step = 0; if (AU.ctx) AU.next = AU.ctx.currentTime + 3.2; songLabel(); }
+  document.body.classList.add("rytm"); card();
+}
+function hit(k) {
+  if (SHOW.phase !== "play") return; const now = performance.now(); let b = null;
+  SHOW.notes.forEach((n) => { if (!n.r && Math.abs(n.t - now) < 380 && (!b || Math.abs(n.t - now) < Math.abs(b.t - now))) b = n; }); if (!b) return;
+  const d = Math.abs(b.t - now); SHOW.sayT = now + 600;
+  if (b.k !== k) { b.r = -1; SHOW.slip = 1; SHOW.say = "Vedle"; sfx("bad"); return; }
+  b.r = d < 150 ? 2 : 1; SHOW.pts += b.r; SHOW.kick = b.r; SHOW.say = b.r === 2 ? "Skvěle" : "Dobře"; sfx("ok");
+}
+function finishAct() {
+  const p = Math.round(SHOW.pts / (ACTS[SHOW.i].n * 2) * 100); SHOW.res[SHOW.i] = p; SHOW.phase = "result"; SHOW.T = 0; document.body.classList.remove("rytm"); sfx("clap"); if (p >= 55) confetti(CX, CZ); card();
+}
+function showCard() {
+  const A = ACTS[SHOW.i], c = $("card"), p = SHOW.res[SHOW.i], b = (a, t, m) => '<button class="btn' + (m ? " main" : "") + '" data-a="sh-' + a + '">' + t + "</button>", row = (h) => '<div class="rowb" style="margin-top:12px">' + h + "</div>";
+  if (SHOW.phase === "intro") c.innerHTML = "<h2>" + A.name + "</h2><p>" + (SHOW.i + 1) + ". část ze 4. " + A.text + "</p>" + row(b("go", "Začít", 1) + b("ava", "Postava") + b("end", "Odejít"));
+  else if (SHOW.phase === "walk") c.innerHTML = "<h2>Šerpování</h2><p>Dojdi k třídní, stojí před pódiem u růžové značky.</p>";
+  else if (SHOW.phase === "result") c.innerHTML = "<h2>" + (SHOW.i === 1 ? "Šerpa je tvoje" : p + " %") + "</h2><p>" + (SHOW.i === 1 ? "Oficiálně maturant. Sál tleská." : p >= 85 ? "Sál stojí a tleská." : p >= 55 ? "Povedlo se, potlesk je zasloužený." : "Pár kroků uteklo, ale nikdo si toho nevšiml.") + "</p>" + row(b("next", SHOW.i < 3 ? "Dál: " + ACTS[SHOW.i + 1].name : "Konec večera", 1) + b("again", "Znovu"));
+  else if (SHOW.phase === "final") { const r = SHOW.res.filter((q, i) => i !== 1 && q !== undefined), m = r.length ? Math.round(r.reduce((x, y) => x + y, 0) / r.length) : 0; c.innerHTML = "<h2>Večer je za tebou</h2><p>Taneční forma: " + m + " %. Uvidíme se 30. 1. v Ideonu.</p>" + row(b("restart", "Hrát znovu", 1) + b("end", "Chodit volně")); }
+  else c.innerHTML = "";
+}
+function drawNotes(now) {
+  const c = $("rytC"), g = c.getContext("2d"), w = c.width, h = c.height, tx = 90; g.clearRect(0, 0, w, h);
+  g.fillStyle = "rgba(10,7,16,.8)"; g.fillRect(0, 0, w, h); g.textAlign = "center"; g.textBaseline = "middle";
+  g.strokeStyle = "#ffcf6b"; g.lineWidth = 6; g.beginPath(); g.arc(tx, h / 2, 42, 0, 7); g.stroke();
+  SHOW.notes.forEach((n) => { const x = tx + (n.t - now) * 0.3; if (n.r > 0 || x < -40 || x > w + 40) return; g.fillStyle = n.r < 0 ? "#6b5560" : ["#ff7fb0", "#ffcf6b", "#7fc4ff", "#8fe3a8"][n.k]; g.beginPath(); g.arc(x, h / 2, 34, 0, 7); g.fill(); g.fillStyle = "#140d18"; g.font = "700 40px Montserrat, Arial, sans-serif"; g.fillText(KEYSYM[n.k], x, h / 2 + 2); });
+  $("rytT").textContent = now < SHOW.sayT ? SHOW.say : ""; $("rytP").textContent = SHOW.pts + " b.";
+}
+// scéna tance: moje dvojice uprostřed, ostatní v kruhu nebo v řadách
+function danceScene(T, go) {
+  const av = avatars[avaI], pg = partner(), disco = SHOW.i === 3, k = SHOW.kick, sl = SHOW.slip;
+  movers.forEach((m, i) => { m.g.visible = !disco && i < 8; if (!m.g.visible) return; const a = i / 8 * Math.PI * 2 + T * 0.28, r = 3.25 + Math.sin(T * 0.6) * 0.3; m.g.position.set(CX + Math.cos(a) * r, 0.03 + Math.abs(Math.sin(T * 3)) * 0.03, CZ + Math.sin(a) * r); m.g.rotation.y = go ? T * 1.5 + i : -a; });
+  teacher.visible = false; parents.forEach((p) => { p.visible = p === pg; });
+  grads.forEach((p, i) => { p.visible = disco; if (!disco) return; const row = Math.floor(i / 5); p.position.set(CX - 1.4 - row * 1.3, Math.abs(Math.sin(T * Math.PI)) * 0.09 * (go ? 1 : 0.2), CZ + (i % 5 - 2) * 1.25 + (row ? 0.5 : 0) + Math.sin(T * Math.PI / 2) * 0.25); p.rotation.y = Math.PI / 2 + (go ? Math.sin(T * Math.PI) * 0.35 : 0); });
+  avatars.forEach((a) => { a.g.visible = a === av || a.g === pg; }); av.legs.forEach((l, i) => { l.rotation.x = go ? Math.sin(T * 6 + i * Math.PI) * 0.22 : 0; });
+  if (disco) {
+    const up = go ? -1.7 - Math.abs(Math.sin(T * Math.PI)) * 0.9 - k * 0.2 : -0.2; pg.position.set(CX + 0.5, Math.abs(Math.sin(T * Math.PI)) * 0.07, CZ + 1.15); pg.rotation.set(0, Math.PI / 2 + Math.sin(T * Math.PI) * 0.3, 0);
+    av.g.position.set(CX + 0.7, Math.abs(Math.sin(T * Math.PI)) * 0.08 + k * 0.09, CZ - 0.1); av.g.rotation.set(sl * 0.35, Math.PI / 2 + (go ? Math.sin(T * Math.PI) * 0.35 : 0) + k * k * 1.57, 0);
+    av.arms[0].rotation.set(up, 0, -0.15); av.arms[1].rotation.set(go ? -1.7 - Math.abs(Math.cos(T * Math.PI)) * 0.9 : -0.2, 0, 0.15);
+  } else {
+    const w = go ? T * 1.5 : T * 0.15, dx = Math.sin(w), dz = Math.cos(w), y = 0.03 + Math.abs(Math.sin(T * 3)) * 0.03 + k * 0.03;
+    av.g.position.set(CX - dx * 0.33, y, CZ - dz * 0.33); av.g.rotation.set(sl * 0.25, w, sl * 0.12); pg.position.set(CX + dx * 0.33, y, CZ + dz * 0.33); pg.rotation.set(0, w + Math.PI, 0);
+    av.arms[0].rotation.set(-1.25, 0, 0.1); av.arms[1].rotation.set(-1.45, 0, -0.1);
+  }
+  const o = avatars[avaI ^ 1]; if (o.g === pg) { o.arms[0].rotation.set(disco ? -2.2 : -1.25, 0, 0.1); o.arms[1].rotation.set(disco ? -2.2 : -1.45, 0, -0.1); }
+}
+function sashScene(T) {
+  const av = avatars[avaI], q = SHOW.phase === "gift" ? T : SHOW.phase === "result" ? 9 : 0;
+  movers.forEach((m) => { m.g.visible = false; }); parents.forEach((p) => { p.visible = false; });
+  grads.forEach((p, i) => { p.visible = true; const south = i % 2; p.position.set(X(570 + Math.floor(i / 2) * 9), 0, Z(south ? 407 : 365)); p.rotation.set(0, south ? Math.PI : 0, Math.sin(performance.now() / 900 + i) * 0.02); });
+  teacher.visible = true; teacher.position.set(X(557), 0, CZ); teacher.rotation.set(q > 0.5 && q < 2 ? 0.14 : 0, Math.PI / 2, 0);
+  if (SHOW.phase === "walk") return; avatars.forEach((a) => { a.g.visible = a === av; });
+  const turn = Math.max(0, Math.min(1, (q - 2) / 0.8)), cheer = Math.max(0, Math.min(1, (q - 2.6) / 0.5));
+  av.g.position.set(X(q ? 563.5 : 616), cheer * Math.abs(Math.sin(performance.now() / 260)) * 0.06, CZ); av.g.rotation.set(0, -Math.PI / 2 + turn * Math.PI, 0);
+  av.legs.forEach((l) => { l.rotation.x = 0; }); av.arms[0].rotation.set(-2.7 * cheer, 0, -0.12 - cheer * 0.2); av.arms[1].rotation.set(-2.7 * cheer, 0, 0.12 + cheer * 0.2);
+}
+function showCam(px, py, pz, tx, ty, tz) { camera.position.set(px, py, pz); camera.lookAt(tx, ty, tz); const f = innerWidth < innerHeight ? 74 : 54; if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } fov = f; }
+function showStep(now) {
+  const dt = Math.min(0.25, Math.max(0, (now - SHOW.last) / 1000)); SHOW.last = now; SHOW.T += dt; dirty = Math.max(dirty, 2);
+  SHOW.kick = Math.max(0, SHOW.kick - dt * 2.6); SHOW.slip = Math.max(0, SHOW.slip - dt * 2.4); marker.visible = SHOW.phase === "walk";
+  if (conf.visible) { confP.forEach((q, i) => { if (q.y > 0.05) { q.y -= q.v * dt; q.r += dt * 4; } D.position.set(q.x + Math.sin(q.r) * 0.1, Math.max(0.05, q.y), q.z); D.rotation.set(q.r, q.r * 0.7, 0); D.scale.setScalar(1); D.updateMatrix(); conf.setMatrixAt(i, D.matrix); }); conf.instanceMatrix.needsUpdate = true; }
+  if (SHOW.i === 1 && SHOW.phase !== "final") {
+    sashScene(SHOW.T);
+    if (SHOW.phase === "walk") {
+      marker.rotation.y = now / 700; if (FR.x < 567 && Math.abs(FR.y - 386) < 12) { SHOW.phase = "gift"; SHOW.T = 0; document.body.classList.remove("jdu"); FR.jx = FR.jy = 0; card(); } else return false;
+    }
+    if (SHOW.phase === "gift") {
+      if (SHOW.T > 1.5 && !SHOW.given) { SHOW.given = true; SHOW.sash = true; gift.visible = false; sashes(); sfx("win"); sfx("clap"); confetti(X(563), CZ); banner("Šerpa je tvoje", "Od téhle chvíle oficiálně maturant."); }
+      if (SHOW.T > 5) { SHOW.phase = "result"; card(); }
+    }
+    if (SHOW.phase === "intro") showCam(X(622), 2.5, CZ + 1.4, X(565), 1.1, CZ); else { const a = 0.75 - Math.min(5, SHOW.T) * 0.1; showCam(X(561) + Math.cos(a) * 2.7, 1.75, CZ + Math.sin(a) * 2.3, X(561), 1.2, CZ); }
+    return true;
+  }
+  const go = SHOW.phase === "play" && now > SHOW.t0 - 100, T = SHOW.phase === "play" ? Math.max(0, (now - SHOW.t0) / 1000) : SHOW.T; danceScene(T, go || SHOW.phase === "final");
+  const a = SHOW.i === 3 ? Math.sin(SHOW.T * 0.22) * 0.55 : SHOW.T * 0.13 + 0.5, r = SHOW.i === 3 ? 4.9 : 5.1; showCam(CX + Math.cos(a) * r, SHOW.i === 3 ? 2.2 : 2.7, CZ + Math.sin(a) * Math.min(r, 4.6), CX, innerWidth < innerHeight ? 0.7 : 1, CZ);
+  if (SHOW.phase === "play") {
+    if (Q.get("auto") === "1") SHOW.notes.forEach((n) => { if (!n.r && now >= n.t - 60) hit(n.k); });
+    SHOW.notes.forEach((n) => { if (!n.r && now - n.t > 380) { n.r = -1; SHOW.slip = 0.6; SHOW.say = "Uteklo"; SHOW.sayT = now + 500; } });
+    drawNotes(now); if (now > SHOW.notes[SHOW.notes.length - 1].t + 900) finishAct();
+  }
+  return true;
+}
+if ($("ryt")) $("ryt").addEventListener("pointerdown", (e) => { const b = e.target.closest("[data-k]"); if (b) { e.preventDefault(); hit(+b.dataset.k); } });
+addEventListener("keydown", (e) => {
+  if (!SHOW.on || mode !== "free" || /SELECT|INPUT/.test(e.target.tagName) || e.ctrlKey || e.metaKey) return;
+  const own = () => { e.preventDefault(); e.stopImmediatePropagation(); };
+  if (e.key === "Escape") { own(); return showAct("end"); }
+  if (SHOW.phase === "walk") { if (/^(KeyV|KeyC|KeyB|KeyE|KeyG)$/.test(e.code)) own(); return; }
+  if (e.code === "KeyM") return;
+  const k = { ArrowLeft: 0, KeyA: 0, ArrowUp: 1, KeyW: 1, ArrowDown: 2, KeyS: 2, ArrowRight: 3, KeyD: 3 }[e.code || e.key];
+  if (k !== undefined) { own(); if (!e.repeat) hit(k); }
+}, true);
+
 /* ---------- vykreslování ---------- */
 let composer = null;
 if (!MOBILE && (!still || KV === "vysoka")) {
@@ -1255,7 +1405,7 @@ function loop() {
   else if (mode === "over") orbit.update();
   if (still && !flying) { if (dirty <= 0) return; dirty--; }
   if (folk.visible) {
-    movers.forEach((m) => { m.g.position.set(m.x + Math.sin(t * 0.3 + m.ph) * 0.45, 0.03 + Math.abs(Math.sin(t * 2.4 + m.ph)) * 0.03, m.z + Math.cos(t * 0.27 + m.ph) * 0.45); m.g.rotation.y = t * m.sp + m.ph; });
+    if (!SHOW.on) movers.forEach((m) => { m.g.position.set(m.x + Math.sin(t * 0.3 + m.ph) * 0.45, 0.03 + Math.abs(Math.sin(t * 2.4 + m.ph)) * 0.03, m.z + Math.cos(t * 0.27 + m.ph) * 0.45); m.g.rotation.y = t * m.sp + m.ph; });
     if (!still) { stepCrowd(Math.min(0.1, Math.max(0, (now - (loop.last || now)) / 1000))); talkers.forEach((p, i) => { p.rotation.z = Math.sin(t * 1.1 + i * 1.7) * 0.022; }); }
     band.forEach((b, i) => { b.rotation.z = Math.sin(t * 2.2 + i) * 0.035; });
   }
@@ -1300,6 +1450,7 @@ loop(); $("load").hidden = true;
 const KROK = (Q.get("krok") || "").split(":");
 const CH = (Q.get("chodit") || "").split(",").map(Number);
 if (SEL) selInit();
+else if (Q.get("show") !== null) startShow(Math.max(0, Math.min(3, (+Q.get("show") || 1) - 1)));
 else if (CH.length > 2) { seated = false; startFree(CH[0], CH[1], CH[2], (CH[3] || 0) * Math.PI / 180); }
 else if (ROUTES[KROK[0]]) { setMode("walk"); place = "foyer"; walkPose(ROUTES[KROK[0]], +KROK[1] || 0, true, 0); card(); dirty = 5; }
 else if (!Q.get("stul") && !still && !CALM) walkTo("arr", () => { place = "foyer"; card(); });
