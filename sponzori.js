@@ -21,6 +21,7 @@
     "autoškola no 1": { name: "Autoškola No.1", url: "https://www.autoskola-no1.cz/", logo: "loga/autoskola-no1.jpg" },
     "bakla café": { name: "Bakla café", url: "https://www.facebook.com/baklacafe", logo: fb("baklacafe") },
     "balonklub chrudim": { name: "Balonklub Chrudim", url: "https://www.balonklub.cz/", logo: "https://www.balonklub.cz/wp-content/themes/balonklub/assets/img/logo-black.png" },
+    "čistá krása": { name: "Čistá Krása – kosmetický salon", url: "https://www.cista-krasa.cz/", logo: "loga/cista-krasa.svg" },
     "de franc": { name: "DE FRANC – cukrářská dílna", url: "https://www.defranc.cz/", logo: "https://www.defranc.cz/element/simple/image/9/0/7d180045191dcba5.png?sirka=504&vyska=180", dark: true },
     "divadlo drak": { name: "Divadlo Drak", url: "https://www.draktheatre.cz/", logo: "loga/drak.png", partner: true },
     "fk pardubice": { name: "FK Pardubice", url: "https://www.fkpardubice.cz/", logo: "https://fkpardubice.esports.cz/files/logos/FKP_ikona_kruhova_pcervena_RGB.png" },
