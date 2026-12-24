@@ -952,7 +952,7 @@ function freeCam(dt, moving) {
     av.g.visible = FR.cd > 0.75;
   }
   let a = FR.dir - FR.face; a = Math.atan2(Math.sin(a), Math.cos(a)); FR.face += a * (snap ? 1 : 1 - Math.exp(-dt * 11));
-  const t = performance.now() / 1000, dance = !moving && FR.h < 0.3 && FR.x > 556 && FR.x < 624 && FR.y > 351 && FR.y < 421, k = moving ? Math.sin(FR.ph) : 0, run = keys.run ? 1.5 : 1;
+  const t = performance.now() / 1000, dance = !SHOW.on && !moving && FR.h < 0.3 && FR.x > 556 && FR.x < 624 && FR.y > 351 && FR.y < 421, k = moving ? Math.sin(FR.ph) : 0, run = keys.run ? 1.5 : 1;
   av.g.position.set(hx, FR.cy + Math.abs(k) * 0.025 + (dance ? Math.abs(Math.sin(t * 5)) * 0.04 : 0), hz); av.g.rotation.set(moving && keys.run ? 0.1 : 0, FR.face + (dance ? Math.sin(t * 2.5) * 0.5 : 0), dance ? Math.sin(t * 5) * 0.05 : 0);
   if (DR.lvl > 0.8) av.g.rotation.z += Math.sin(t * 2.1) * 0.032 * DR.lvl;
   av.arms[0].rotation.set(dance ? -2.2 + Math.sin(t * 5) * 0.5 : k * 0.55 * run, 0, -0.12); av.arms[1].rotation.set(dance ? -2.2 - Math.sin(t * 5) * 0.5 : -k * 0.55 * run, 0, 0.12);
@@ -1245,7 +1245,7 @@ const ACTS = [
   { name: "Předtančení", song: 0, n: 20, gap: 1.0465, text: "Celý sál se dívá. Když šipka dojede do kroužku, zmáčkni ji." },
   { name: "Šerpování", text: "Třídní čte jména. Až uslyšíš svoje, dojdi si pro šerpu." },
   { name: "Tanec s rodiči", song: 0, n: 12, gap: 1.0465, text: "Teď vyzvi k tanci mámu nebo tátu." },
-  { name: "Půlnoční překvapení", song: 1, n: 26, gap: 1, text: "Půlnoc. Hraje disco a jde se na pódium večera." }
+  { name: "Půlnoční překvapení", song: 1, n: 26, gap: 1, text: "Půlnoc. Hraje disco a celá třída tančí s tebou." }
 ];
 const cast = new THREE.Group(); cast.visible = false; scene.add(cast);
 const grads = SEL ? [] : Array.from({ length: 10 }, (_, i) => { const p = person(i % 2 === 1, false), q = sash(i % 2 === 1); p.add(q); p.userData.sash = q; cast.add(p); return p; });
@@ -1320,7 +1320,7 @@ function drawNotes(now) {
 // scéna tance: moje dvojice uprostřed, ostatní v kruhu nebo v řadách
 function danceScene(T, go) {
   const av = avatars[avaI], pg = partner(), disco = SHOW.i === 3, k = SHOW.kick, sl = SHOW.slip;
-  movers.forEach((m, i) => { m.g.visible = !disco && i < 8; if (!m.g.visible) return; const a = i / 8 * Math.PI * 2 + T * 0.28, r = 3.25 + Math.sin(T * 0.6) * 0.3; m.g.position.set(CX + Math.cos(a) * r, 0.03 + Math.abs(Math.sin(T * 3)) * 0.03, CZ + Math.sin(a) * r); m.g.rotation.y = go ? T * 1.5 + i : -a; });
+  movers.forEach((m, i) => { m.g.visible = !disco && i < 8; if (!m.g.visible) return; const a = i / 8 * Math.PI * 2 + T * 0.28, r = 2.6 + Math.sin(T * 0.6) * 0.2; m.g.position.set(CX + Math.cos(a) * r, 0.03 + Math.abs(Math.sin(T * 3)) * 0.03, CZ + Math.sin(a) * r); m.g.rotation.y = go ? T * 1.5 + i : -a; });
   teacher.visible = false; parents.forEach((p) => { p.visible = p === pg; });
   grads.forEach((p, i) => { p.visible = disco; if (!disco) return; const row = Math.floor(i / 5); p.position.set(CX - 1.4 - row * 1.3, Math.abs(Math.sin(T * Math.PI)) * 0.09 * (go ? 1 : 0.2), CZ + (i % 5 - 2) * 1.25 + (row ? 0.5 : 0) + Math.sin(T * Math.PI / 2) * 0.25); p.rotation.y = Math.PI / 2 + (go ? Math.sin(T * Math.PI) * 0.35 : 0); });
   avatars.forEach((a) => { a.g.visible = a === av || a.g === pg; }); av.legs.forEach((l, i) => { l.rotation.x = go ? Math.sin(T * 6 + i * Math.PI) * 0.22 : 0; });
