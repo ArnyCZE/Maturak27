@@ -15,3 +15,6 @@ if (!s.includes('id="aktualita"')) {
 s = s.replace('<div id="aktualita" role="status"><b>Aktualita</b>', '<div id="aktualita" role="status"><b>Upozornění</b>');
 fs.writeFileSync("index.html", s);
 console.log("upozorneni:", s.includes("<b>Upozornění</b>"), !s.includes("<b>Aktualita</b>"));
+
+// stránka pro osmileté maturanty se odvozuje z hotové stránky maturantů
+require("./patch-osmilete.cjs");
