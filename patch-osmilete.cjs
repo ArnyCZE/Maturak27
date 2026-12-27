@@ -69,3 +69,50 @@ h = uprav(h, [
 h = h.replace(/maturanti\.js\?v=\d+/, "osmilete.js?v=1");
 fs.writeFileSync("osmilete.html", h);
 console.log("OSMILETE OK", j.length, h.length);
+
+// ---- odpočet do otevření (Po 28. 12. 2026 20:00) ----
+// Zkouška přechodu: ?ukazka&odpocet=20 (vteřiny). Samotný nákup dál povoluje jen tabulka (H1 = ANO).
+{
+  let k = fs.readFileSync("osmilete.js", "utf8"), w = fs.readFileSync("osmilete.html", "utf8");
+  k = uprav(k, [
+    ['openNow = !!res.open;', `openNow = !!res.open;
+      if (!openNow && Date.now() >= OPEN_AT && Date.now() < OPEN_AT + 20 * 60000) {   // těsně po osmé: čeká se na odemčení, zkouší se samo
+        set("mt-who-msg", "Otevíráme, vydrž pár vteřin…");
+        setTimeout(loadList, 4000 + Math.random() * 3000);
+        return;
+      }`],
+    ['  renderFloor(currentFloor); renderCart(""); loadList(); refresh();\n  setInterval(', `  var OPEN_AT = new Date("2026-12-28T20:00:00+01:00").getTime(), zk = /[?&]odpocet=(\\d+)/.exec(location.search);
+  if (DEMO) OPEN_AT = zk ? Date.now() + zk[1] * 1000 : 0;
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function startApp() {
+    $("mt-countdown").hidden = true; $("mt-who").hidden = false;
+    renderFloor(currentFloor); renderCart(""); loadList(); refresh();
+  }
+  if (Date.now() < OPEN_AT) {
+    $("mt-who").hidden = true; $("mt-countdown").hidden = false;
+    (function tick() {
+      var left = OPEN_AT - Date.now();
+      if (left <= 0) { startApp(); return; }
+      var t = Math.ceil(left / 1000);
+      $("cd-h").textContent = pad2(Math.floor(t / 3600)); $("cd-m").textContent = pad2(Math.floor(t / 60) % 60); $("cd-s").textContent = pad2(t % 60);
+      setTimeout(tick, left % 1000 + 5);
+    })();
+  } else startApp();
+  setInterval(`]]);
+  new vm.Script(k);
+  w = uprav(w, [["  <!-- 1. kdo jsem -->", `  <!-- odpočet do otevření -->
+  <section class="mt-card mt-countdown" id="mt-countdown" hidden>
+    <p class="mt-kicker">Prodej se otevírá</p>
+    <h2>v pondělí 28. 12. ve 20:00</h2>
+    <div class="cd" aria-live="off">
+      <div><b id="cd-h">00</b><small>hodin</small></div>
+      <div><b id="cd-m">00</b><small>minut</small></div>
+      <div><b id="cd-s">00</b><small>sekund</small></div>
+    </div>
+    <p class="mt-msg">Stránku nech otevřenou, ve 20:00 se prodej otevře sám, nemusíš nic obnovovat.</p>
+  </section>
+
+  <!-- 1. kdo jsem -->`], ["osmilete.js?v=1", "osmilete.js?v=2"]]);
+  fs.writeFileSync("osmilete.js", k); fs.writeFileSync("osmilete.html", w);
+  console.log("OSMILETE odpočet OK");
+}

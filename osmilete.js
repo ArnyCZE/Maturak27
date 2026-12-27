@@ -99,6 +99,11 @@
       if (!res.ok) { set("mt-who-msg", res.error || OFFLINE); setTimeout(loadList, 15000); return; }
       if (res.skupina !== "osmilete" || !res.classes || !Object.keys(res.classes).length) { set("mt-who-msg", "Prodej pro osmileté maturanty ještě není otevřený. Zkus to prosím později."); setTimeout(loadList, 60000); return; }
       openNow = !!res.open;
+      if (!openNow && Date.now() >= OPEN_AT && Date.now() < OPEN_AT + 20 * 60000) {   // těsně po osmé: čeká se na odemčení, zkouší se samo
+        set("mt-who-msg", "Otevíráme, vydrž pár vteřin…");
+        setTimeout(loadList, 4000 + Math.random() * 3000);
+        return;
+      }
       classes = res.classes;
       if (res.price) PAY.price = res.price;
       if (res.hours) hours = res.hours;
@@ -532,7 +537,23 @@
     d.textContent = "UKÁZKA s vymyšlenými jmény. Nic se nerezervuje ani neplatí.";
     document.querySelector(".mt-main").prepend(d);
   }
-  renderFloor(currentFloor); renderCart(""); loadList(); refresh();
+  var OPEN_AT = new Date("2026-12-28T20:00:00+01:00").getTime(), zk = /[?&]odpocet=(\d+)/.exec(location.search);
+  if (DEMO) OPEN_AT = zk ? Date.now() + zk[1] * 1000 : 0;
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function startApp() {
+    $("mt-countdown").hidden = true; $("mt-who").hidden = false;
+    renderFloor(currentFloor); renderCart(""); loadList(); refresh();
+  }
+  if (Date.now() < OPEN_AT) {
+    $("mt-who").hidden = true; $("mt-countdown").hidden = false;
+    (function tick() {
+      var left = OPEN_AT - Date.now();
+      if (left <= 0) { startApp(); return; }
+      var t = Math.ceil(left / 1000);
+      $("cd-h").textContent = pad2(Math.floor(t / 3600)); $("cd-m").textContent = pad2(Math.floor(t / 60) % 60); $("cd-s").textContent = pad2(t % 60);
+      setTimeout(tick, left % 1000 + 5);
+    })();
+  } else startApp();
   setInterval(function () { if (!document.hidden) refresh(); }, 30000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) { refresh(); loadOrders(); } });
 })();
