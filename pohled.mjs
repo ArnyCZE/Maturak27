@@ -1426,7 +1426,7 @@ const CX = X(FX), CZ = Z(SY), KEYSYM = ["←", "↑", "↓", "→"];
 const partner = () => SHOW.i === 2 ? parents[avatars[avaI].lady ? 1 : 0] : avatars[avaI ^ 1].g;
 function sashes() {
   avatars.forEach((a) => { a.g.children[4].visible = !SHOW.on || SHOW.sash; });
-  movers.forEach((m) => m.g.children.forEach((p) => { p.children[p.children.length - 1].visible = !SHOW.on || SHOW.sash; }));
+  movers.forEach((m) => m.g.children.forEach((p) => { const q = p.children.find((c) => c.geometry === sashG); if (q) q.visible = !SHOW.on || SHOW.sash; }));
   grads.forEach((p, i) => { p.userData.sash.visible = SHOW.sash || (SHOW.i === 1 && i < 7); });
 }
 function startShow(i) {
@@ -1818,7 +1818,7 @@ function stepMood(t) {
 /* LIDÉ v22 */
 const clockP = new THREE.Clock(), figs = [];
 async function peopleIn() {
-  const M = await import("./lide.mjs?v=34");
+  const M = await import("./lide.mjs?v=35");
   const L = await M.nacti({ LO, LOWQ, MOBILE, envTex, sashM2: LOWQ ? new THREE.MeshLambertMaterial({ color: 0xb0913f, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ color: 0xb0913f, roughness: 0.68, metalness: 0, envMap: envTex, envMapIntensity: 0.22, side: THREE.DoubleSide }) });
   const cnt = [0, 0], nx = (lady) => { const a = lady ? L.women : L.men; return a[cnt[lady ? 1 : 0]++ % a.length]; }, gown = (() => { let i = 0; return () => L.gowns[i++ % L.gowns.length]; })();
   // starého panáčka schovat (zůstává jako neviditelné vodítko pohybu), novou postavu připojit na stejné místo

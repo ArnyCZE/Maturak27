@@ -192,7 +192,7 @@ export async function nacti(o) {
     f.play = (name, ts = 1, now) => { const c = T.clips[name] ? name : "idle"; if (!ac[c]) { ac[c] = mx.clipAction(T.clips[c]); ac[c].time = Math.random() * T.clips[c].duration; } ac[c].timeScale = ts; if (f.cur === c) return; const p = f.cur && ac[f.cur]; ac[c].enabled = true; ac[c].setEffectiveWeight(1); ac[c].play(); if (p && !now && !f.hned) { p.fadeOut(0.28); ac[c].fadeIn(0.28); } else if (p) p.stop(); f.cur = c; };
     f.speed = SPEED[T.lady]; if (!o.LOWQ || o.fyzika) { cloth(f); hair(f); } // prolnutí stoje a chůze: délka kroku roste s rychlostí, rytmus drží krok s podlahou
     f.wk = 0; f.lt = 0; f.lts = 0.8; f.gn = 1;
-    f.loco = (idle, sp) => { f.play(idle); const v0 = f.speed.walk; f.lt = Math.min(1, sp / (0.8 * v0)); f.gn = 1 + 0.7 * Math.pow(Math.max(0, Math.min(1, (sp - 0.9) / 2.7)), 0.7); f.lts = Math.max(0.7, Math.min(2.1, sp / (v0 * Math.max(0.05, f.lt) * f.gn))); };
+    f.loco = (idle, sp) => { f.play(idle); const v0 = f.speed.walk; f.lt = Math.min(1, sp / (0.8 * v0)); /* v35 */ f.gn = 1 + (f.lady ? 0.22 : 0.55) * Math.pow(Math.max(0, Math.min(1, (sp - 0.9) / 2.7)), 0.7); f.lts = Math.max(0.7, Math.min(2.1, sp / (v0 * Math.max(0.05, f.lt) * f.gn))); };
     f.blend = (dt) => {
       f.wk += (f.lt - f.wk) * (dt > 0 ? 1 - Math.exp(-dt * 12) : 1); if (f.wk < 0.004 && !f.lt) f.wk = 0; if (!ac.walk) { if (!f.wk) return; ac.walk = mx.clipAction(T.clips.walk); ac.walk.time = Math.random() * T.clips.walk.duration; ac.walk.play(); }
       for (const n in ac) if (n !== "walk") ac[n].weight = 1 - f.wk; ac.walk.enabled = true; ac.walk.weight = f.wk; ac.walk.timeScale = f.lts;
