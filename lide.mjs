@@ -35,9 +35,11 @@ export async function nacti(o) {
   function material(m, look, id) {
     const body = /_body/.test(m.name), key = m.uuid + (body ? id : ""); if (mats.has(key)) return mats.get(key);
     const hair = /_opacity/.test(m.name), map = body && look[3] ? recolor(m.map, look[2], look[3], look[4]) : m.map; if (map) map.anisotropy = 4;
-    let n; if (o.LOWQ) n = new THREE.MeshLambertMaterial({ map }); else { n = m.clone(); n.map = map; n.envMap = o.envTex; n.envMapIntensity = body ? 0.5 : hair ? 0.35 : 0.22; n.metalness = 0; }
+    let n; if (o.LOWQ) n = new THREE.MeshLambertMaterial({ map }); else { n = m.clone(); n.map = map; n.envMap = o.envTex; n.envMapIntensity = body ? 0.5 : hair ? 0.35 : 0.22; n.metalness = 0; if (n.normalMap) n.normalScale.multiplyScalar(body ? 1.7 : 1.2); rim(n, hair ? "0.9" : "0.6"); }
     n.name = m.name; n.transparent = false; n.depthWrite = true; n.alphaTest = hair ? 0.38 : 0; n.side = hair ? THREE.DoubleSide : THREE.FrontSide; mats.set(key, n); return n;
   }
+  // tenké světlo na hranách těla, jako když svítí reflektory zezadu
+  const rim = (n, k) => { n.onBeforeCompile = (q) => { q.fragmentShader = q.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n float rimK = pow( 1.0 - saturate( dot( normalize( vViewPosition ), normal ) ), 3.0 ) * " + k + "; totalEmissiveRadiance += vec3( 1.0, 0.74, 0.46 ) * rimK * ( diffuseColor.rgb * 0.9 + 0.035 );"); }; n.customProgramCacheKey = () => "rim" + k; };
   const silk = (c) => { const k = "s" + c; if (!mats.has(k)) mats.set(k, o.LOWQ ? new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ color: c, roughness: 0.43, metalness: 0.05, envMap: o.envTex, envMapIntensity: 0.55, side: THREE.DoubleSide })); return mats.get(k); };
 
   // tělo v základním postoji: body pro střih sukně a šerpy
@@ -68,13 +70,13 @@ export async function nacti(o) {
     const hip = new V3(), knee = new V3(); B.Bip01_L_Thigh.getWorldPosition(hip); B.Bip01_L_Calf.getWorldPosition(knee);
     const top = hip.y + 0.17, n = dav ? 20 : 54, rows = dav ? 8 : 18, ys = Array.from({ length: rows }, (_, j) => top + (0.025 - top) * Math.pow(j / (rows - 1), 0.85)), R = [];
     for (let j = 0; j < rows; j++) { R.push([]); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, y = ys[j]; let r = support(pts, y, 0.045, a) + (j ? 0.014 : 0.007); if (j) r = Math.max(r, R[j - 1][i] + (ys[j - 1] - y) * (y > hip.y ? 0.02 : 0.2)); R[j].push(Math.max(0.07, r)); } }
-    const g = grid(n, rows, (i, j) => { const a = i / n * Math.PI * 2, k = 1 + (dav ? 0.05 : 0.075) * sm(top - 0.1, 0.1, ys[j]) * Math.cos(a * (dav ? 5 : 9) + Math.sin(a * 2) * 0.8); return [Math.cos(a) * R[j][i] * k, ys[j], Math.sin(a) * R[j][i] * k]; },
+    const g = grid(n, rows, (i, j) => { const a = i / n * Math.PI * 2, k = 1 + (dav ? 0.06 : 0.1) * sm(top - 0.08, 0.1, ys[j]) * Math.cos(a * (dav ? 5 : 9) + Math.sin(a * 2) * 0.8); return [Math.cos(a) * R[j][i] * k, ys[j], Math.sin(a) * R[j][i] * k]; },
       () => [[0, 0, 0, 0], [1, 0, 0, 0]]);
     // druhá sada kostí (lýtka) se vejde do čtyř vah: nejslabší se vypustí
     const si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
     for (let i = 0; i < si.count; i++) { const y = g.attributes.position.getY(i), x = g.attributes.position.getX(i), t = sm(hip.y + 0.03, hip.y - 0.3, y), c = sm(knee.y + 0.1, knee.y - 0.12, y) * (dav ? 1 : 0.55), l = sm(-0.13, 0.13, x);
       const w = [[0, 1 - t], [1, t * l * (1 - c)], [2, t * (1 - l) * (1 - c)], [3, t * l * c], [4, t * (1 - l) * c]].sort((a, b) => b[1] - a[1]).slice(0, 4), s = w.reduce((a, b) => a + b[1], 0); si.setXYZW(i, ...w.map((q) => q[0])); sw.setXYZW(i, ...w.map((q) => q[1] / s)); }
-    return skinned(root, g, silk(color), [B.Bip01_Pelvis, B.Bip01_L_Thigh, B.Bip01_R_Thigh, B.Bip01_L_Calf, B.Bip01_R_Calf]);
+    const k = skinned(root, g, silk(color), [B.Bip01_Pelvis, B.Bip01_L_Thigh, B.Bip01_R_Thigh, B.Bip01_L_Calf, B.Bip01_R_Calf]); k.name = "sukne"; return k;
   }
   function sash(root, B, pts) {
     const a0 = new V3(), a1 = new V3(); B.Bip01_L_UpperArm.getWorldPosition(a0); B.Bip01_Pelvis.getWorldPosition(a1); const hi = a0.y + 0.035, lo = a1.y + 0.04, n = 40, yc = (hi + lo) / 2, yh = (hi - lo) / 2;
@@ -85,6 +87,25 @@ export async function nacti(o) {
     const m = skinned(root, g, o.sashM2, [B.Bip01_Spine, B.Bip01_Spine2]); m.name = "serpa"; return m;
   }
 
+  /* FYZIKA v25 */
+  // každá sukně má vlastní pružinu: dolní lem dobíhá za tělem, při otočce se stáčí a rozšiřuje odstředivou silou
+  function cloth(f) {
+    const k = f.root.getObjectByName("sukne"); if (!k) return; const u = { sway: { value: new THREE.Vector2() }, twist: { value: 0 }, flare: { value: 0 }, wave: { value: 0 }, tm: { value: Math.random() * 9 } }, mt = k.material.clone(); k.material = mt; f.u = u;
+    mt.onBeforeCompile = (q) => { Object.assign(q.uniforms, { uSway: u.sway, uTwist: u.twist, uFlare: u.flare, uWave: u.wave, uTm: u.tm });
+      q.vertexShader = "uniform vec2 uSway; uniform float uTwist, uFlare, uWave, uTm;\n" + q.vertexShader.replace("#include <skinning_vertex>", "#include <skinning_vertex>\n float cw = pow( clamp( ( 1.0 - position.y ) / 0.95, 0.0, 1.0 ), 1.5 ); float ca = atan( position.z, position.x ); float tw = uTwist * cw; transformed.xz = mat2( cos( tw ), sin( tw ), -sin( tw ), cos( tw ) ) * transformed.xz; transformed.xz *= 1.0 + cw * ( uFlare + uWave * ( sin( ca * 5.0 - uTm * 5.0 + position.y * 5.0 ) + 0.6 * sin( ca * 3.0 + uTm * 3.4 ) ) ); transformed.xz += uSway * cw; transformed.y += cw * ( uFlare * 0.16 + dot( uSway, uSway ) * 0.5 );"); };
+    mt.customProgramCacheKey = () => "sukne";
+  }
+  const angle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  function physics(f, dt, x, z, ry) {
+    const p = f.ph; if (!p || Math.hypot(x - p.x, z - p.z) > 1.2) { f.ph = { x, z, hx: x, hz: z, vx: 0, vz: 0, ry, a: ry, w: 0, sx: 0, sz: 0, om: 0 }; return; }
+    if (dt <= 0) return; const n = Math.ceil(dt / 0.017), h = dt / n, vx = (x - p.x) / dt, vz = (z - p.z) / dt, om = angle(ry - p.ry) / dt, x0 = p.x, z0 = p.z, r0 = p.ry;
+    for (let i = 1; i <= n; i++) { const tx = x0 + (x - x0) * i / n, tz = z0 + (z - z0) * i / n, ta = r0 + angle(ry - r0) * i / n;      // pružina s tlumením, pevný krok
+      p.vx += ((tx - p.hx) * 62 - p.vx * 7.5 + vx * 3.2) * h; p.vz += ((tz - p.hz) * 62 - p.vz * 7.5 + vz * 3.2) * h; p.hx += p.vx * h; p.hz += p.vz * h; p.w += (angle(ta - p.a) * 46 - p.w * 6 + om * 2.6) * h; p.a += p.w * h; }
+    const sp = Math.hypot(vx, vz), ax = vx - p.sx, az = vz - p.sz; p.sx += ax * Math.min(1, dt * 7); p.sz += az * Math.min(1, dt * 7); p.om += (om - p.om) * Math.min(1, dt * 6); p.x = x; p.z = z; p.ry = ry;
+    const c = Math.cos(ry), q = Math.sin(ry), loc = (a, b) => [a * c - b * q, a * q + b * c], e = loc(p.hx - x, p.hz - z), l = Math.hypot(...e), k = l > 0.24 ? 0.24 / l : 1;
+    if (f.u) { f.u.sway.value.set(e[0] * k, e[1] * k); f.u.twist.value = -Math.max(-0.7, Math.min(0.7, angle(p.a - ry))); f.u.flare.value = Math.min(0.34, p.om * p.om * 0.045 + sp * 0.03); f.u.wave.value = Math.min(0.05, 0.006 + sp * 0.014 + Math.abs(p.om) * 0.012); f.u.tm.value += dt; }
+    if (f.lean) { const g = loc(ax, az); f.root.rotation.x = Math.max(-0.13, Math.min(0.13, g[1] * 0.07)); f.root.rotation.z = Math.max(-0.1, Math.min(0.1, -p.om * sp * 0.022)); }
+  }
   // převod pohybů na konkrétní postavu: výška boků, chůze na místě
   function retarget(clip, root, B, lady) {
     const rest = new V3(); B.Bip01_Pelvis.getWorldPosition(rest); const k = rest.y / PELV[lady], v = new V3();
@@ -130,7 +151,7 @@ export async function nacti(o) {
   function spawn(li) {
     const T = template(li), root = klon(T.root), mx = new THREE.AnimationMixer(root), ac = {}, f = { root, mx, lady: T.lady, cur: null, wait: 0, n: all.length, serpa: root.getObjectByName("serpa") };
     f.play = (name, ts = 1, now) => { const c = T.clips[name] ? name : "idle"; if (!ac[c]) { ac[c] = mx.clipAction(T.clips[c]); ac[c].time = Math.random() * T.clips[c].duration; } ac[c].timeScale = ts; if (f.cur === c) return; const p = f.cur && ac[f.cur]; ac[c].enabled = true; ac[c].setEffectiveWeight(1); ac[c].play(); if (p && !now) { p.fadeOut(0.28); ac[c].fadeIn(0.28); } else if (p) p.stop(); f.cur = c; };
-    f.speed = SPEED[T.lady]; all.push(f); return f;
+    f.speed = SPEED[T.lady]; if (!o.LOWQ || o.fyzika) cloth(f); f.step = (dt, x, z, ry) => physics(f, dt, x, z, ry); all.push(f); return f;
   }
   const men = looks.map((l, i) => i).filter((i) => !looks[i][1]), women = looks.map((l, i) => i).filter((i) => looks[i][1]), gowns = women.filter((i) => looks[i][2] !== undefined);
 

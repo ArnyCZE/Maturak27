@@ -14,6 +14,6 @@ try {
   else if (p === "par") { for (let i = 0; i < 4; i++) { const k = new THREE.Group(); k.position.x = (i - 1.5) * 1.8; k.rotation.y = i * 0.9; G.add(k); const m = L.spawn(L.men[i % L.men.length]), w = L.spawn(L.gowns[i % L.gowns.length]); m.root.position.z = -0.3; w.root.position.z = 0.3; w.root.rotation.y = Math.PI; k.add(m.root, w.root); m.play("valcik"); w.play("valcik"); } }
   else for (let i = 0; i < n; i++) { const f = L.spawn(i); f.root.position.set((i % 8 - 3.5) * 0.95, i < 8 && n > 8 ? 2 : 0, 0); f.root.rotation.y = a; f.play(p); G.add(f.root); }
   const z = +Q.get("z") || 1, cx = +Q.get("x") || 0, cy = Q.get("y") ? +Q.get("y") : (p === "par" || n <= 8 ? 0.95 : 1.9); c.position.set(cx, cy + 0.2, 9.5 / z); c.lookAt(cx, cy, 0);
-  L.all.forEach((f) => { f.mx.update(+Q.get("t") || 0.4); }); r.render(s, c); say("OK " + p + " " + r.info.render.triangles + " troj., " + r.info.render.calls + " volání");
+  L.all.forEach((f) => { f.mx.update(+Q.get("t") || 0.4); const sim = Q.get("sim"); if (sim) { f.lean = sim === "chuze"; let x = 0, z = 0, r = 0; const N = 90; for (let i = 0; i < N; i++) { if (sim === "otocka") r += 0.045; else if (i < 70) z += 0.02; f.step(1 / 60, x, z, r); } } }); r.render(s, c); say("OK " + p + " " + r.info.render.triangles + " troj., " + r.info.render.calls + " volání");
 } catch (e) { say("CHYBA " + (e.stack || e)); }
 </script></body></html>
