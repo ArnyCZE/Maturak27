@@ -167,7 +167,7 @@ export async function nacti(o) {
   const SPEED = [{ walk: 1.012, stroll: 0.693 }, { walk: 1.214, stroll: 0.926 }], all = [];
   function spawn(li) {
     const T = template(li), root = klon(T.root), mx = new THREE.AnimationMixer(root), ac = {}, f = { root, mx, lady: T.lady, cur: null, wait: 0, n: all.length, serpa: root.getObjectByName("serpa") };
-    f.play = (name, ts = 1, now) => { const c = T.clips[name] ? name : "idle"; if (!ac[c]) { ac[c] = mx.clipAction(T.clips[c]); ac[c].time = Math.random() * T.clips[c].duration; } ac[c].timeScale = ts; if (f.cur === c) return; const p = f.cur && ac[f.cur]; ac[c].enabled = true; ac[c].setEffectiveWeight(1); ac[c].play(); if (p && !now) { p.fadeOut(0.28); ac[c].fadeIn(0.28); } else if (p) p.stop(); f.cur = c; };
+    f.play = (name, ts = 1, now) => { const c = T.clips[name] ? name : "idle"; if (!ac[c]) { ac[c] = mx.clipAction(T.clips[c]); ac[c].time = Math.random() * T.clips[c].duration; } ac[c].timeScale = ts; if (f.cur === c) return; const p = f.cur && ac[f.cur]; ac[c].enabled = true; ac[c].setEffectiveWeight(1); ac[c].play(); if (p && !now && !f.hned) { p.fadeOut(0.28); ac[c].fadeIn(0.28); } else if (p) p.stop(); f.cur = c; };
     f.speed = SPEED[T.lady]; if (!o.LOWQ || o.fyzika) { cloth(f); hair(f); } f.gaze = (to, on, dt) => gaze(f, to, on, dt); f.step = (dt, x, z, ry) => physics(f, dt, x, z, ry); all.push(f); return f;
   }
   const men = looks.map((l, i) => i).filter((i) => !looks[i][1]), women = looks.map((l, i) => i).filter((i) => looks[i][1]), gowns = women.filter((i) => looks[i][2] !== undefined);
