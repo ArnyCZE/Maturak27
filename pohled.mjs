@@ -122,7 +122,7 @@ function canvasTex(w, h, draw, rx, ry) {
    herringbone_parquet, dirty_carpet (barva upravená), oak_veneer_01, beige_wall_001, book_pattern.
    Když se nenačtou, zůstanou původní kreslené povrchy. */
 const T = await (async () => {
-  const L = new THREE.TextureLoader(), out = {}, url = (n, k) => "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/" + n + "/" + n + "_" + k + "_1k.jpg";
+  const L = new THREE.TextureLoader(), out = {}, url = (n, k) => "textury/" + n + "_" + k + ".jpg";
   const one = (key, n, k, color) => new Promise((ok) => {
     const to = setTimeout(ok, 9000);
     L.load(url(n, k), (t) => { clearTimeout(to); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = MOBILE ? 4 : 8; if (color) t.colorSpace = THREE.SRGBColorSpace; out[key] = t; ok(); }, undefined, () => { clearTimeout(to); ok(); });
@@ -567,7 +567,7 @@ function setMode(m) {
   scene.fog.density = over || SEL ? 0 : 0.011; hemi.intensity = LO ? 1 : over ? 0.85 : 0.6;
   inside.visible = !over; marks.visible = over; beams.visible = true; ring.visible = over && !!sel && !SEL; if (SEL) { folk.visible = !over; marks.visible = false; renderer.shadowMap.needsUpdate = true; } if (m === "seat") photoShow(); else photoHide();
   slabM.transparent = over; slabM.opacity = over ? 0.35 : 1; slabM.depthWrite = !over; slabM.needsUpdate = true;
-  orbit.enabled = over && !flying;
+  orbit.enabled = over && !flying; hemi.userData.i = hemi.intensity; if (window.__eve) window.__eve();
 }
 /* chůze */
 let walk = null, place = null, cutT = 0; const been = {};
@@ -708,9 +708,14 @@ function startFree(x, y, h, yw) {
   fov = innerWidth < innerHeight ? 78 : 66; camera.fov = fov; camera.updateProjectionMatrix();
   camera.position.set(X(x), ok + EY, Z(y)); setMode("free"); place = "free"; missionShow(); stepFree(performance.now()); card(); dirty = 4;
 }
+const CAM = { x: 0, z: 0, vx: 0, vz: 0, roll: 0, yaw: 0, shake: 0, on: false }; let bumpT = 0;
+function bump(g) {
+  const n = performance.now(); if (n - bumpT < 700 || !LIDE) return; bumpT = n; if (!CALM) CAM.shake = keys.run ? 1 : 0.4;
+  figs.forEach((f) => { if (f.g !== g && f.g.parent !== g) return; f.hit = 1; if (f.ph) { const a = f.ph.x - X(FR.x), b = f.ph.z - Z(FR.y), l = Math.hypot(a, b) || 1; f.ph.vx += a / l * 2.6; f.ph.vz += b / l * 2.6; } });
+}
 function tryMove(dx, dy) {
   const nx = FR.x + dx, ny = FR.y + dy, f = canStand(nx, ny, FR.h); if (f === null) return false;
-  if (folk.visible) for (const m of movers.concat(walkers)) { if (Math.abs(m.g.position.y - FR.h) > 1 || !m.g.visible) continue; const a = Math.hypot(X(nx) - m.g.position.x, Z(ny) - m.g.position.z); if (a < 0.62 && a < Math.hypot(X(FR.x) - m.g.position.x, Z(FR.y) - m.g.position.z)) return false; }
+  if (folk.visible) for (const m of movers.concat(walkers)) { if (Math.abs(m.g.position.y - FR.h) > 1 || !m.g.visible) continue; const a = Math.hypot(X(nx) - m.g.position.x, Z(ny) - m.g.position.z); if (a < 0.62 && a < Math.hypot(X(FR.x) - m.g.position.x, Z(FR.y) - m.g.position.z)) { bump(m.g); return false; } }
   FR.x = nx; FR.y = ny; FR.h = f; return true;
 }
 function stepFree(now) {
@@ -723,6 +728,7 @@ function stepFree(now) {
   if (Math.abs(FR.turn) > 0.004) { yaw -= FR.turn * 1.75 * dt; dirty = Math.max(dirty, 2); }
   let f = (keys.f || 0) - (keys.b || 0) - FR.jy, r = (keys.d || 0) - (keys.a || 0) + FR.jx * 0.3; if (DR.barf > 0) f = r = 0;
   if (DR.lvl > 0.8 && (f || r)) { const q = Math.min(1, DR.lvl / 4.5); r += (Math.sin(now / 610) + 0.6 * Math.sin(now / 370)) * 0.5 * q; yaw += Math.sin(now / 830) * 0.55 * q * dt; }
+  if (!still && !FR.pulse) { const k = 1 - Math.exp(-dt * (f || r ? 7.5 : 10)); f = FR.vf = (FR.vf || 0) + (f - (FR.vf || 0)) * k; r = FR.vr = (FR.vr || 0) + (r - (FR.vr || 0)) * k; }
   const n = Math.hypot(f, r);
   if (n > 0.08) {
     if (n > 1) { f /= n; r /= n; }
@@ -999,13 +1005,15 @@ function freeCam(dt, moving) {
   const snap = FR.snap || still, hx = X(FR.x), hz = Z(FR.y); FR.cy = snap ? FR.h : FR.cy + (FR.h - FR.cy) * (1 - Math.exp(-dt * 12));
   if (Math.abs(FR.cy - FR.h) > 0.02) dirty = Math.max(dirty, 2);
   const dq2 = DR.lvl > 0.8 ? DR.lvl * (CALM ? 0.25 : 1) : 0, dt2 = performance.now() / 1000;
-  camera.quaternion.setFromEuler(E.set(pitch + Math.sin(dt2 * 0.9) * 0.012 * dq2, yaw + Math.sin(dt2 * 0.63) * 0.02 * dq2, Math.sin(dt2 * 0.77) * 0.034 * dq2)); if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * 0.25; camera.updateProjectionMatrix(); }
+  camera.quaternion.setFromEuler(E.set(pitch + Math.sin(dt2 * 0.9) * 0.012 * dq2, yaw + Math.sin(dt2 * 0.63) * 0.02 * dq2, Math.sin(dt2 * 0.77) * 0.034 * dq2)); const fw = fov + (!still && !CALM && moving && keys.run ? 7 : 0); if (Math.abs(camera.fov - fw) > 0.05) { camera.fov += (fw - camera.fov) * (fw === fov && camera.fov <= fov ? 0.25 : 1 - Math.exp(-dt * 4)); camera.updateProjectionMatrix(); }
+  if (!snap && !CALM) { const w = dt > 0 ? Math.max(-3, Math.min(3, Math.atan2(Math.sin(yaw - CAM.yaw), Math.cos(yaw - CAM.yaw)) / dt)) : 0; CAM.roll += ((moving ? w * 0.011 : 0) - CAM.roll) * (1 - Math.exp(-dt * 5)); CAM.shake *= Math.exp(-dt * 6); camera.rotateZ(CAM.roll + Math.sin(dt2 * 47) * 0.006 * CAM.shake); camera.rotateX(Math.sin(dt2 * 39) * 0.008 * CAM.shake); } CAM.yaw = yaw;
+  const far1 = Math.hypot(hx - CAM.x, hz - CAM.z) > 1.1; if (snap || CALM || far1) { CAM.x = hx; CAM.z = hz; CAM.vx = CAM.vz = 0; } else { const n = Math.ceil(dt / 0.012) || 1, q = dt / n; for (let i = 0; i < n; i++) { CAM.vx += ((hx - CAM.x) * 190 - CAM.vx * 25) * q; CAM.vz += ((hz - CAM.z) * 190 - CAM.vz * 25) * q; CAM.x += CAM.vx * q; CAM.z += CAM.vz * q; } }
   const av = avatars[avaI];
   if (!tpv) camera.position.set(hx, FR.cy + EY + (moving && !CALM ? Math.sin(FR.ph) * 0.018 : 0), hz);
   else {
     const want = innerWidth < innerHeight ? 3.2 : 2.7; cf.set(0, 0, -1).applyQuaternion(camera.quaternion);
     const ox = Math.cos(yaw) * 0.32, oz = -Math.sin(yaw) * 0.32, side = camOk(FR.x + ox / S, FR.y + oz / S, FR.cy + 1.6) ? 1 : 0;
-    cp.set(hx + ox * side, FR.cy + 1.62, hz + oz * side);
+    const cs = camOk(CAM.x / S + 631, CAM.z / S + 422, FR.cy + 1.6) ? 1 : 0; cp.set((cs ? CAM.x : hx) + ox * side, FR.cy + 1.62, (cs ? CAM.z : hz) + oz * side);
     let d = 0.25; for (let q = 0.4; q <= want; q += 0.12) { if (!camOk((cp.x - cf.x * q) / S + 631, (cp.z - cf.z * q) / S + 422, cp.y)) break; d = q; }
     cb.copy(cf).negate(); ray.set(cp, cb); ray.near = 0; ray.far = d + 0.2; const hit = ray.intersectObjects(occluders, false)[0]; ray.far = Infinity; if (hit) d = Math.max(0.25, hit.distance - 0.2);
     FR.cd = snap || d < FR.cd ? d : FR.cd + (d - FR.cd) * (1 - Math.exp(-dt * 4));
@@ -1536,11 +1544,25 @@ if (SHOWY && HI) { const l = []; for (let i = 0; i < 520; i++) l.push({ x: xL + 
 let mirror = null, frameId = 0;
 if (SHOWY && !LOWQ && T.parquetN) {
   mirror = new Reflector(new THREE.PlaneGeometry(68 * S, 70 * S), { textureWidth: MOBILE ? 512 : 1024, textureHeight: MOBILE ? 320 : 640, clipBias: 0.003, shader: { name: "parket",
-    uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, tN: { value: null } },
+    uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, tN: { value: null }, uG: { value: 1 } },
     vertexShader: "uniform mat4 textureMatrix; varying vec4 vU; varying vec3 vW; void main(){ vU = textureMatrix * vec4(position, 1.0); vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-    fragmentShader: "uniform sampler2D tDiffuse; uniform sampler2D tN; varying vec4 vU; varying vec3 vW; void main(){ vec2 u = vU.xy / vU.w; vec2 n = texture2D(tN, vec2(vW.x, -vW.z) / 3.4).xy * 2.0 - 1.0; u += n * 0.014; vec3 c = vec3(0.0); float s = 0.0; for (int i = -3; i <= 3; i++) { for (int j = -1; j <= 1; j++) { float w = 1.0 / (1.0 + float(i * i) * 0.35 + float(j * j)); c += min(texture2D(tDiffuse, u + vec2(float(j) * 0.0022, float(i) * 0.0046)).rgb, vec3(4.0)) * w; s += w; } } vec3 V = normalize(cameraPosition - vW); float f = 0.1 + 0.62 * pow(1.0 - clamp(V.y, 0.0, 1.0), 3.0); gl_FragColor = vec4(c / s, f);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}" } });
+    fragmentShader: "uniform sampler2D tDiffuse; uniform sampler2D tN; uniform float uG; varying vec4 vU; varying vec3 vW; void main(){ vec2 u = vU.xy / vU.w; vec2 n = texture2D(tN, vec2(vW.x, -vW.z) / 3.4).xy * 2.0 - 1.0; u += n * 0.014; vec3 c = vec3(0.0); float s = 0.0; for (int i = -3; i <= 3; i++) { for (int j = -1; j <= 1; j++) { float w = 1.0 / (1.0 + float(i * i) * 0.35 + float(j * j)); c += min(texture2D(tDiffuse, u + vec2(float(j) * 0.0022, float(i) * 0.0046)).rgb, vec3(4.0)) * w; s += w; } } vec3 V = normalize(cameraPosition - vW); float f = 0.1 + 0.62 * pow(1.0 - clamp(V.y, 0.0, 1.0), 3.0); gl_FragColor = vec4(c / s, min(0.95, f * uG));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}" } });
   mirror.material.transparent = true; mirror.material.depthWrite = false; mirror.material.uniforms.tN.value = T.parquetN; mirror.rotation.x = -Math.PI / 2; mirror.position.set(X(590), 0.036, Z(386)); mirror.visible = false; scene.add(mirror);
   const ob = mirror.onBeforeRender; let last = -1; mirror.onBeforeRender = (r, sc, cam) => { if (last === frameId) return; last = frameId; const d = dots.visible, h = MOBILE ? seatedMeshes.concat(chairMesh) : []; h.forEach((m) => { m.visible = false; }); ob.call(mirror, r, sc, cam); h.forEach((m) => { m.visible = true; }); dots.visible = d; };
+}
+let puddle = null, rain = null;
+if (SHOWY && !LOWQ) {
+  const pw = 150 * S, ph = 150 * S; puddle = new Reflector(new THREE.PlaneGeometry(pw, ph), { textureWidth: MOBILE ? 384 : 1024, textureHeight: MOBILE ? 320 : 640, clipBias: 0.003, shader: { name: "dlazba",
+    uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, uW: { value: 0.55 }, uT: { value: 0 } },
+    vertexShader: "uniform mat4 textureMatrix; varying vec4 vU; varying vec3 vW; void main(){ vU = textureMatrix * vec4(position, 1.0); vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: "uniform sampler2D tDiffuse; uniform float uW, uT; varying vec4 vU; varying vec3 vW; float h(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); } float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); } void main(){ vec2 p = vW.xz; float a = n(p * 0.55) * 0.65 + n(p * 1.7) * 0.35, pud = smoothstep(0.78 - uW * 0.5, 0.86 - uW * 0.5, a); vec2 r = (vec2(n(p * 9.0 + uT * 1.6), n(p * 9.0 - uT * 1.3 + 7.0)) - 0.5) * 0.02 * uW; vec2 u = vU.xy / vU.w + r + (1.0 - pud) * (vec2(h(floor(p * 60.0)), h(floor(p * 60.0) + 3.0)) - 0.5) * 0.03; vec3 c = vec3(0.0); float s = 0.0; for (int i = -2; i <= 2; i++) { float w = 1.0 / (1.0 + float(i * i) * 0.5); c += min(texture2D(tDiffuse, u + vec2(0.0, float(i) * mix(0.014, 0.002, pud))).rgb, vec3(4.0)) * w; s += w; } vec3 V = normalize(cameraPosition - vW); float f = 0.06 + 0.9 * pow(1.0 - clamp(V.y, 0.0, 1.0), 2.4); float e = smoothstep(0.0, 2.0, 11.4 - abs(vW.x)); gl_FragColor = vec4(c / s, clamp(f * (pud + 0.35 * (1.0 - pud)) * smoothstep(0.0, 0.25, uW) * e, 0.0, 0.92));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}" } });
+  puddle.material.transparent = true; puddle.material.depthWrite = false; puddle.rotation.x = -Math.PI / 2; puddle.position.set(X(631), GL + 0.03, Z(678)); puddle.visible = false; scene.add(puddle);
+  const RN = MOBILE ? 260 : 700, rp = new Float32Array(RN * 6); for (let i = 0; i < RN; i++) { const x = X(631) + (Math.random() - 0.5) * 24, y = GL + Math.random() * 8, z = Z(612) + Math.random() * 24; rp.set([x, y, z, x + 0.015, y + 0.32, z], i * 6); }
+  const rg = new THREE.BufferGeometry(); rg.setAttribute("position", new THREE.BufferAttribute(rp, 3)); rain = new THREE.LineSegments(rg, new THREE.LineBasicMaterial({ color: 0xaebfe0, transparent: true, opacity: 0.22, depthWrite: false })); rain.frustumCulled = false; rain.visible = false; scene.add(rain);
+}
+function stepWet(dt) {
+  if (!puddle) return; const on = mode !== "over" && GFX.mirror && camera.position.z > Z(560) && camera.position.y > GL + 0.1; puddle.visible = on && GFX.wet > 0.02; rain.visible = on && GFX.wet > 0.6; puddle.material.uniforms.uW.value = GFX.wet; puddle.material.uniforms.uT.value += dt;
+  if (rain.visible && !still) { const a = rain.geometry.attributes.position, p = a.array, v = 9 * dt; for (let i = 0; i < p.length; i += 6) { p[i + 1] -= v; p[i + 4] -= v; if (p[i + 1] < GL) { p[i + 1] += 8; p[i + 4] += 8; } } a.needsUpdate = true; }
 }
 // živé stíny: každý snímek se obnoví jedno světlo, hlavní stín sálu zůstává nehybný
 const DYN = { on: !LOWQ && SHOWY, i: 0, m: [], cast: false, me: null };
@@ -1553,7 +1575,7 @@ if (DYN.on) {
 }
 function dynCast(on) { if (DYN.cast !== on) { DYN.cast = on; DYN.m.forEach((o) => { o.castShadow = on; }); } }
 function stepReal(t) {
-  frameId++; if (dots && (!still || !dots.userData.ok)) { stepDots(t); dots.userData.ok = 1; }
+  frameId++; stepWet(Math.min(0.1, Math.max(0, t - (stepReal.t || t)))); stepReal.t = t; if (dots && (!still || !dots.userData.ok)) { stepDots(t); dots.userData.ok = 1; }
   if (dust) dust.position.set(Math.sin(t * 0.11) * 0.5, Math.sin(t * 0.17) * 0.25, Math.cos(t * 0.09) * 0.5);
   const px = camera.position.x / S + 631, py = camera.position.z / S + 422;
   if (mirror) mirror.visible = GFX.mirror && mode !== "over" && camera.position.y > 0.1 && px > 494 && px < 768 && py > 309 && py < 457;
@@ -1574,7 +1596,7 @@ function captureEnv() {
   scene.traverse((o) => { if (o.material) [].concat(o.material).forEach(set); }); Object.values(matCache).forEach(set); set(silkMat);
   marks.visible = m0; if (dots) dots.visible = true;
 }
-const GFX = { mirror: !!mirror, ao: null };
+const GFX = { mirror: !!mirror, ao: null, wet: 0.5, eve: 0.5, bloom: true, fps: 0 };
 
 /* ---------- vykreslování ---------- */
 let composer = null;
@@ -1620,7 +1642,7 @@ function loop() {
   stepReal(t);
   if (composer) composer.render(); else renderer.render(scene, camera);
   // když to zařízení nestíhá, uber kvalitu
-  frames++; if (!tF) { tF = now; frames = 0; } else if (now - tF > 2500) { const fps = frames * 1000 / (now - tF); tF = now; frames = 0; if (!still && GFX.ao && GFX.ao.enabled && fps < 42) GFX.ao.enabled = false; else if (!still && GFX.mirror && fps < 32) GFX.mirror = false; else if (!still && fps < 26) { slow++; if (slow === 2) DYN.on = false; if (composer) composer = null; else if (slow < 4) ratio = Math.max(0.8, ratio * 0.75); else if (fps < 14) still = true; resize(); } }
+  frames++; if (!tF) { tF = now; frames = 0; } else if (now - tF > 2500) { const fps = frames * 1000 / (now - tF); tF = now; frames = 0; GFX.fps = Math.round(fps); if (window.__fps) window.__fps(); if (!still && GFX.ao && GFX.ao.enabled && fps < 42) GFX.ao.enabled = false; else if (!still && GFX.mirror && fps < 32) GFX.mirror = false; else if (!still && fps < 26) { slow++; if (slow === 2) DYN.on = false; if (composer) composer = null; else if (slow < 4) ratio = Math.max(0.8, ratio * 0.75); else if (fps < 14) still = true; resize(); } }
 }
 
 /* ---------- data ---------- */
@@ -1649,7 +1671,7 @@ async function load(first) {
 /* LIDÉ v22 */
 const clockP = new THREE.Clock(), figs = [];
 async function peopleIn() {
-  const M = await import("./lide.mjs?v=25");
+  const M = await import("./lide.mjs?v=26");
   const L = await M.nacti({ LO, LOWQ, MOBILE, envTex, sashM2: LOWQ ? new THREE.MeshLambertMaterial({ color: 0xd9b65c, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ color: 0xd9b65c, roughness: 0.32, metalness: 0.45, envMap: envTex, envMapIntensity: 0.9, side: THREE.DoubleSide }) });
   const cnt = [0, 0], nx = (lady) => { const a = lady ? L.women : L.men; return a[cnt[lady ? 1 : 0]++ % a.length]; }, gown = (() => { let i = 0; return () => L.gowns[i++ % L.gowns.length]; })();
   // starého panáčka schovat (zůstává jako neviditelné vodítko pohybu), novou postavu připojit na stejné místo
@@ -1675,7 +1697,7 @@ async function peopleIn() {
   grads.forEach((g, i) => on(g, is(g), is(g) ? gown() : nx(0), (f) => f.play(SHOW.i === 3 ? "disko" : "idle", SHOW.i === 3 ? 1.25 : 1)));
   on(teacher, true, L.women[L.women.length - 1], loopOf("podava")); parents.forEach((g) => on(g, is(g), is(g) ? L.gowns[2 % L.gowns.length] : L.men[2], (f) => f.play("valcik", 1)));
   // měkký stín přímo pod nohama
-  blobM.alphaMap = softT; blobM.opacity = 0.85; blobM.needsUpdate = true;
+  blobM.map = softT; blobM.opacity = 1; blobM.needsUpdate = true;
   figs.forEach((f) => { let b = f.g.children.find((c) => c.geometry === blobG); if (!b) { blob(f.g); b = f.g.children[f.g.children.length - 1]; } b.scale.setScalar(f.lady ? 2 : 1.7); b.position.y = 0.014; });
   LIDE = L;
 }
@@ -1687,13 +1709,22 @@ function stepPeople(dt, t) {
     f.g.getWorldPosition(seenF); if (f.px) { if (dt > 0) f.sp += (Math.hypot(seenF.x - f.px.x, seenF.z - f.px.z) / dt - f.sp) * Math.min(1, dt * 10); f.px.copy(seenF); } else { f.px = seenF.clone(); f.sp = 0; }
     f.serpa.visible = !!f.old && f.old.visible; f.drive(f, t); f.wait += dt;
     if (!still) { const er = f.g.matrixWorld.elements; f.step(dt, seenF.x, seenF.z, Math.atan2(er[8], er[10])); }
-    const d = seenF.distanceTo(camera.position), n = d < 7 ? 1 : d < 14 ? 2 : d < 25 ? 4 : 8; if (still || !f.ok || (frameId + f.n) % n === 0) { f.mx.update(f.ok ? f.wait : 0.001); f.wait = 0; f.ok = 1; }
+    const d = seenF.distanceTo(camera.position), n = d < 7 ? 1 : d < 14 ? 2 : d < 25 ? 4 : 8; if (still || !f.ok || (frameId + f.n) % n === 0) { f.mx.update(f.ok ? f.wait : 0.001); f.wait = 0; f.ok = 1; if (!still && d < 7 && f.g !== avatars[avaI].g) f.gaze(camera.position, d < 4.2 && /talk|listen|idle/.test(f.cur), dt); }
   }
 }
 if (!SEL && Q.get("lide") !== "0") try { await Promise.race([peopleIn(), new Promise((a, b) => setTimeout(() => b(new Error("pomalé připojení")), 45000))]); } catch (e) { console.warn("postavy se nenačetly", e); window.LIDE_ERR = String(e && e.stack || e); if (Q.get("lide") === "test") document.title = "LIDE " + e; }
 buildSeats(); captureEnv(); setMode("over"); orbit.enabled = true; paint(); card();
 renderer.shadowMap.needsUpdate = true;
 fetch("vyhledy/seznam.json?t=" + Date.now()).then((r) => r.ok ? r.json() : []).then((l) => { photos = l; card(); if (mode === "seat" && !flying) photoShow(); }).catch(() => {});
+/* GRAFIKA v26 */
+if ($("bGfx")) {
+  const box = $("gfx"), rng = (id, f) => $(id).addEventListener("input", (e) => { f(+e.target.value / 100); dirty = 4; }), sw = (id, get, set) => { const b = $(id), p = () => { b.setAttribute("aria-checked", get() ? "true" : "false"); }; b.addEventListener("click", () => { set(!get()); p(); dirty = 4; }); p(); };
+  $("bGfx").addEventListener("click", () => { const o = box.hidden; box.hidden = !o; $("bGfx").setAttribute("aria-expanded", o ? "true" : "false"); });
+  window.__eve = () => { const e = GFX.eve; hemi.intensity = (hemi.userData.i || hemi.intensity) * (1.45 - e * 0.9); renderer.toneMappingExposure = 1.28 - e * 0.26; }; window.__fps = () => { $("gFps").textContent = still ? "úsporný režim" : GFX.fps + " snímků/s"; };
+  rng("gEve", (v) => { GFX.eve = v; window.__eve(); }); rng("gWet", (v) => { GFX.wet = v; }); rng("gGlo", (v) => { if (mirror) mirror.material.uniforms.uG.value = v * 2; });
+  const bp = () => composer && composer.passes.find((p) => p.strength !== undefined && p.threshold !== undefined); sw("gBlo", () => !!(bp() && bp().enabled), (v) => { if (bp()) bp().enabled = v; }); sw("gSha", () => DYN.on, (v) => { DYN.on = v && !LOWQ; }); sw("gRef", () => GFX.mirror, (v) => { GFX.mirror = v && !!mirror; });
+  window.__eve(); window.__fps();
+}
 loop(); $("load").hidden = true;
 const KROK = (Q.get("krok") || "").split(":");
 const CH = (Q.get("chodit") || "").split(",").map(Number);

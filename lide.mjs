@@ -95,6 +95,21 @@ export async function nacti(o) {
       q.vertexShader = "uniform vec2 uSway; uniform float uTwist, uFlare, uWave, uTm;\n" + q.vertexShader.replace("#include <skinning_vertex>", "#include <skinning_vertex>\n float cw = pow( clamp( ( 1.0 - position.y ) / 0.95, 0.0, 1.0 ), 1.5 ); float ca = atan( position.z, position.x ); float tw = uTwist * cw; transformed.xz = mat2( cos( tw ), sin( tw ), -sin( tw ), cos( tw ) ) * transformed.xz; transformed.xz *= 1.0 + cw * ( uFlare + uWave * ( sin( ca * 5.0 - uTm * 5.0 + position.y * 5.0 ) + 0.6 * sin( ca * 3.0 + uTm * 3.4 ) ) ); transformed.xz += uSway * cw; transformed.y += cw * ( uFlare * 0.16 + dot( uSway, uSway ) * 0.5 );"); };
     mt.customProgramCacheKey = () => "sukne";
   }
+  // konečky vlasů dobíhají za hlavou a lehce se hýbou
+  function hair(f) {
+    const hd = f.root.getObjectByName("Bip01_Head"); f.head = hd; if (!hd || !f.lady) return; const hy = new V3(); f.root.updateMatrixWorld(true); hd.getWorldPosition(hy); f.root.worldToLocal(hy);
+    f.uh = { sway: { value: new THREE.Vector2() }, tm: { value: Math.random() * 9 } };
+    f.root.traverse((k) => { if (!k.isMesh || !/_opacity/.test(k.material.name)) return; const old = k.material.onBeforeCompile, mt = k.material.clone(); mt.name = k.material.name; k.material = mt;
+      mt.onBeforeCompile = (q) => { old(q); Object.assign(q.uniforms, { uHs: f.uh.sway, uHt: f.uh.tm }); q.vertexShader = "uniform vec2 uHs; uniform float uHt;\n" + q.vertexShader.replace("#include <skinning_vertex>", "#include <skinning_vertex>\n float hw = smoothstep( " + (hy.y + 0.1).toFixed(3) + ", " + (hy.y - 0.13).toFixed(3) + ", transformed.y ) * ( 1.0 - smoothstep( 0.07, 0.1, transformed.z ) ); transformed.xz += hw * ( uHs + 0.0035 * vec2( sin( uHt * 2.1 + transformed.y * 21.0 ), cos( uHt * 1.7 + transformed.x * 25.0 ) ) );"); };
+      mt.customProgramCacheKey = () => "vlasy" + hy.y.toFixed(3); });
+  }
+  const hb = new THREE.Quaternion(), hr = new THREE.Quaternion(), YY = new V3(0, 1, 0);
+  // hosté zblízka otočí hlavu za hráčem, nejvýš o 50 stupňů
+  function gaze(f, to, on, dt) {
+    const k = f.head; if (!k) return; if (!f.hs) { f.hs = new THREE.Quaternion(9, 9, 9, 9); f.h0 = new THREE.Quaternion(); f.lk = 0; } if (k.quaternion.equals(f.hs)) k.quaternion.copy(f.h0); else f.h0.copy(k.quaternion);
+    k.getWorldPosition(pa); const e = f.root.matrixWorld.elements, ry = Math.atan2(e[8], e[10]), a = angle(Math.atan2(to.x - pa.x, to.z - pa.z) - ry), t = on && Math.abs(a) < 1.9 ? Math.max(-0.87, Math.min(0.87, a * 0.75)) : 0; f.lk += (t - f.lk) * Math.min(1, dt * 3.2);
+    if (Math.abs(f.lk) > 0.005) { k.parent.getWorldQuaternion(hb); hr.setFromAxisAngle(YY, f.lk).multiply(hb); k.quaternion.premultiply(hb.invert().multiply(hr)); } f.hs.copy(k.quaternion);
+  }
   const angle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   function physics(f, dt, x, z, ry) {
     const p = f.ph; if (!p || Math.hypot(x - p.x, z - p.z) > 1.2) { f.ph = { x, z, hx: x, hz: z, vx: 0, vz: 0, ry, a: ry, w: 0, sx: 0, sz: 0, om: 0 }; return; }
@@ -104,6 +119,8 @@ export async function nacti(o) {
     const sp = Math.hypot(vx, vz), ax = vx - p.sx, az = vz - p.sz; p.sx += ax * Math.min(1, dt * 7); p.sz += az * Math.min(1, dt * 7); p.om += (om - p.om) * Math.min(1, dt * 6); p.x = x; p.z = z; p.ry = ry;
     const c = Math.cos(ry), q = Math.sin(ry), loc = (a, b) => [a * c - b * q, a * q + b * c], e = loc(p.hx - x, p.hz - z), l = Math.hypot(...e), k = l > 0.24 ? 0.24 / l : 1;
     if (f.u) { f.u.sway.value.set(e[0] * k, e[1] * k); f.u.twist.value = -Math.max(-0.7, Math.min(0.7, angle(p.a - ry))); f.u.flare.value = Math.min(0.34, p.om * p.om * 0.045 + sp * 0.03); f.u.wave.value = Math.min(0.05, 0.006 + sp * 0.014 + Math.abs(p.om) * 0.012); f.u.tm.value += dt; }
+    if (f.uh) { f.uh.sway.value.set(Math.max(-0.045, Math.min(0.045, e[0] * 0.3)), Math.max(-0.045, Math.min(0.03, e[1] * 0.3))); f.uh.tm.value += dt; }
+    if (f.hit) { f.hit = Math.max(0, f.hit - dt * 2.2); f.root.rotation.x = -Math.sin(f.hit * 3) * 0.09 * f.hit; }
     if (f.lean) { const g = loc(ax, az); f.root.rotation.x = Math.max(-0.13, Math.min(0.13, g[1] * 0.07)); f.root.rotation.z = Math.max(-0.1, Math.min(0.1, -p.om * sp * 0.022)); }
   }
   // převod pohybů na konkrétní postavu: výška boků, chůze na místě
@@ -151,7 +168,7 @@ export async function nacti(o) {
   function spawn(li) {
     const T = template(li), root = klon(T.root), mx = new THREE.AnimationMixer(root), ac = {}, f = { root, mx, lady: T.lady, cur: null, wait: 0, n: all.length, serpa: root.getObjectByName("serpa") };
     f.play = (name, ts = 1, now) => { const c = T.clips[name] ? name : "idle"; if (!ac[c]) { ac[c] = mx.clipAction(T.clips[c]); ac[c].time = Math.random() * T.clips[c].duration; } ac[c].timeScale = ts; if (f.cur === c) return; const p = f.cur && ac[f.cur]; ac[c].enabled = true; ac[c].setEffectiveWeight(1); ac[c].play(); if (p && !now) { p.fadeOut(0.28); ac[c].fadeIn(0.28); } else if (p) p.stop(); f.cur = c; };
-    f.speed = SPEED[T.lady]; if (!o.LOWQ || o.fyzika) cloth(f); f.step = (dt, x, z, ry) => physics(f, dt, x, z, ry); all.push(f); return f;
+    f.speed = SPEED[T.lady]; if (!o.LOWQ || o.fyzika) { cloth(f); hair(f); } f.gaze = (to, on, dt) => gaze(f, to, on, dt); f.step = (dt, x, z, ry) => physics(f, dt, x, z, ry); all.push(f); return f;
   }
   const men = looks.map((l, i) => i).filter((i) => !looks[i][1]), women = looks.map((l, i) => i).filter((i) => looks[i][1]), gowns = women.filter((i) => looks[i][2] !== undefined);
 
