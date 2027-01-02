@@ -1665,6 +1665,8 @@ if (!MOBILE && (!still || KV === "vysoka")) {
 }
 function resize() { dirty = 3; const w = host.clientWidth, h = host.clientHeight; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); if (composer) { composer.setPixelRatio(ratio); composer.setSize(w, h); } camera.aspect = w / h; camera.updateProjectionMatrix(); }
 addEventListener("resize", resize); resize();
+/* ZKOUŠKA v30 */
+const HYB = Q.get("hybat") === "1"; if (HYB) { addEventListener("error", (e) => { document.title = "CHYBA " + e.message + " @" + e.lineno; }); setInterval(() => { if (!/^CHYBA/.test(document.title)) { const w = figs.filter((f) => f.kind === "walk"); document.title = "snimek " + frameId + " | hrac " + FR.x.toFixed(1) + "," + FR.y.toFixed(1) + " | jde " + w.filter((f) => f.cur === "walk").length + "/" + w.length + " | vrstva " + figs.filter((f) => f.lon).length + " | vravora " + figs.filter((f) => f.sg).length + " | NaN " + figs.filter((f) => f.lb && f.lb.some && f.lb.some((b) => b && isNaN(b.quaternion.x))).length; } }, 1000); }
 const clock = new THREE.Clock(); let frames = 0, tF = 0, slow = 0;
 function loop() {
   requestAnimationFrame(loop); if (document.hidden) { tF = 0; return; }
@@ -1694,7 +1696,7 @@ function loop() {
   stepReal(t);
   if (composer) composer.render(); else renderer.render(scene, camera);
   // když to zařízení nestíhá, uber kvalitu
-  frames++; if (!tF) { tF = now; frames = 0; } else if (now - tF > 2500) { const fps = frames * 1000 / (now - tF); tF = now; frames = 0; GFX.fps = Math.round(fps); if (window.__fps) window.__fps(); if (!still && GFX.ao && GFX.ao.enabled && fps < 42) GFX.ao.enabled = false; else if (!still && GFX.mirror && fps < 32) GFX.mirror = false; else if (!still && fps < 26) { slow++; if (slow === 2) DYN.on = false; if (composer) composer = null; else if (slow < 4) ratio = Math.max(0.8, ratio * 0.75); else if (fps < 14) still = true; resize(); } }
+  frames++; if (!tF) { tF = now; frames = 0; } else if (!HYB && now - tF > 2500) { const fps = frames * 1000 / (now - tF); tF = now; frames = 0; GFX.fps = Math.round(fps); if (window.__fps) window.__fps(); if (!still && GFX.ao && GFX.ao.enabled && fps < 42) GFX.ao.enabled = false; else if (!still && GFX.mirror && fps < 32) GFX.mirror = false; else if (!still && fps < 26) { slow++; if (slow === 2) DYN.on = false; if (composer) composer = null; else if (slow < 4) ratio = Math.max(0.8, ratio * 0.75); else if (fps < 14) still = true; resize(); } }
 }
 
 /* ---------- data ---------- */
