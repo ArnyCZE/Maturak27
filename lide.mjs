@@ -38,7 +38,7 @@ export async function nacti(o) {
     let n; if (o.LOWQ) n = new THREE.MeshLambertMaterial({ map }); else { n = m.clone(); n.map = map; n.envMap = o.envTex; n.envMapIntensity = body ? 0.5 : hair ? 0.35 : 0.22; n.metalness = 0; }
     n.name = m.name; n.transparent = false; n.depthWrite = true; n.alphaTest = hair ? 0.38 : 0; n.side = hair ? THREE.DoubleSide : THREE.FrontSide; mats.set(key, n); return n;
   }
-  const silk = (c) => { const k = "s" + c; if (!mats.has(k)) mats.set(k, o.LOWQ ? new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ color: c, roughness: 0.34, metalness: 0.08, envMap: o.envTex, envMapIntensity: 0.75, side: THREE.DoubleSide })); return mats.get(k); };
+  const silk = (c) => { const k = "s" + c; if (!mats.has(k)) mats.set(k, o.LOWQ ? new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ color: c, roughness: 0.43, metalness: 0.05, envMap: o.envTex, envMapIntensity: 0.55, side: THREE.DoubleSide })); return mats.get(k); };
 
   // tělo v základním postoji: body pro střih sukně a šerpy
   function measure(root) {
@@ -48,6 +48,13 @@ export async function nacti(o) {
     return out;
   }
   const support = (pts, y, h, a) => { const c = Math.cos(a), s = Math.sin(a); let r = 0; for (const p of pts) if (Math.abs(p[1] - y) < h) { const q = p[0] * c + p[2] * s; if (q > r) r = q; } return r; };
+  // nohavice a nohy pod dlouhou sukní se nekreslí
+  function noLegs(root) {
+    root.traverse((m) => { if (!m.isSkinnedMesh || !/_body/.test(m.material.name)) return; const g = m.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, leg = [];
+      for (let i = 0; i < si.count; i++) { let w = 0; for (let k = 0; k < 4; k++) if (/Thigh|Calf/.test(m.skeleton.bones[si.getComponent(i, k)].name)) w += sw.getComponent(i, k); leg.push(w > 0.75); }
+      const a = g.index.array, n = []; for (let i = 0; i < a.length; i += 3) if (!(leg[a[i]] && leg[a[i + 1]] && leg[a[i + 2]])) n.push(a[i], a[i + 1], a[i + 2]);
+      m.geometry = g.clone(); m.geometry.setIndex(n); });
+  }
   function skinned(root, geo, mat, bones) {
     const m = new THREE.SkinnedMesh(geo, mat); root.add(m); m.updateMatrixWorld(true); m.bind(new THREE.Skeleton(bones), m.matrixWorld.clone()); return m;
   }
@@ -113,7 +120,7 @@ export async function nacti(o) {
     const B = {}, rest = []; root.traverse((n) => { if (n.isBone || /^Bip01/.test(n.name)) { B[n.name] = n; rest.push([n, n.position.clone(), n.quaternion.clone()]); } });
     const back = () => { rest.forEach(([n, p, q]) => { n.position.copy(p); n.quaternion.copy(q); }); root.updateMatrixWorld(true); };
     const pts = measure(root); root.traverse((m) => { if (m.isMesh) m.material = material(m.material, L, li); });
-    if (lady && L[2] !== undefined) skirt(root, B, pts, L[2], false); sash(root, B, pts);
+    if (lady && L[2] !== undefined) { noLegs(root); skirt(root, B, pts, L[2], false); } sash(root, B, pts);
     root.traverse((m) => { if (m.isSkinnedMesh) { m.boundingSphere = new THREE.Sphere(new V3(0, 0.95, 0), 1.25).applyMatrix4(m.matrixWorld.clone().invert()); m.castShadow = false; m.receiveShadow = !o.LO; } });
     const src = F[lady ? "pohyb-zena" : "pohyb-muz"].animations, clips = {}; src.forEach((c) => { clips[c.name] = retarget(c, root, B, lady); });
     Object.entries(POSES(lady)).forEach(([n, p]) => { clips[n] = pose(n, clips[p[0]], p[1], root, B); back(); });
@@ -128,21 +135,35 @@ export async function nacti(o) {
   const men = looks.map((l, i) => i).filter((i) => !looks[i][1]), women = looks.map((l, i) => i).filter((i) => looks[i][1]), gowns = women.filter((i) => looks[i][2] !== undefined);
 
   // sedící hosté: jedna zmrazená póza na postavu, kreslí se hromadně
-  const sit = looks.map((L, li) => {
-    const lady = L[1], root = new THREE.Group(); root.add(klon(F[L[0] + "-dav"].scene)); root.updateMatrixWorld(true); const B = {}; root.traverse((n) => { if (/^Bip01/.test(n.name)) B[n.name] = n; });
-    const pts = measure(root); root.traverse((m) => { if (m.isMesh) m.material = material(m.material, L, "d" + li); }); if (lady && L[2] !== undefined) skirt(root, B, pts, L[2], true);
+  const bake = (L, li, full) => {
+    const lady = L[1], root = new THREE.Group(); root.add(klon(F[L[0] + (full ? "" : "-dav")].scene)); root.updateMatrixWorld(true); const B = {}; root.traverse((n) => { if (/^Bip01/.test(n.name)) B[n.name] = n; });
+    const pts = measure(root); root.traverse((m) => { if (m.isMesh) m.material = material(m.material, L, full ? li : "d" + li); }); if (lady && L[2] !== undefined) { noLegs(root); skirt(root, B, pts, L[2], true); }
     const c = retarget(F[lady ? "pohyb-zena" : "pohyb-muz"].animations.find((a) => a.name === "sit_chair_idle"), root, B, lady), mx = new THREE.AnimationMixer(root); mx.clipAction(c).play(); mx.setTime(c.duration * ((li * 0.37 + 0.1) % 1)); root.updateMatrixWorld(true);
     const parts = []; root.traverse((m) => { if (!m.isSkinnedMesh) return; m.skeleton.update(); const s = m.geometry, n = s.attributes.position.count, p = new Float32Array(n * 3), q = new Float32Array(n * 3), v = new V3(), w = new V3(), nn = s.attributes.normal;
       for (let i = 0; i < n; i++) { v.fromBufferAttribute(s.attributes.position, i); w.fromBufferAttribute(nn, i).multiplyScalar(0.01).add(v); m.applyBoneTransform(i, v); m.applyBoneTransform(i, w); v.applyMatrix4(m.matrixWorld); w.applyMatrix4(m.matrixWorld).sub(v).normalize(); v.z -= 0.05; v.toArray(p, i * 3); w.toArray(q, i * 3); }
       const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(p, 3)); g.setAttribute("normal", new THREE.BufferAttribute(q, 3)); if (s.attributes.uv) g.setAttribute("uv", s.attributes.uv); g.setIndex(s.index); parts.push([g, m.material]); });
     return { lady, parts };
-  });
+  };
+  const sit = looks.map((L, li) => bake(L, li, false)), fine = looks.map((L, li) => bake(L, li, true));
+  /* BLÍZCÍ */
+  const NMAX = o.LO ? 14 : 28, DD = new THREE.Object3D(), ZR = new THREE.Matrix4().makeScale(0, 0, 0); let guests = [], close = [], big = null, sigN = "";
+  const mtx = (q) => { DD.position.set(q.x, q.y, q.z); DD.rotation.set(0, q.ry, 0); DD.scale.setScalar(q.s); DD.updateMatrix(); return DD.matrix; };
+  const far = () => { close.forEach((q) => q.v.meshes.forEach(([m, i]) => { m.setMatrixAt(i, mtx(q)); m.instanceMatrix.needsUpdate = true; })); close = []; sigN = ""; if (big) big.flat().forEach((m) => { m.count = 0; }); };
   return {
+    far,
+    near(cam, skip) {
+      if (!big) return; const l = []; guests.forEach((q, i) => { if (q.v === skip) return; const d = Math.hypot(q.x - cam.x, q.y + 1 - cam.y, q.z - cam.z); if (d < 5.5) l.push([d, i]); });
+      l.sort((a, b) => a[0] - b[0]); const pick = l.slice(0, NMAX).map((q) => q[1]).sort((a, b) => a - b), g = pick.join(); if (g === sigN) return;
+      far(); sigN = g; close = pick.map((i) => guests[i]); const c = looks.map(() => 0);
+      close.forEach((q) => { const k = mtx(q); big[q.li].forEach((m) => { m.setMatrixAt(c[q.li], k); }); c[q.li]++; q.v.meshes.forEach(([m, i]) => { m.setMatrixAt(i, ZR); m.instanceMatrix.needsUpdate = true; }); });
+      big.forEach((a, li) => a.forEach((m) => { m.count = c[li]; m.instanceMatrix.needsUpdate = true; }));
+    },
     spawn, men, women, gowns, all, looks,
     seats(list, inst, to, cast) {
       const by = looks.map(() => []), out = []; list.forEach((q, i) => { const s = q.lady ? women : men, li = s[(i * 7 + (i >> 3) * 3 + (i >> 5)) % s.length]; q.li = li; q.ix = by[li].length; by[li].push(q); });
       const ms = sit.map((s, li) => by[li].length ? s.parts.map(([g, m]) => { const im = inst(g, m, by[li].map((q) => ({ x: q.x, y: q.y, z: q.z, ry: q.ry, s: q.s })), { cast, to }); out.push(im); return im; }) : []);
-      list.forEach((q) => { q.v.meshes = ms[q.li].map((m) => [m, q.ix]); }); return out;
+      list.forEach((q) => { q.v.meshes = ms[q.li].map((m) => [m, q.ix]); }); guests = list; close = []; sigN = "";
+      big = fine.map((s) => s.parts.map(([g, m]) => { const im = new THREE.InstancedMesh(g, m, NMAX); im.count = 0; im.frustumCulled = false; im.receiveShadow = !o.LO; to.add(im); out.push(im); return im; })); return out;
     }
   };
 }

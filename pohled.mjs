@@ -461,8 +461,9 @@ function buildSeats() {
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 let ghost = null;
 function hideGuest(key) {
+  if (LIDE) LIDE.far();
   if (ghost) { ghost.meshes.forEach(([m, i], k) => { m.setMatrixAt(i, ghost.keep[k]); m.instanceMatrix.needsUpdate = true; }); ghost = null; }
-  const v = key && seatIndex[key]; if (!v) return;
+  const v = key && seatIndex[key]; if (!v) return; if (LIDE) LIDE.skip = v;
   ghost = { meshes: v.meshes, keep: v.meshes.map(([m, i]) => { const k = new THREE.Matrix4(); m.getMatrixAt(i, k); return k; }) };
   v.meshes.forEach(([m, i]) => { m.setMatrixAt(i, ZERO); m.instanceMatrix.needsUpdate = true; });
 }
@@ -1643,7 +1644,7 @@ async function load(first) {
 /* LIDÉ v22 */
 const clockP = new THREE.Clock(), figs = [];
 async function peopleIn() {
-  const M = await import("./lide.mjs?v=22");
+  const M = await import("./lide.mjs?v=23");
   const L = await M.nacti({ LO, LOWQ, MOBILE, envTex, sashM2: LOWQ ? new THREE.MeshLambertMaterial({ color: 0xd9b65c, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ color: 0xd9b65c, roughness: 0.32, metalness: 0.45, envMap: envTex, envMapIntensity: 0.9, side: THREE.DoubleSide }) });
   const cnt = [0, 0], nx = (lady) => { const a = lady ? L.women : L.men; return a[cnt[lady ? 1 : 0]++ % a.length]; }, gown = (() => { let i = 0; return () => L.gowns[i++ % L.gowns.length]; })();
   // starého panáčka schovat (zůstává jako neviditelné vodítko pohybu), novou postavu připojit na stejné místo
@@ -1668,8 +1669,9 @@ async function peopleIn() {
   on(teacher, true, L.women[L.women.length - 1], loopOf("podava")); parents.forEach((g) => on(g, is(g), is(g) ? L.gowns[2 % L.gowns.length] : L.men[2], (f) => f.play("valcik", 1)));
   LIDE = L;
 }
-const seenF = new THREE.Vector3();
+const seenF = new THREE.Vector3(); let nearT = 0;
 function stepPeople(dt, t) {
+  if (still || (nearT -= dt) < 0) { nearT = 0.3; if (mode === "over" || flying) LIDE.far(); else LIDE.near(camera.position, ghost ? LIDE.skip : null); }
   for (const f of figs) {
     let p = f.g, vis = true; while (p) { if (!p.visible) { vis = false; break; } p = p.parent; } if (!vis) { f.px = null; continue; }
     f.g.getWorldPosition(seenF); if (f.px) { if (dt > 0) f.sp += (Math.hypot(seenF.x - f.px.x, seenF.z - f.px.z) / dt - f.sp) * Math.min(1, dt * 10); f.px.copy(seenF); } else { f.px = seenF.clone(); f.sp = 0; }
