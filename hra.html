@@ -144,7 +144,8 @@
   <select id="pick" aria-label="Vyber stůl"><option value="">Vyber stůl</option></select>
   <button class="btn on" id="bPeople" aria-pressed="true">Hosté</button>
   <button class="btn on" id="bGfx" aria-expanded="false" aria-controls="gfx" aria-label="Nastavení grafiky"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>Grafika</span></button>
-  <button class="btn on" id="bSound" title="Přepnout hudbu nebo vypnout zvuk">Valčík</button>
+  <button class="btn on" id="bMute" aria-pressed="true" aria-label="Zapnout nebo vypnout všechen zvuk">Zvuk</button>
+  <button class="btn on" id="bSound" title="Přepnout hudbu" aria-label="Přepnout hudbu">Valčík</button>
 </div>
 <div id="gfx" hidden role="group" aria-label="Nastavení grafiky">
   <div class="gr"><b>Grafika</b><span id="gFps"></span></div>
@@ -152,6 +153,7 @@
   <label>Opar a paprsky <small>čistý vzduch až mlha</small><input type="range" id="gHaz" min="0" max="100" value="50"></label>
   <label>Lesk parketu<input type="range" id="gGlo" min="0" max="100" value="50"></label>
   <label>Déšť venku <small>sucho až lijavec</small><input type="range" id="gWet" min="0" max="100" value="50"></label>
+  <button class="sw" id="gDof" role="switch"><span>Rozostření dálky</span><i></i></button>
   <button class="sw" id="gBlo" role="switch"><span>Záře světel</span><i></i></button>
   <button class="sw" id="gSha" role="switch"><span>Živé stíny</span><i></i></button>
   <button class="sw" id="gRef" role="switch"><span>Odlesky na zemi</span><i></i></button>
@@ -161,6 +163,6 @@
 <script src="config.js?v=25"></script>
 <script src="plan.js?v=30"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="pohled.mjs?v=35"></script>
+<script type="module" src="pohled.mjs?v=36"></script>
 </body>
 </html>

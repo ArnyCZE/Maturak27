@@ -11,6 +11,7 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { GTAOPass } from "three/addons/postprocessing/GTAOPass.js";
 import { Reflector } from "three/addons/objects/Reflector.js";
+import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
 
 const P = window.IDEON_PLAN, CFG = window.PLES_CONFIG || {};
 const $ = (id) => document.getElementById(id);
@@ -752,8 +753,8 @@ function fillPeople() {
 // strčení: jemné otření, nebo v běhu pořádný náraz, po kterém člověk zavrávorá
 function bump(p, nx, ny, run) {
   const k = p.w || p.m || p.f, n = performance.now(); if (!LIDE || n - (k.bt || 0) < (run ? 800 : 500)) return; k.bt = n;
-  figs.forEach((f) => { if (p.w ? f.g === p.w.g : p.m ? f.g.parent === p.m.g : f === p.f) f.push(nx, ny, run ? 3.6 + Math.random() * 1.2 : 0.7); else if (run && f.g === avatars[avaI].g) f.push(-nx, -ny, 1.7); });
-  if (!run) return; if (p.w) { p.w.kx = nx * 2.1; p.w.ky = ny * 2.1; } if (p.m) { p.m.ovx = (p.m.ovx || 0) + nx * 1.5; p.m.ovz = (p.m.ovz || 0) + ny * 1.5; }
+  figs.forEach((f) => { if (p.w ? f.g === p.w.g : p.m ? f.g.parent === p.m.g : f === p.f) { f.push(nx, ny, run ? 3.6 + Math.random() * 1.2 : 0.7); const q = n / 1000; if (run) { f.mad = q + 2.7; f.madk = 1; } else f.att = Math.max(f.att || 0, q + 1.4); } else if (run && f.g === avatars[avaI].g) f.push(-nx, -ny, 1.7); });
+  sfx(run ? "telo" : "latka", run ? 1 : 0.6); if (!run) return; if (p.w) { p.w.kx = nx * 2.1; p.w.ky = ny * 2.1; } if (p.m) { p.m.ovx = (p.m.ovx || 0) + nx * 1.5; p.m.ovz = (p.m.ovz || 0) + ny * 1.5; }
   FR.wx *= 0.4; FR.wy *= 0.4; if (!CALM) CAM.shake = 0.9;
 }
 function tryMove(dx, dy) {
@@ -764,7 +765,8 @@ function tryMove(dx, dy) {
     if (p.w && !run) { p.w.kx = -nx * 0.7; p.w.ky = -ny * 0.7; }
   };
   PPL.forEach(one); if (folk.visible && !SHOW.on) { STAND.forEach(one); if (FR.h < 1) CHATS.forEach((c) => { const a = x - c[0], b = y - c[1], d = Math.hypot(a, b), q = 4.4 + PR; if (d < q && d > 1e-4) { x += a / d * (q - d); y += b / d * (q - d); } }); }
-  pushOut(x, y, FR.h, PR, true); const f = canStand(OUT[0], OUT[1], FR.h, PR * 0.94, true); if (f === null) return false;
+  pushOut(x, y, FR.h, PR, true); if (Math.hypot(OUT[0] - x, OUT[1] - y) * S > 0.003) { const n = performance.now(); if (n - (FR.tc || 0) > 500 && FR.v > 0.7) sfx("thud", Math.min(1, FR.v / 3)); FR.tc = n; }
+  const f = canStand(OUT[0], OUT[1], FR.h, PR * 0.94, true); if (f === null) return false;
   FR.x = OUT[0]; FR.y = OUT[1]; FR.h = f; return true;
 }
 function stepFree(now) {
@@ -786,7 +788,7 @@ function stepFree(now) {
     if (FR.v > 0) {
       fillPeople(); const d = Math.max(dt, FR.pulse) / S, dx = FR.wx * d, dy = FR.wy * d, q = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 0.8));
       for (let i = 0; i < q; i++) if (!tryMove(dx / q, dy / q)) { tryMove(dx / q, 0); tryMove(0, dy / q); }
-      FR.ph += dt * Math.PI * 1.667 * (FR.cad || 1); if (Math.floor(FR.ph / Math.PI) !== FR.st) { FR.st = Math.floor(FR.ph / Math.PI); if (FR.v > 0.4) sfx("step"); } dirty = Math.max(dirty, 3);
+      FR.ph += dt * Math.PI * 1.667 * (FR.cad || 1); if (Math.floor(FR.ph / Math.PI) !== FR.st) { FR.st = Math.floor(FR.ph / Math.PI); if (FR.v > 0.3 && performance.now() - (FR.ct || 0) > 700) sfx("step", FR.v / 1.75); } dirty = Math.max(dirty, 3);
     }
   }
   if (FR.pulse) { FR.pulse = 0; ["f", "b", "a", "d", "l", "r"].forEach((q) => { if (keys[q + "Up"]) { keys[q] = 0; keys[q + "Up"] = 0; } }); }
@@ -978,6 +980,11 @@ function stepWalker(w, dt, me) {
   }
   // síly: odstup od lidí, vyhnutí doprava nebo doleva, odstup od stolů a zdí
   let sx = 0, sy = 0, slow = 1;
+  if (me && !idle && Math.abs(me[2] - w.h) < 1) {
+    const a = me[0] - w.x, b = me[1] - w.y, l = Math.hypot(a, b) || 1e-4, d = l * S, ahead = (a * gx + b * gy) / l;
+    if (!w.bs && d < 1.35 && ahead > 0.75 && !(me[3] > 0.5)) { w.bs = 1; w.bt = rnd(0.6, 1.2); const c = gy * a - gx * b; w.sd = Math.abs(c) / l < 0.08 ? (Math.random() < 0.5 ? 1 : -1) : Math.sign(c); const ok = (q) => canStand(w.x - gy * q * 0.7 / S, w.y + gx * q * 0.7 / S, w.h) !== null; if (!ok(w.sd) && ok(-w.sd)) w.sd = -w.sd; }
+    if (w.bs) { w.bt -= dt; if (d > 1.9 || ahead < -0.1) w.bs = 0; else if (w.bs === 1) { slow = d < 0.9 ? 0.02 : 0.2; w.st = 0; if (w.bt < 0) { w.bs = 2; w.bt = 3; } } else { const k = clamp1(1.9 - d); sx += -gy * w.sd * 1.25 * k; sy += gx * w.sd * 1.25 * k; if (w.bt < 0) w.bs = 0; } }
+  } else w.bs = 0;
   const soc = (p, range, str) => {
     if (p.w === w || Math.abs(p.h - w.h) > 1) return; const a = w.x - p.x, b = w.y - p.y, l = Math.hypot(a, b) || 1e-4, d = (l - p.r) * S; if (d > range) return;
     const k = clamp1(1 - d / range), nx = a / l, ny = b / l, front = -(nx * gx + ny * gy); sx += nx * k * k * str; sy += ny * k * k * str;
@@ -1016,7 +1023,7 @@ function poseCrowd(dt) {
     w.g.visible = mode === "over" || w.g.position.distanceTo(dv.set(camera.position.x, w.h, camera.position.z)) > 0.6 || Math.abs(camera.position.y - w.h) > 2.5;
   });
 }
-function stepCrowd(dt) { const me = mode === "free" && !SHOW.on ? [FR.x, FR.y, FR.h] : null; fillPeople();
+function stepCrowd(dt) { const me = mode === "free" && !SHOW.on ? [FR.x, FR.y, FR.h, FR.v || 0] : null; fillPeople();
   movers.forEach((q) => { if (q.ox === undefined) { q.ox = q.oz = 0; q.ovx = q.ovz = q.ovx || 0; } let ax = -q.ox * 13 - q.ovx * 4.6, az = -q.oz * 13 - q.ovz * 4.6; if (me && me[2] < 1) { const a = q.g.position.x - X(me[0]), b = q.g.position.z - Z(me[1]), l = Math.hypot(a, b) || 1e-4; if (l < 1.25) { ax += a / l * (1.25 - l) * 13; az += b / l * (1.25 - l) * 13; } } q.ovx += ax * dt; q.ovz += az * dt; q.ox += q.ovx * dt; q.oz += q.ovz * dt; }); walkers.forEach((w) => stepWalker(w, dt, me)); poseCrowd(dt); }
 for (let i = 0; i < 300 + (+Q.get("ozivit") || 0) * 10; i++) { if (i % 2 === 0) { PPL.length = 0; walkers.forEach((w) => PPL.push({ x: w.x, y: w.y, h: w.h, r: 0.19 / S, w })); } walkers.forEach((w) => stepWalker(w, 0.1, null)); }
 poseCrowd(0);
@@ -1170,7 +1177,7 @@ missionShow();
 
 /* ---------- ZVUK A BAR v12 (hudba je složená tady v kódu, žádné nahrávky) ---------- */
 function banner(a, b) { $("ban").innerHTML = "<b>" + a + "</b><span>" + b + "</span>"; $("ban").classList.add("on"); clearTimeout(banT); banT = setTimeout(() => $("ban").classList.remove("on"), 3400); }
-const SONGS = ["Valčík", "Disco", "Vypnuto"], AU = { ctx: null, song: 0, step: 0, next: 0 }, hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+const SONGS = ["Valčík", "Disco", "Bez hudby"], AU = { ctx: null, song: 0, step: 0, next: 0 }, hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
 const W_CH = "CCGGGGCCFFCCGGCC", ACC = { C: [48, 60, 64, 67], G: [43, 59, 62, 65], F: [41, 60, 65, 69] };
 const W_ME = [76,0,79,0,84,0, 83,0,0,0,79,0, 77,0,79,0,83,0, 81,0,0,0,77,0, 74,0,77,0,81,0, 79,0,77,76,74,0, 76,0,0,0,72,0, 79,0,0,0,0,0, 81,0,84,0,81,0, 77,0,0,0,81,0, 79,0,84,0,79,0, 76,0,0,0,79,0, 77,0,76,0,74,0, 71,0,74,0,77,0, 76,0,74,0,72,0, 72,0,0,0,0,0];
 const D_CH = [[45, 57, 60, 64], [41, 57, 60, 65], [48, 55, 60, 64], [43, 55, 59, 62]];
@@ -1201,13 +1208,25 @@ function playStep() {
   }
   AU.step++;
 }
-function sfx(n) {
-  const c = AU.ctx; if (!c || c.state !== "running" || AU.song === 2) return; const t = c.currentTime + 0.01, F = AU.fx;
+// zvuk v prostoru: zní z místa, kde se stal
+function at3(x, y, z, gain) { const c = AU.ctx, p = c.createPanner(), g = c.createGain(); p.panningModel = "equalpower"; p.distanceModel = "inverse"; p.refDistance = 1.4; p.rolloffFactor = 1.3; if (p.positionX) { p.positionX.value = x; p.positionY.value = y; p.positionZ.value = z; } else p.setPosition(x, y, z); g.gain.value = gain; g.connect(p); p.connect(AU.fx); setTimeout(() => { g.disconnect(); p.disconnect(); }, 1500); return g; }
+// krok přesně při došlapu; vlastní podle rychlosti, cizí jen zblízka a potichu
+function stepSound(f) {
+  if (f.kind === "me") { if (mode !== "free" || SHOW.on) return; FR.ct = performance.now(); return sfx("step", f.sp / 1.75); }
+  const c = AU.ctx; if (!c || c.state !== "running" || AU.mute || mode === "over" || !f.px || performance.now() < (AU.ns || 0)) return; const d = f.px.distanceTo(camera.position); if (d > 5.5) return; AU.ns = performance.now() + 90;
+  const g = at3(f.px.x, f.px.y, f.px.z, 0.5), t = c.currentTime + 0.01, q = 0.85 + Math.random() * 0.3; hiss(t, 0.05, 0.05, "lowpass", 420 * q, g); if (f.lady) tone(1250 * q, t, 0.016, "triangle", 0.012, g, 800);
+}
+function sfx(n, k = 1, pos) {
+  const c = AU.ctx; if (!c || c.state !== "running" || AU.mute) return; const t = c.currentTime + 0.01, F = pos ? at3(pos.x, pos.y + 1, pos.z, 1) : AU.fx;
   if (n === "step") {                      // jinak zní parket, koberec, schody a chodník
-    const wood = FR.h < 0.3 && FR.h > -0.1 && FR.x > 556 && FR.x < 624 && FR.y > 351 && FR.y < 421, hard = FR.h < -0.1 || (FR.h > 0.3 && FR.h < 3.3), heel = avatars[avaI].lady, v = (keys.run ? 1.35 : 1) * (0.85 + Math.random() * 0.3);
-    if (wood || hard) { tone(wood ? 118 : 86, t, 0.07, "sine", 0.12 * v, F, 60); hiss(t, 0.028, 0.07 * v, "bandpass", heel ? 2900 : 1500, F); if (heel) tone(1500, t, 0.02, "triangle", 0.03 * v, F, 900); }
-    else { hiss(t, 0.07, 0.05 * v, "lowpass", 380, F); hiss(t + 0.02, 0.06, 0.008 * v, "bandpass", 2400, F); }
+    const wood = FR.h < 0.3 && FR.h > -0.1 && FR.x > 556 && FR.x < 624 && FR.y > 351 && FR.y < 421, out = FR.y > 600, hard = FR.h < -0.1 || (FR.h > 0.3 && FR.h < 3.3), heel = avatars[avaI].lady, v = (0.18 + 0.85 * Math.pow(Math.min(1.7, k), 1.25)) * (0.85 + Math.random() * 0.3), q = 0.87 + Math.random() * 0.26;
+    if (out) { tone(78 * q, t, 0.05, "sine", 0.09 * v, F, 52); hiss(t, 0.05, 0.045 * v, "bandpass", 1900 * q, F); hiss(t + 0.03, 0.07, 0.02 * v, "highpass", 3600 * q, F); if (heel) tone(1700 * q, t, 0.016, "triangle", 0.03 * v, F, 1000); }
+    else if (wood || hard) { tone((wood ? 118 : 86) * q, t, 0.07, "sine", 0.12 * v, F, 60 * q); hiss(t, 0.028, 0.07 * v, "bandpass", (heel ? 2900 : 1500) * q, F); if (heel) tone(1500 * q, t, 0.02, "triangle", 0.03 * v, F, 900); }
+    else { hiss(t, 0.07, 0.055 * v, "lowpass", 380 * q, F); hiss(t + 0.02, 0.06, 0.008 * v, "bandpass", 2400 * q, F); }
   }
+  if (n === "thud") { const q = 0.9 + Math.random() * 0.2; tone(92 * q, t, 0.13, "sine", 0.17 * k, F, 48); hiss(t, 0.07, 0.07 * k, "lowpass", 340 * q, F); if (k > 0.6) hiss(t + 0.03, 0.09, 0.012 * k, "bandpass", 2600, F); }
+  if (n === "telo") { tone(74, t, 0.15, "sine", 0.2 * k, F, 44); hiss(t, 0.1, 0.1 * k, "lowpass", 420, F); hiss(t + 0.03, 0.2, 0.03 * k, "bandpass", 1500, F); }
+  if (n === "latka") { const q = 0.85 + Math.random() * 0.3; hiss(t, 0.13, 0.03 * k, "bandpass", 1250 * q, F); hiss(t + 0.05, 0.15, 0.018 * k, "bandpass", 2300 * q, F); }
   if (n === "door") { hiss(t, 0.5, 0.05, "bandpass", 700, F); hiss(t + 0.42, 0.08, 0.06, "lowpass", 300, F); }
   if (n === "win") [72, 76, 79, 84].forEach((m, i) => tone(hz(m), t + i * 0.09, 0.35, "triangle", 0.16, F));
   if (n === "drink") { tone(2250, t, 0.5, "sine", 0.1, F); tone(3380, t + 0.01, 0.35, "sine", 0.06, F); [0.35, 0.6, 0.85].forEach((q) => tone(170, t + q, 0.12, "sine", 0.3, F, 320)); }
@@ -1220,7 +1239,7 @@ function sfx(n) {
 }
 const ambPlay = (on) => (AU.amb || []).forEach((a) => { if (!on) a.el.pause(); else if (a.el.paused) { const p = a.el.play(); if (p) p.catch(() => {}); } });
 function auStart() {
-  if (AU.song === 2) return;
+  if (AU.mute) return;
   if (!AU.ctx) {
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = AU.ctx = new C(), G = (v, to) => { const g = c.createGain(); g.gain.value = v; g.connect(to); return g; };
     const comp = c.createDynamicsCompressor(); AU.an = c.createAnalyser(); AU.an.fftSize = 2048; comp.connect(AU.an); AU.an.connect(c.destination);
@@ -1231,9 +1250,12 @@ function auStart() {
     const b = AU.noise = c.createBuffer(1, c.sampleRate * 3, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     // tichý podklad: vzduchotechnika uvnitř, vítr venku
     const bed = c.createBufferSource(); bed.buffer = b; bed.loop = true; AU.bedF = c.createBiquadFilter(); AU.bedF.type = "lowpass"; AU.bedF.frequency.value = 160; AU.bed = G(0, out); bed.connect(AU.bedF).connect(AU.bed); bed.start();
-    // SKUTEČNÝ RUCH v14: nahrávky lidí z Freesound, licence CC0 (sada github.com/ethangodt/ambient-cafe)
+    // ŠUM SÁLU v36: žádné nahrávky. Růžový šum jako teplý podklad a šest hloučků, které "mluví" od skutečných stolů kolem hráče
     AU.can = c.createAnalyser(); AU.can.fftSize = 2048; AU.clp.connect(AU.can);
-    AU.amb = ["02-busy-restaurant", "06-beer-hall"].map((n) => { const el = new Audio(); el.crossOrigin = "anonymous"; el.loop = true; el.preload = "auto"; el.src = "https://cdn.jsdelivr.net/gh/ethangodt/ambient-cafe@22344c9d59b0d7893b95f03079509dc9061b7850/audio/chatter/" + n + ".mp3"; const g = G(0, AU.crowd); c.createMediaElementSource(el).connect(g); return { el, g }; });
+    const pb = c.createBuffer(1, c.sampleRate * 5, c.sampleRate), pd = pb.getChannelData(0); { let b0 = 0, b1 = 0, b2 = 0, br = 0; for (let i = 0; i < pd.length; i++) { const w = Math.random() * 2 - 1; b0 = 0.99765 * b0 + w * 0.099046; b1 = 0.963 * b1 + w * 0.2965164; b2 = 0.57 * b2 + w * 1.0526913; br = (br + 0.02 * w) / 1.02; pd[i] = (b0 + b1 + b2 + w * 0.1848) * 0.11 + br * 1.4; } const n = 2000; for (let i = 0; i < n; i++) { const k = i / n; pd[i] = pd[i] * k + pd[pd.length - n + i] * (1 - k); } }
+    const loopN = (rate) => { const q = c.createBufferSource(); q.buffer = pb; q.loop = true; q.loopEnd = 5 - 2000 / c.sampleRate; q.playbackRate.value = rate; q.start(0, Math.random() * 4); return q; }, bpf = (f, q) => { const b2 = c.createBiquadFilter(); b2.type = "bandpass"; b2.frequency.value = f; b2.Q.value = q; return b2; };
+    AU.warmF = bpf(360, 0.5); AU.warm = G(0.5, AU.crowd); loopN(0.9).connect(AU.warmF).connect(AU.warm);
+    AU.mur = Array.from({ length: MOBILE ? 4 : 6 }, () => { const p = c.createPanner(); p.panningModel = "equalpower"; p.distanceModel = "inverse"; p.refDistance = 2; p.rolloffFactor = 1; p.connect(AU.crowd); const g = G(0, p), f1 = bpf(450, 1.6), f2 = bpf(1150, 3), g2 = G(0.3, g); f1.connect(g); f2.connect(g2); const n = loopN(0.8 + Math.random() * 0.4); n.connect(f1); n.connect(f2); const o = c.createOscillator(), og = G(0.16, f1); o.type = "sawtooth"; o.frequency.value = 130; o.connect(og); og.connect(f2); o.start(); return { p, g, f1, f2, o, id: null, till: 0, ph: 0, on: false, f0: 130 }; });
     AU.next = c.currentTime + 0.1;
   }
   if (AU.ctx.state !== "running" && !document.hidden) AU.ctx.resume();
@@ -1249,10 +1271,23 @@ function ambience(hall, n) {
   if (h < 2.5 && BOOTHS.some((b) => Math.hypot(x - b.x, y - b.y) < 40) && Math.random() < 0.6) { near3(0.6, pan, (t, g) => { hiss(t, 0.025, 0.12, "highpass", 3000, g); hiss(t + 0.07, 0.03, 0.09, "highpass", 2300, g); tone(3800, t + 0.12, 0.7, "sine", 0.005, g, 7200); }); return; }
   if (n) near3(0.22 + Math.random() * 0.3, pan, (t, g) => { const f = 1900 + Math.random() * 1700, two = Math.random() < 0.55; [1, 2.76, 5.4].forEach((k, i) => tone(f * k, t, 0.55 / (i + 1), "sine", 0.05 / (i * 1.6 + 1), g)); if (two) tone(f * 1.13, t + 0.06, 0.5, "sine", 0.04, g); });
 }
-const rgt = new THREE.Vector3();
+const rgt = new THREE.Vector3(), upL = new THREE.Vector3();
+function murmur() {
+  const c = AU.ctx, t = c.currentTime, L = camera.position, l = c.listener, now = performance.now(); rgt.set(0, 0, -1).applyQuaternion(camera.quaternion); upL.set(0, 1, 0).applyQuaternion(camera.quaternion);
+  if (l.positionX) { const q = (p, v) => p.setTargetAtTime(v, t, 0.05); q(l.positionX, L.x); q(l.positionY, L.y); q(l.positionZ, L.z); q(l.forwardX, rgt.x); q(l.forwardY, rgt.y); q(l.forwardZ, rgt.z); q(l.upX, upL.x); q(l.upY, upL.y); q(l.upZ, upL.z); } else { l.setPosition(L.x, L.y, L.z); l.setOrientation(rgt.x, rgt.y, rgt.z, upL.x, upL.y, upL.z); }
+  AU.warmF.frequency.setTargetAtTime(350 + 70 * Math.sin(now / 3900) + 40 * Math.sin(now / 1700), t, 0.5); AU.warm.gain.setTargetAtTime(0.5 + 0.13 * Math.sin(now / 5300) + 0.08 * Math.sin(now / 2100), t, 0.5);
+  AU.mur.forEach((m) => {
+    const q = m.id && tables[m.id], far = q && Math.hypot(q.x - L.x, q.z - L.z) > 10; if (!q || far || now > m.till) {
+      const cand = ids.filter((id) => { const a = tables[id]; return id !== SOUND && Math.abs(a.base + 1.5 - L.y) < 2 && Math.hypot(a.x - L.x, a.z - L.z) < 8.5 && !AU.mur.some((o) => o.id === id); }); m.id = cand.length ? cand[Math.floor(Math.random() * cand.length)] : null; m.till = now + 8000 + Math.random() * 12000; m.f0 = Math.random() < 0.5 ? 95 + Math.random() * 35 : 165 + Math.random() * 50; m.on = false; m.ph = now + 400;
+      if (m.id) { const a = tables[m.id]; if (m.p.positionX) { m.p.positionX.setTargetAtTime(a.x, t + 0.15, 0.03); m.p.positionY.setTargetAtTime(a.base + 1.1, t + 0.15, 0.03); m.p.positionZ.setTargetAtTime(a.z, t + 0.15, 0.03); } else m.p.setPosition(a.x, a.base + 1.1, a.z); }
+    }
+    if (now > m.ph) { m.on = Math.random() < 0.72; m.ph = now + (m.on ? 900 + Math.random() * 2600 : 300 + Math.random() * 1000); }
+    m.g.gain.setTargetAtTime(m.id ? (m.on ? 0.3 + Math.random() * 0.7 : 0.05) : 0, t, 0.055); m.f1.frequency.setTargetAtTime(330 + Math.random() * 400, t, 0.07); m.f2.frequency.setTargetAtTime(900 + Math.random() * 900, t, 0.07); m.o.frequency.setTargetAtTime(m.f0 * (0.9 + Math.random() * 0.24), t, 0.12);
+  });
+}
 function auTick() {
-  const c = AU.ctx; if (!c || c.state !== "running" || AU.song === 2) return;
-  if (AU.next < c.currentTime) AU.next = c.currentTime + 0.05; while (AU.next < c.currentTime + 0.35) playStep();
+  const c = AU.ctx; if (!c || c.state !== "running" || AU.mute) return;
+  if (AU.next < c.currentTime) AU.next = c.currentTime + 0.05; while (AU.song !== 2 && AU.next < c.currentTime + 0.35) playStep();
   const L = camera.position, x = L.x / S + 631, y = L.z / S + 422, hall = x > 494 && x < 768 && y > 309 && y < 457, dist = Math.hypot(L.x - X(536), L.z - Z(SY));
   let v = 0.32, f = 1100, p = 0.085, cl = 6500;
   if (mode === "over") { v = 0.45; f = 7000; p = 0.035; } else if (hall) { v = Math.max(0.42, 1 - dist / 48); f = 9500; p = 0.1; } else if (y > 600) { v = 0.2; f = 330; p = 0.02; cl = 420; } else if (y > 540) { v = 0.24; f = 550; p = 0.045; cl = 1300; }
@@ -1266,17 +1301,20 @@ function auTick() {
   go1(AU.wet.gain, mode === "over" ? 0.25 : out1 ? 0.03 : st1 ? 0.6 : hall ? 0.46 : 0.24, 0.4); go1(AU.bed.gain, mode === "over" ? 0 : out1 ? 0.045 + Math.sin(performance.now() / 2300) * 0.02 : 0.02, 0.6); go1(AU.bedF.frequency, out1 ? 420 + Math.sin(performance.now() / 1700) * 160 : 130, 0.6);
   if (AU.pan.pan) { rgt.set(1, 0, 0).applyQuaternion(camera.quaternion); const a = X(536) - L.x, b = Z(SY) - L.z, m = Math.hypot(a, b) || 1; go1(AU.pan.pan, mode === "over" ? 0 : Math.max(-0.65, Math.min(0.65, (rgt.x * a + rgt.z * b) / m * 0.65)), 0.15); }
   ambience(hall, nT);
-  const big = mode === "over" || hall ? 1 : 0; AU.amb[0].g.gain.setTargetAtTime(big, c.currentTime, 0.7); AU.amb[1].g.gain.setTargetAtTime(1 - big, c.currentTime, 0.7);
+  murmur();
   AU.clp.frequency.setTargetAtTime(Math.max(350, cl), c.currentTime, 0.4);
   AU.mus.gain.setTargetAtTime(v, c.currentTime, 0.25); AU.lp.frequency.setTargetAtTime(Math.max(300, f), c.currentTime, 0.25); AU.crowd.gain.setTargetAtTime(p, c.currentTime, 0.4);
 }
-function songLabel() { $("bSound").innerHTML = (AU.song === 2 ? IC.mute : IC.note) + "<span>" + SONGS[AU.song] + "</span>"; $("bSound").classList.toggle("on", AU.song !== 2); }
-function nextSong() { AU.song = (AU.song + 1) % 3; AU.step = 0; if (AU.song === 2) { ambPlay(false); if (AU.ctx) AU.ctx.suspend(); } else { auStart(); if (AU.ctx) AU.next = AU.ctx.currentTime + 0.12; } songLabel(); }
+function songLabel() { $("bSound").innerHTML = IC.note + "<span>" + SONGS[AU.song] + "</span>"; $("bSound").classList.toggle("on", AU.song !== 2); }
+function nextSong() { AU.song = (AU.song + 1) % 3; AU.step = 0; auStart(); if (AU.ctx) AU.next = AU.ctx.currentTime + 0.12; songLabel(); }
+const SPK = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500H4Z"/><path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/></svg>';
+function muteLabel() { const b = $("bMute"); if (!b) return; b.innerHTML = (AU.mute ? IC.mute : SPK) + "<span>Zvuk</span>"; b.classList.toggle("on", !AU.mute); b.setAttribute("aria-pressed", AU.mute ? "false" : "true"); }
+if ($("bMute")) { muteLabel(); $("bMute").addEventListener("click", () => { AU.mute = !AU.mute; if (AU.mute) { if (AU.ctx) AU.ctx.suspend(); } else auStart(); muteLabel(); }); }
 $("bPeople").innerHTML = IC.people + "<span>Hosté</span>"; songLabel(); $("bSound").addEventListener("click", nextSong);
-["pointerup", "click", "keydown"].forEach((n) => addEventListener(n, (e) => { if (!(e.target.closest && e.target.closest("#bSound"))) auStart(); }, { passive: true }));
+["pointerup", "click", "keydown"].forEach((n) => addEventListener(n, (e) => { if (!(e.target.closest && e.target.closest("#bMute"))) auStart(); }, { passive: true }));
 document.addEventListener("visibilitychange", () => { if (!AU.ctx) return; if (document.hidden) { ambPlay(false); AU.ctx.suspend(); } else auStart(); });
 setInterval(auTick, 90);
-if (Q.get("test") === "zvuk") setInterval(() => { if (!AU.an) return; const d = new Float32Array(2048); AU.an.getFloatTimeDomainData(d); let m = 0, q = 0; d.forEach((v) => { q += v * v; m = Math.max(m, Math.abs(v)); }); document.title = "zvuk " + AU.ctx.state + " " + SONGS[AU.song] + " rms " + Math.sqrt(q / 2048).toFixed(3) + " max " + m.toFixed(2) + " krok " + AU.step + " drink " + DR.lvl.toFixed(1); AU.can.getFloatTimeDomainData(d); let r2 = 0; d.forEach((v) => { r2 += v * v; }); document.title += " | lide rms " + Math.sqrt(r2 / 2048).toFixed(4) + " " + AU.amb.map((a) => a.el.readyState + ":" + a.el.currentTime.toFixed(1) + (a.el.error ? "ERR" : "")).join(" "); }, 300);
+if (Q.get("test") === "zvuk") setInterval(() => { if (!AU.an) return; const d = new Float32Array(2048); AU.an.getFloatTimeDomainData(d); let m = 0, q = 0; d.forEach((v) => { q += v * v; m = Math.max(m, Math.abs(v)); }); document.title = "zvuk " + AU.ctx.state + " " + SONGS[AU.song] + " rms " + Math.sqrt(q / 2048).toFixed(3) + " max " + m.toFixed(2) + " krok " + AU.step + " drink " + DR.lvl.toFixed(1); AU.can.getFloatTimeDomainData(d); let r2 = 0; d.forEach((v) => { r2 += v * v; }); document.title += " | lide rms " + Math.sqrt(r2 / 2048).toFixed(4) + " " + AU.mur.map((a) => a.id || "-").join(","); }, 300);
 
 /* bar */
 const DR = { lvl: Math.min(4.6, +Q.get("pit") || 0), hic: 6, css: "", out: false, barf: 0, sick: 18 };
@@ -1671,13 +1709,53 @@ function captureEnv() {
   scene.traverse((o) => { if (o.material) [].concat(o.material).forEach(set); }); Object.values(matCache).forEach(set); set(silkMat);
   marks.visible = m0; if (dots) dots.visible = true;
 }
-const GFX = { mirror: !!mirror, ao: null, wet: 0.5, eve: 0.5, haze: 0.5, bloom: true, fps: 0 };
+const LENS0 = SHOWY && (!LOWQ || Q.get("cocka") === "1");
+const GFX = { mirror: !!mirror, ao: null, wet: 0.5, eve: 0.5, haze: 0.5, dof: !!LENS0, dofU: false, bloom: true, fps: 0 };
+
+/* OBJEKTIV v36 */
+// scéna se vykreslí i s hloubkou, dálka se rozostří v malém rozlišení a složí zpátky; hráč a blízké stoly zůstanou ostré
+const LENS = (() => {
+  if (!SHOWY || (LOWQ && Q.get("cocka") !== "1") || !renderer.capabilities.isWebGL2) return null;
+  const gl = renderer.getContext(); if (!gl.getExtension("EXT_color_buffer_float") && !gl.getExtension("EXT_color_buffer_half_float")) return null;
+  const HF = THREE.HalfFloatType, rt = new THREE.WebGLRenderTarget(4, 4, { type: HF, samples: MOBILE ? 2 : 4 }), a = new THREE.WebGLRenderTarget(4, 4, { type: HF, depthBuffer: false }), b = a.clone(); rt.depthTexture = new THREE.DepthTexture(4, 4);
+  const U = { tC: { value: rt.texture }, tD: { value: rt.depthTexture }, tA: { value: a.texture }, tB: { value: b.texture }, uF: { value: 3 }, uK: { value: 0 }, uP: { value: new THREE.Vector2(1, 1) }, uR: { value: new THREE.Vector2(0, 0) }, uCA: { value: 0 }, uT: { value: new THREE.Vector3() }, uN: { value: new THREE.Vector2(camera.near, camera.far) } };
+  const V = "varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }", COC = "uniform sampler2D tD; uniform vec2 uN; uniform float uF, uK; float coc(vec2 p){ float d = texture2D(tD, p).x, z = uN.x * uN.y / (uN.y - d * (uN.y - uN.x)); return smoothstep(uF + 3.0, uF + 21.0, z) * uK; }\n";
+  const M = (f) => new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: U, vertexShader: V, fragmentShader: "varying vec2 v;\n" + f, depthTest: false, depthWrite: false }));
+  const qA = M(COC + "uniform sampler2D tC; uniform vec2 uP; void main(){ vec3 c = vec3(0.0); for (int i = 0; i < 4; i++) { vec2 o = vec2(i < 2 ? -0.5 : 0.5, i == 0 || i == 2 ? -0.5 : 0.5); c += min(texture2D(tC, v + o * uP).rgb, vec3(5.0)); } gl_FragColor = vec4(c * 0.25, coc(v)); }");
+  const qB = M("#define N " + (MOBILE ? 12 : 20) + "\nuniform sampler2D tA; uniform vec2 uR; void main(){ vec4 c = texture2D(tA, v); vec3 s = c.rgb; float w = 1.0; for (int i = 1; i <= N; i++) { float f = float(i), r = sqrt(f / float(N)), a = f * 2.39996; vec4 q = texture2D(tA, v + vec2(cos(a), sin(a)) * r * uR * c.a); float k = (q.a >= c.a * 0.7 ? 1.0 : q.a + 0.01) * (1.0 + 0.35 * dot(q.rgb, vec3(0.33))); s += q.rgb * k; w += k; } gl_FragColor = vec4(s / w, c.a); }");
+  const qC = M(COC + "uniform sampler2D tC, tB; uniform float uCA; uniform vec3 uT; void main(){ vec2 d = v - 0.5, o; float e = dot(d, d) * 4.0, k = uK > 0.01 ? smoothstep(0.03, 0.4, coc(v)) : 0.0; o = d * e * uCA; vec3 c; c.g = mix(texture2D(tC, v).g, texture2D(tB, v).g, k); c.r = mix(texture2D(tC, v + o).r, texture2D(tB, v + o).r, k); c.b = mix(texture2D(tC, v - o).b, texture2D(tB, v - o).b, k); c = c * (1.0 + uT * e * 0.3) + uT * e * 0.006; gl_FragColor = vec4(c, 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}");
+  const fw = new THREE.Vector3(), g3 = new THREE.Vector3(), tint = new THREE.Vector3(); let next = 0, glowV = 0;
+  return {
+    off: false, U,
+    size(w, hh) { const W2 = Math.max(4, Math.floor(w)), H2 = Math.max(4, Math.floor(hh)), q = MOBILE ? 3 : 2; rt.setSize(W2, H2); a.setSize(Math.ceil(W2 / q), Math.ceil(H2 / q)); b.setSize(Math.ceil(W2 / q), Math.ceil(H2 / q)); U.uP.value.set(q / 2 / W2, q / 2 / H2); U.uR.value.set(0.0062 * H2 / W2, 0.0062); },
+    step(dt, now) {
+      const on = GFX.dof && mode === "free", av = avatars[avaI].g, f = tpv || SHOW.on ? Math.max(1.5, camera.position.distanceTo(g3.set(av.position.x, av.position.y + 1.2, av.position.z))) : 3.2, e = still || dt <= 0 ? 1 : 1 - Math.exp(-dt * 3.5);
+      U.uF.value += (f - U.uF.value) * e; U.uK.value += ((on ? 1 : 0) - U.uK.value) * e;
+      // odezva na blízká světla: teplá, studená nebo růžová u okrajů obrazu
+      if (now > next || still) {
+        next = now + 160; tint.set(0, 0, 0); glowV = 0; if (GFX.dof && mode !== "over") {
+          fw.set(0, 0, -1).applyQuaternion(camera.quaternion); const C = camera.position, one = (x, y, z, R1, r, g, b2) => { g3.set(x - C.x, y - C.y, z - C.z); const d = g3.length(); if (d > R1) return; const k = Math.pow(1 - d / R1, 1.5) * (0.35 + 0.65 * Math.max(0, g3.dot(fw) / (d || 1))); glowV += k; tint.x += r * k; tint.y += g * k; tint.z += b2 * k; };
+          lamps.forEach((l) => one(l.x, l.y, l.z, 4.5, 1, 0.6, 0.25)); one(X(762), 1.6, Z(339), 8, 1.2, 0.6, 0.2); one(X(764), 1.1, Z(364), 4, 0.3, 0.6, 1.1);
+          const cx = Math.max(RAIL_W, Math.min(RAIL_E, C.x / S + 631)), cy = Math.max(327, Math.min(RAIL_S, C.z / S + 422)); one(X(cx), 3.3, Z(RAIL_S), 5, 0.25, 0.55, 1.2); one(X(RAIL_W), 3.3, Z(cy), 5, 0.25, 0.55, 1.2); one(X(RAIL_E), 3.3, Z(cy), 5, 0.25, 0.55, 1.2);
+          if (C.y < 0) [606, 656].forEach((x) => [625, 665, 705, 745].forEach((y) => one(X(x), GL + 3.5, Z(y), 6, 1.1, 0.45, 0.8)));
+          const q = Math.max(1, Math.max(tint.x, tint.y, tint.z)); tint.divideScalar(q); glowV = Math.min(1, glowV);
+        }
+      }
+      U.uT.value.lerp(tint, e * 0.6); U.uCA.value += ((GFX.dof && mode !== "over" ? 0.0012 + 0.002 * glowV : 0) - U.uCA.value) * e * 0.6;
+    },
+    draw(to) {
+      renderer.setRenderTarget(rt); renderer.render(scene, camera);
+      if (U.uK.value > 0.01) { renderer.setRenderTarget(a); qA.render(renderer); renderer.setRenderTarget(b); qB.render(renderer); }
+      renderer.setRenderTarget(to || null); qC.render(renderer);
+    }
+  };
+})();
 
 /* ---------- vykreslování ---------- */
 let composer = null;
 if (!MOBILE && (!still || KV === "vysoka")) {
-  composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }));
-  composer.addPass(new RenderPass(scene, camera));
+  composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: LENS ? 0 : 4 }));
+  composer.addPass(LENS ? { enabled: true, needsSwap: false, clear: false, renderToScreen: false, setSize() {}, dispose() {}, render(r, wb, rb) { LENS.draw(rb); } } : new RenderPass(scene, camera));
   if (SHOWY && Q.get("ao") === "1") {                  // jemné ztmavení v koutech a pod nábytkem
     const ao = GFX.ao = new GTAOPass(scene, camera, 4, 4); ao.output = GTAOPass.OUTPUT.Default; ao.blendIntensity = 0.85;
     ao.updateGtaoMaterial({ radius: 0.45, distanceExponent: 1.4, thickness: 1, scale: 1.1, samples: 12, distanceFallOff: 1, screenSpaceRadius: false });
@@ -1686,7 +1764,7 @@ if (!MOBILE && (!still || KV === "vysoka")) {
   }
   composer.addPass(new UnrealBloomPass(new THREE.Vector2(4, 4), 0.38, 0.6, 0.9)); composer.addPass(new OutputPass());
 }
-function resize() { dirty = 3; const w = host.clientWidth, h = host.clientHeight; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); if (composer) { composer.setPixelRatio(ratio); composer.setSize(w, h); } camera.aspect = w / h; camera.updateProjectionMatrix(); }
+function resize() { dirty = 3; const w = host.clientWidth, h = host.clientHeight; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); if (composer) { composer.setPixelRatio(ratio); composer.setSize(w, h); } if (LENS) LENS.size(w * ratio, h * ratio); camera.aspect = w / h; camera.updateProjectionMatrix(); }
 addEventListener("resize", resize); resize();
 /* ZKOUŠKA v30 */
 const HYB = Q.get("hybat") === "1"; if (HYB) { addEventListener("error", (e) => { document.title = "CHYBA " + e.message + " @" + e.lineno; }); setInterval(() => { if (!/^CHYBA/.test(document.title)) { const w = figs.filter((f) => f.kind === "walk"); document.title = "snimek " + frameId + " | hrac " + FR.x.toFixed(1) + "," + FR.y.toFixed(1) + " | jde " + w.filter((f) => f.wk > 0.5).length + "/" + w.length + " | vrstva " + figs.filter((f) => f.lon).length + " | vravora " + figs.filter((f) => f.sg).length + " | v " + (FR.v || 0).toFixed(2) + " krok " + figs.filter((f) => f.g === avatars[avaI].g).map((f) => (f.wk || 0).toFixed(2) + "x" + (f.lts || 0).toFixed(2)).join() + " | NaN " + figs.filter((f) => f.lb && f.lb.some && f.lb.some((b) => b && isNaN(b.quaternion.x))).length; } }, 1000); }
@@ -1717,9 +1795,10 @@ function loop() {
   beams.children.forEach((b, i) => { b.rotation.z = 1.22 + Math.sin(t * 0.6 + i) * 0.1; });
   if (SEL) selTags();
   stepReal(t);
-  if (composer) composer.render(); else renderer.render(scene, camera);
+  if (LENS) LENS.step(still ? 0 : Math.min(0.1, (now - (LENS.t || now)) / 1000), now), LENS.t = now;
+  if (composer) composer.render(); else if (LENS && !LENS.off) LENS.draw(null); else renderer.render(scene, camera);
   // když to zařízení nestíhá, uber kvalitu
-  frames++; if (!tF) { tF = now; frames = 0; } else if (!HYB && now - tF > 2500) { const fps = frames * 1000 / (now - tF); tF = now; frames = 0; GFX.fps = Math.round(fps); if (window.__fps) window.__fps(); if (!still && GFX.ao && GFX.ao.enabled && fps < 42) GFX.ao.enabled = false; else if (!still && GFX.mirror && fps < 32) GFX.mirror = false; else if (!still && fps < 26) { slow++; if (slow === 1 && VOL.cone) VOL.cone.count = Math.ceil(VOL.cone.count / 2); if (slow === 2) DYN.on = false; if (composer) composer = null; else if (slow < 4) ratio = Math.max(0.8, ratio * 0.75); else if (fps < 14) still = true; resize(); } }
+  frames++; if (!tF) { tF = now; frames = 0; } else if (!HYB && now - tF > 2500) { const fps = frames * 1000 / (now - tF); tF = now; frames = 0; GFX.fps = Math.round(fps); if (window.__fps) window.__fps(); if (!still && LENS && GFX.dof && fps < (GFX.dofU ? 24 : 42)) { GFX.dof = false; LENS.off = !composer; if (window.__dof) window.__dof(); } else if (!still && GFX.ao && GFX.ao.enabled && fps < 42) GFX.ao.enabled = false; else if (!still && GFX.mirror && fps < 32) GFX.mirror = false; else if (!still && fps < 26) { slow++; if (slow === 1 && VOL.cone) VOL.cone.count = Math.ceil(VOL.cone.count / 2); if (slow === 2) DYN.on = false; if (composer) composer = null; else if (slow < 4) ratio = Math.max(0.8, ratio * 0.75); else if (fps < 14) still = true; resize(); } }
 }
 
 /* ---------- data ---------- */
@@ -1818,7 +1897,7 @@ function stepMood(t) {
 /* LIDÉ v22 */
 const clockP = new THREE.Clock(), figs = [];
 async function peopleIn() {
-  const M = await import("./lide.mjs?v=35");
+  const M = await import("./lide.mjs?v=36");
   const L = await M.nacti({ LO, LOWQ, MOBILE, envTex, sashM2: LOWQ ? new THREE.MeshLambertMaterial({ color: 0xb0913f, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ color: 0xb0913f, roughness: 0.68, metalness: 0, envMap: envTex, envMapIntensity: 0.22, side: THREE.DoubleSide }) });
   const cnt = [0, 0], nx = (lady) => { const a = lady ? L.women : L.men; return a[cnt[lady ? 1 : 0]++ % a.length]; }, gown = (() => { let i = 0; return () => L.gowns[i++ % L.gowns.length]; })();
   // starého panáčka schovat (zůstává jako neviditelné vodítko pohybu), novou postavu připojit na stejné místo
@@ -1828,34 +1907,40 @@ async function peopleIn() {
     const f = L.spawn(li); f.root.scale.setScalar((0.98 + Math.random() * 0.05) / g.scale.x); f.g = g; f.old = old; f.drive = drive; f.px = null; f.sp = 0; g.add(f.root); drive(f, 0); figs.push(f);
     if (DYN.on) f.root.traverse((o) => { if (o.isMesh) { DYN.m.push(o); o.castShadow = DYN.cast; } }); return f;
   };
+  const hash = (a) => { const v = Math.sin(a * 78.233 + 11.7) * 43758.5453; return v - Math.floor(v); };
+  const GR = []; CHATS.forEach((c, id) => { const b = GR.length; for (let i = 0; i < c[2]; i++) GR.push({ id, b, n: c[2] }); });
   const calm = ["talk", "listen", "idle", "idle_breathe"], loopOf = (n) => (f) => f.play(n);
   const is = (g) => g.children[0].geometry === gownG;
   movers.forEach((m) => { on(m.g.children[0], false, nx(0), (f) => { f.play("valcik", 0.62 + m.sp * 0.25); f.root.position.y = -m.g.position.y + 0.03; }); on(m.g.children[1], true, gown(), (f) => { f.play("valcik", 0.62 + m.sp * 0.25); f.root.position.y = -m.g.position.y + 0.03; }); });
   band.forEach((g, i) => on(g, is(g), is(g) ? gown() : L.men[(i + 2) % L.men.length], loopOf(i === 1 ? "mikrofon" : "kytara")));
-  walkers.forEach((w, i) => on(w.g, w.lady, nx(w.lady), (f) => { f.loco(calm[i % 4], w.v); }));
-  figs.slice(-walkers.length).forEach((f) => { f.lean = true; f.kind = "walk"; });
+  walkers.forEach((w, i) => on(w.g, w.lady, nx(w.lady), (f) => { const r = w.wait > 0 && w.v < 0.1 ? hash(i * 3.1 + (w.got || 0) * 7.7) : 1; f.loco(r < 0.2 ? "drink" : r < 0.36 ? "telefon" : calm[i % 4], w.v); }));
+  figs.slice(-walkers.length).forEach((f, i) => { f.lean = true; f.kind = "walk"; f.hold = () => walkers[i].bs === 1; });
   avatars.forEach((a, i) => on(a.g, !!a.lady, [L.men[0], L.gowns[0], L.men[1], L.gowns[1]][i], (f) => {
     if (SHOW.on && (SHOW.i === 0 || SHOW.i === 2)) return f.play("valcik", 1); if (SHOW.on && SHOW.i === 3) return f.play("disko", 1.25);
     if (SHOW.on ? a.arms[0].rotation.x < -1.9 : FR.dn) return f.play(SHOW.on ? "sleva" : "disko", 1.2); f.loco("idle", f.sp); FR.cad = f.lts;
   }));
   figs.slice(-avatars.length).forEach((f) => { f.lean = true; f.kind = "me"; });
-  talkers.forEach((g, i) => on(g, is(g), nx(is(g)), g.children[1].geometry === armUp ? loopOf("wave") : (f, t) => { const k = (Math.floor(((t || 0) + i * 3.7) / 9) + i) % 3; f.play(k === 0 ? "talk" : k === 1 ? "listen" : "idle"); }));
+  talkers.forEach((g, i) => on(g, is(g), nx(is(g)), g.children[1].geometry === armUp ? loopOf("wave") : (f, t = 0) => {
+    const q = GR[i], r = hash(Math.floor((t + i * 5.3) / 11) * 1.7 + i * 9.1); if (!q) return f.play(r < 0.3 ? "talk" : r < 0.6 ? "listen" : "idle");
+    const sp = q.b + Math.floor(hash(Math.floor((t + q.id * 2.3) / 6.5) + q.id * 31) * q.n), o = q.b + Math.floor(hash(Math.floor(t / 2.4) + i) * q.n); f.spk = i === sp ? (o === i ? null : talkers[o]) : talkers[sp];
+    f.play(i === sp ? "talk" : r < 0.17 ? "drink" : r < 0.3 ? "telefon" : r < 0.65 ? "listen" : "idle");
+  }));
   figs.slice(-talkers.length).forEach((f) => { f.kind = "talk"; }); const before = figs.length;
-  folk.children.filter((g) => g.isGroup && g.children[1] && (g.children[1].geometry === armUp || g.children[1].geometry === armDn) && !figs.some((f) => f.g === g)).forEach((g, i) => on(g, is(g), nx(is(g)), loopOf(g.children[1].geometry === armUp ? "fotak" : calm[i % 3])));
+  folk.children.filter((g) => g.isGroup && g.children[1] && (g.children[1].geometry === armUp || g.children[1].geometry === armDn) && !figs.some((f) => f.g === g)).forEach((g, i) => on(g, is(g), nx(is(g)), g.children[1].geometry === armUp ? loopOf("fotak") : (f, t = 0) => { const r = hash(Math.floor((t + i * 4.1) / 12) * 2.3 + i * 5.7); f.play(r < 0.34 ? "drink" : r < 0.5 ? "telefon" : calm[i % 3]); }));
   figs.slice(before).forEach((f) => { f.kind = "stoji"; STAND.push({ x: f.g.position.x / S + 631, y: f.g.position.z / S + 422, h: 0, r: 0.2 / S, f }); });
   grads.forEach((g, i) => on(g, is(g), is(g) ? gown() : nx(0), (f) => f.play(SHOW.i === 3 ? "disko" : "idle", SHOW.i === 3 ? 1.25 : 1)));
   on(teacher, true, L.women[L.women.length - 1], loopOf("podava")); parents.forEach((g) => on(g, is(g), is(g) ? L.gowns[2 % L.gowns.length] : L.men[2], (f) => f.play("valcik", 1)));
   // měkký stín přímo pod nohama
   blobM.map = canvasTex(128, 128, (g) => { const l = g.createRadialGradient(64, 64, 0, 64, 64, 64); [[0, 0.92], [0.28, 0.74], [0.55, 0.36], [0.8, 0.1], [1, 0]].forEach((q) => l.addColorStop(q[0], "rgba(255,255,255," + q[1] + ")")); g.fillStyle = l; g.fillRect(0, 0, 128, 128); }); blobM.opacity = 0.85; blobM.needsUpdate = true;
   figs.forEach((f) => { let b = f.g.children.find((c) => c.geometry === blobG); if (!b) { blob(f.g); b = f.g.children[f.g.children.length - 1]; } b.scale.setScalar(f.lady ? 1.75 : 1.4); b.position.y = 0.014; });
-  figs.forEach((f) => { f.hned = still; });
+  figs.forEach((f) => { f.hned = still; if (f.kind === "me" || f.kind === "walk") f.onstep = stepSound; });
   LIDE = L;
 }
 const seenF = new THREE.Vector3(), lookP = new THREE.Vector3(), WW = { l: 0, r: 0, look: null, walk: 0, run: 0, idle: false }; let nearT = 0;
 // co má tělo vnímat: překážky po stranách, kam se dívat, jestli jde nebo běží
 function sense(f, d) {
   const me = f.kind === "me", ry = Math.atan2(f.g.matrixWorld.elements[8], f.g.matrixWorld.elements[10]), c = Math.cos(ry), q = Math.sin(ry), cx = seenF.x / S + 631, cy = seenF.z / S + 422, fy = seenF.y;
-  WW.l = WW.r = 0; WW.look = null; WW.walk = Math.min(1, (f.wk || 0) * 1.5); WW.run = me && f.wk > 0.5 ? Math.max(0, Math.min(1, (f.sp - 2.4) / 1.2)) : 0; WW.idle = /talk|listen|idle/.test(f.cur) && !(f.wk > 0.4);
+  WW.l = WW.r = 0; WW.look = null; WW.down = WW.shake = 0; WW.walk = Math.min(1, (f.wk || 0) * 1.5); WW.run = me && f.wk > 0.5 ? Math.max(0, Math.min(1, (f.sp - 2.4) / 1.2)) : 0; WW.idle = /talk|listen|idle|drink|telefon/.test(f.cur) && !(f.wk > 0.4);
   const side = (a, b) => { const l = Math.hypot(a, b); if (l > 0.66) return; const lat = a * c - b * q, fw = a * q + b * c; if (Math.abs(lat) < Math.abs(fw) * 0.6) return; const k = Math.min(1, (0.66 - l) / 0.34); if (lat > 0) WW.l = Math.max(WW.l, k); else WW.r = Math.max(WW.r, k); };
   let bd = 2.6, bp = null;
   if (me || f.kind === "walk") {
@@ -1863,16 +1948,24 @@ function sense(f, d) {
     const pp = (p) => { if (Math.abs(p.h - fy) > 1) return; const a = (p.x - cx) * S, b = (p.y - cy) * S, l = Math.hypot(a, b); if (l < 0.12 || l > 2.6) return; const k = Math.max(0, l - p.r * S) / l; side(a * k, b * k); if (l < bd && a * q + b * c > l * 0.2) { bd = l; bp = p; } }; PPL.forEach(pp); if (me) STAND.forEach(pp); else if (mode === "free") pp({ x: FR.x, y: FR.y, h: FR.h, r: PR });
   }
   if (me) { if (!SHOW.on && f.cur !== "disko") { if (bp && bd < 1.9) WW.look = lookP.set(X(bp.x), 0, Z(bp.y)); else WW.look = lookP.set(seenF.x - Math.sin(yaw) * 4, 0, seenF.z - Math.cos(yaw) * 4); } }
-  else if (mode === "free" && !SHOW.on) { const l = Math.hypot(X(FR.x) - seenF.x, Z(FR.y) - seenF.z); if (l < (f.kind === "walk" ? 2.4 : 3.4) && (WW.idle || WW.walk)) WW.look = lookP.set(X(FR.x), 0, Z(FR.y)); }
+  else if (mode === "free" && !SHOW.on) {
+    // všimne si hráče, chvíli ho sleduje a zase se vrátí ke svému; po strčení se ohlédne a zavrtí hlavou
+    const T0 = performance.now() / 1000, l = Math.hypot(X(FR.x) - seenF.x, Z(FR.y) - seenF.z), same = Math.abs(FR.h - seenF.y) < 1.2; if (same && l < (FR.v > 2.6 ? 3.8 : 2.3) && T0 > (f.cd || 0)) { f.att = T0 + 1.7 + Math.random() * 2; f.cd = f.att + 4 + Math.random() * 6; }
+    const mad = (f.mad || 0) - T0; if (same && (WW.idle || WW.walk) && (T0 < (f.att || 0) || mad > 0 || (f.hold && f.hold()))) WW.look = lookP.set(X(FR.x), 0, Z(FR.y)); if (mad > 0.5 && mad < 1.9) WW.shake = Math.sin((mad - 0.5) / 1.4 * Math.PI) * (f.madk || 1);
+  }
   else if (mode === "seat" && WW.idle && d < 4.2) WW.look = lookP.copy(camera.position);
+  if (!me && !WW.look && f.spk && WW.idle && f.cur !== "telefon") WW.look = lookP.copy(f.spk.position); if (f.cur === "telefon" && !WW.look) WW.down = 1;
   return WW;
 }
 function stepPeople(dt, t) {
   if (still || (nearT -= dt) < 0) { nearT = 0.3; if (mode === "over" || flying) LIDE.far(); else LIDE.near(camera.position, ghost ? LIDE.skip : null); }
+  if (!still) LIDE.live(dt, camera.position, mode === "free" && !SHOW.on ? { x: X(FR.x), y: FR.h, z: Z(FR.y), v: FR.v || 0 } : null);
   for (const f of figs) {
     let p = f.g, vis = true; while (p) { if (!p.visible) { vis = false; break; } p = p.parent; } if (!vis) { f.px = null; continue; }
     f.g.getWorldPosition(seenF); if (f.px) { if (dt > 0) f.sp += (Math.hypot(seenF.x - f.px.x, seenF.z - f.px.z) / dt - f.sp) * Math.min(1, dt * 14); f.px.copy(seenF); } else { f.px = seenF.clone(); f.sp = 0; }
     f.serpa.visible = !!f.old && f.old.visible; f.lt = 0; f.drive(f, t); f.blend(dt); f.wait += dt;
+    // proběhnutí těsně kolem: uhne ramenem a ohlédne se
+    if (!still && mode === "free" && !SHOW.on && FR.v > 2.4 && /walk|talk|stoji/.test(f.kind) && Math.abs(seenF.y - FR.h) < 1) { const a = seenF.x - X(FR.x), b = seenF.z - Z(FR.y), l = Math.hypot(a, b) || 1, n = performance.now(); if (l < 0.95 && n > (f.bc || 0)) { f.bc = n + 1600; f.push(a / l, b / l, 1.1); f.mad = Math.max(f.mad || 0, n / 1000 + 1.9); f.madk = 0.55; sfx("latka", 0.7, seenF); } }
     if (f.par === undefined) { f.par = movers.some((q) => q.g === f.g.parent); f.bl = f.g.children.find((c) => c.geometry === blobG); }
     if (!f.par) { const cx = seenF.x / S + 631, cy = seenF.z / S + 422, up = cx > 556 && cx < 624 && cy > 351 && cy < 421 && seenF.y > -0.1 && seenF.y < 0.1; f.root.position.y = (up ? Math.max(0, 0.032 - seenF.y) : 0) - (f.drop || 0); if (f.bl) f.bl.position.y = up ? Math.max(0.014, 0.043 - seenF.y) : 0.014; }
     if (!still) { const er = f.g.matrixWorld.elements; f.step(dt, seenF.x, seenF.z, Math.atan2(er[8], er[10])); }
@@ -1886,11 +1979,12 @@ renderer.shadowMap.needsUpdate = true;
 fetch("vyhledy/seznam.json?t=" + Date.now()).then((r) => r.ok ? r.json() : []).then((l) => { photos = l; card(); if (mode === "seat" && !flying) photoShow(); }).catch(() => {});
 /* GRAFIKA v26 */
 if ($("bGfx")) {
-  const box = $("gfx"), rng = (id, f) => $(id).addEventListener("input", (e) => { f(+e.target.value / 100); dirty = 4; }), sw = (id, get, set) => { const b = $(id), p = () => { b.setAttribute("aria-checked", get() ? "true" : "false"); }; b.addEventListener("click", () => { set(!get()); p(); dirty = 4; }); p(); };
+  const box = $("gfx"), rng = (id, f) => $(id).addEventListener("input", (e) => { f(+e.target.value / 100); dirty = 4; }), sw = (id, get, set) => { const b = $(id), p = () => { b.setAttribute("aria-checked", get() ? "true" : "false"); }; b.addEventListener("click", () => { set(!get()); p(); dirty = 4; }); p(); return p; };
   $("bGfx").addEventListener("click", () => { const o = box.hidden; box.hidden = !o; $("bGfx").setAttribute("aria-expanded", o ? "true" : "false"); });
   window.__eve = () => { const e = GFX.eve; renderer.toneMappingExposure = 1.06 - e * 0.28; }; window.__fps = () => { $("gFps").textContent = still ? "úsporný režim" : GFX.fps + " snímků/s"; };
   rng("gEve", (v) => { GFX.eve = v; window.__eve(); }); rng("gHaz", (v) => { GFX.haze = v; }); rng("gWet", (v) => { GFX.wet = v; }); rng("gGlo", (v) => { if (mirror) mirror.material.uniforms.uG.value = v * 2; });
   const bp = () => composer && composer.passes.find((p) => p.strength !== undefined && p.threshold !== undefined); sw("gBlo", () => !!(bp() && bp().enabled), (v) => { if (bp()) bp().enabled = v; }); sw("gSha", () => DYN.on, (v) => { DYN.on = v && !LOWQ; }); sw("gRef", () => GFX.mirror, (v) => { GFX.mirror = v && !!mirror; });
+  window.__dof = sw("gDof", () => !!LENS && GFX.dof, (v) => { GFX.dof = v && !!LENS; GFX.dofU = v; if (LENS && v) LENS.off = false; });
   window.__eve(); window.__fps();
 }
 loop(); $("load").hidden = true;

@@ -126,7 +126,8 @@ export async function nacti(o) {
     if (f.bad) return; const s = f.ls, k = (v) => 1 - Math.exp(-dt * v), [s1, s2, hd, la, lf, ra, rf, lt, rt] = f.lb; f.lb.forEach((b, i) => f.base[i].copy(b.quaternion)); f.lon = true; s.t += dt;
     s.l += (w.l - s.l) * k(8); s.r += (w.r - s.r) * k(8); s.run += (w.run - s.run) * k(6); s.walk += (w.walk - s.walk) * k(8);
     f.root.updateWorldMatrix(true, false); const e = f.root.matrixWorld.elements; AX.set(e[0], 0, e[2]).normalize(); AZ.set(e[8], 0, e[10]).normalize();
-    f.ft[0].getWorldPosition(pa); f.ft[1].getWorldPosition(pb); const st = lim(pa.sub(pb).dot(AZ) / 0.55, 1) * s.walk;      // +1 = levá noha vpředu
+    f.ft[0].getWorldPosition(pa); f.ft[1].getWorldPosition(pb); const raw = pa.sub(pb).dot(AZ), st = lim(raw / 0.55, 1) * s.walk, dr = raw - (s.rw || 0); s.rw = raw;
+    if (f.onstep && s.walk > 0.2 && dr * (s.rd || 0) < 0 && raw * s.rd > 0 && Math.abs(raw) > 0.09 && s.t - (s.tc || 0) > 0.2) { s.tc = s.t; f.onstep(f); } if (Math.abs(dr) > 0.0015) s.rd = dr;     // noha právě došlápla      // +1 = levá noha vpředu
     const ex = (f.gn - 1) * 0.39 * s.walk; if (ex > 0.003) { turn(lt, AX, -st * ex); turn(rt, AX, st * ex); f.drop = 0.8 * (Math.cos(0.39) - Math.cos(0.39 + ex)) * Math.abs(st); }
     // boky se otočí první, hrudník a hlava je dohánějí
     const ry = Math.atan2(e[8], e[10]), calm = w.idle || w.walk > 0 ? 1 : 0; if (s.yb === undefined) { s.yb = s.yh = ry; s.ib = 0; s.gt = 0; } s.gt += (calm - s.gt) * k(5); s.ib += ((w.idle ? 1 : 0) - s.ib) * k(3);
@@ -142,7 +143,19 @@ export async function nacti(o) {
     }
     if (mag > 0.01) { const a = Math.min(1, mag * 2.6), wv = Math.sin(s.t * 13) * 0.16 * a; turn(la, AZ, a * 0.95 + wv); turn(ra, AZ, -a * 0.95 + wv); turn(la, AX, -a * 0.25); turn(ra, AX, -a * 0.25); turn(lf, AX, -a * 0.5); turn(rf, AX, -a * 0.5); }
     // hlava: nejdřív oči, potom tělo
-    let to = 0; if (w.look) { f.root.getWorldPosition(pa); const a = angle(Math.atan2(w.look.x - pa.x, w.look.z - pa.z) - Math.atan2(e[8], e[10])); if (Math.abs(a) < 2.1) to = lim(a * 0.75, 0.9); } s.look += (to - s.look) * k(4.5); turn(hd, YY, s.look - tw * 0.8 + lagH);
+    let to = 0; if (w.look) { f.root.getWorldPosition(pa); const a = angle(Math.atan2(w.look.x - pa.x, w.look.z - pa.z) - Math.atan2(e[8], e[10])); if (Math.abs(a) < 2.1) to = lim(a * 0.75, 0.9); } s.look += (to - s.look) * k(4.5); turn(hd, YY, s.look - tw * 0.8 + lagH + (w.shake ? Math.sin(s.t * 12.5) * 0.17 * w.shake : 0)); s.dn = (s.dn || 0) + ((w.down || 0) - (s.dn || 0)) * k(4); turn(hd, AX, s.dn * 0.42); prop(f, dt, w);
+  }
+  // sklenička nebo telefon v pravé ruce
+  let PG = null; const pq = new THREE.Quaternion(), pm = new THREE.Matrix4(), pc = new V3();
+  function prop(f, dt, w) {
+    const kind = w.idle ? (f.cur === "drink" ? 1 : f.cur === "telefon" ? 2 : 0) : 0; f.pt = kind && kind === f.pk ? (f.pt || 0) + dt : 0; f.pk = kind; if (!f.pr && !kind) return; f.pr = f.pr || {};
+    if (kind && f.pt > 0.4 && !f.pr[kind]) {
+      if (!PG) PG = { g: [null, new THREE.LatheGeometry([[0.001, 0], [0.026, 0.002], [0.005, 0.01], [0.004, 0.075], [0.024, 0.1], [0.03, 0.135], [0.026, 0.17]].map((q) => new THREE.Vector2(q[0], q[1])), 12).translate(0, -0.06, 0), new THREE.BoxGeometry(0.072, 0.148, 0.008)], m: [null, new THREE.MeshStandardMaterial({ color: 0xe9c98a, transparent: true, opacity: 0.5, roughness: 0.1, metalness: 0, side: THREE.DoubleSide, depthWrite: false }), [0, 1, 2, 3, 4, 5].map((i) => i === 4 ? new THREE.MeshBasicMaterial({ color: 0x8fb4e8 }) : new THREE.MeshStandardMaterial({ color: 0x0c0d10, roughness: 0.4 }))] };
+      const hnd = f.root.getObjectByName("Bip01_R_Hand"), fin = f.root.getObjectByName("Bip01_R_Finger2") || hnd; if (!hnd) { f.pr[kind] = new THREE.Group(); return; } const p = f.pr[kind] = new THREE.Mesh(PG.g[kind], PG.m[kind]);
+      hnd.updateWorldMatrix(true, true); hnd.getWorldPosition(pa); fin.getWorldPosition(pb); pc.copy(pa).lerp(pb, 1.05); hnd.getWorldQuaternion(pq).invert();
+      if (kind === 2) { f.head = f.head || f.root.getObjectByName("Bip01_Head"); f.head.getWorldPosition(pa); pm.lookAt(pa, pc, YY); p.quaternion.setFromRotationMatrix(pm); pc.y += 0.04; } else p.quaternion.identity(); p.quaternion.premultiply(pq); p.position.copy(hnd.worldToLocal(pc)); p.scale.setScalar(1 / hnd.matrixWorld.getMaxScaleOnAxis()); hnd.add(p);
+    }
+    for (const n in f.pr) f.pr[n].visible = +n === kind && f.pt > 0.4;
   }
   const shove = (f, x, z, v) => { if (!f.sg) f.sg = { x: 0, z: 0, vx: 0, vz: 0 }; f.sg.vx += x * v; f.sg.vz += z * v; };
   // převod pohybů na konkrétní postavu: výška boků, chůze na místě
@@ -171,6 +184,7 @@ export async function nacti(o) {
     kytara: ["idle", [[0, [-0.45, -0.85, 0], [0.7, 0.05, 0.7], [0.55, -0.7, 0.35], [0.45, 0.35, 0.8]], [0.5, [-0.45, -0.85, 0.02], [0.72, -0.12, 0.68], [0.55, -0.7, 0.35], [0.5, 0.3, 0.8]], [1, [-0.45, -0.85, 0], [0.7, 0.05, 0.7], [0.55, -0.7, 0.35], [0.45, 0.35, 0.8]]]],
     mikrofon: ["talk", [[0, [-0.35, -0.75, 0.5], [0.4, 0.75, 0.45], [0.5, -0.8, 0.25], [0.3, -0.25, 0.9]], [0.5, [-0.35, -0.72, 0.52], [0.4, 0.75, 0.45], [0.75, -0.45, 0.45], [0.5, 0.3, 0.8]], [1, [-0.35, -0.75, 0.5], [0.4, 0.75, 0.45], [0.5, -0.8, 0.25], [0.3, -0.25, 0.9]]]],
     fotak: ["idle", [[0, [-0.35, -0.45, 0.8], [0.45, 0.75, 0.5], [0.35, -0.45, 0.8], [-0.45, 0.75, 0.5]]]],
+    telefon: ["idle", [[0, [-0.2, -0.92, 0.32], [0.3, 0.42, 0.85], [0.28, -0.94, 0.12], [-0.25, 0.05, 0.95]]]],
     podava: ["idle", [[0, [-0.25, -0.85, 0.4], [0.1, 0.1, 1], [0.25, -0.85, 0.4], [-0.1, 0.1, 1]]]]
   });
 
@@ -189,7 +203,7 @@ export async function nacti(o) {
   const SPEED = [{ walk: 1.012, stroll: 0.693 }, { walk: 1.214, stroll: 0.926 }], all = [];
   function spawn(li) {
     const T = template(li), root = klon(T.root), mx = new THREE.AnimationMixer(root), ac = {}, f = { root, mx, lady: T.lady, cur: null, wait: 0, n: all.length, serpa: root.getObjectByName("serpa") };
-    f.play = (name, ts = 1, now) => { const c = T.clips[name] ? name : "idle"; if (!ac[c]) { ac[c] = mx.clipAction(T.clips[c]); ac[c].time = Math.random() * T.clips[c].duration; } ac[c].timeScale = ts; if (f.cur === c) return; const p = f.cur && ac[f.cur]; ac[c].enabled = true; ac[c].setEffectiveWeight(1); ac[c].play(); if (p && !now && !f.hned) { p.fadeOut(0.28); ac[c].fadeIn(0.28); } else if (p) p.stop(); f.cur = c; };
+    f.play = (name, ts = 1, now) => { const c = T.clips[name] ? name : "idle"; if (!ac[c]) { ac[c] = mx.clipAction(T.clips[c]); ac[c].time = Math.random() * T.clips[c].duration; } ac[c].timeScale = ts; if (f.cur === c) return; if (c === "drink") ac[c].time = 0; const p = f.cur && ac[f.cur]; ac[c].enabled = true; ac[c].setEffectiveWeight(1); ac[c].play(); if (p && !now && !f.hned) { p.fadeOut(0.28); ac[c].fadeIn(0.28); } else if (p) p.stop(); f.cur = c; };
     f.speed = SPEED[T.lady]; if (!o.LOWQ || o.fyzika) { cloth(f); hair(f); } // prolnutí stoje a chůze: délka kroku roste s rychlostí, rytmus drží krok s podlahou
     f.wk = 0; f.lt = 0; f.lts = 0.8; f.gn = 1;
     f.loco = (idle, sp) => { f.play(idle); const v0 = f.speed.walk; f.lt = Math.min(1, sp / (0.8 * v0)); /* v35 */ f.gn = 1 + (f.lady ? 0.22 : 0.55) * Math.pow(Math.max(0, Math.min(1, (sp - 0.9) / 2.7)), 0.7); f.lts = Math.max(0.7, Math.min(2.1, sp / (v0 * Math.max(0.05, f.lt) * f.gn))); };
@@ -208,21 +222,47 @@ export async function nacti(o) {
     const c = retarget(F[lady ? "pohyb-zena" : "pohyb-muz"].animations.find((a) => a.name === "sit_chair_idle"), root, B, lady), mx = new THREE.AnimationMixer(root); mx.clipAction(c).play(); mx.setTime(c.duration * ((li * 0.37 + 0.1) % 1)); root.updateMatrixWorld(true);
     const parts = []; root.traverse((m) => { if (!m.isSkinnedMesh) return; m.skeleton.update(); const s = m.geometry, n = s.attributes.position.count, p = new Float32Array(n * 3), q = new Float32Array(n * 3), v = new V3(), w = new V3(), nn = s.attributes.normal;
       for (let i = 0; i < n; i++) { v.fromBufferAttribute(s.attributes.position, i); w.fromBufferAttribute(nn, i).multiplyScalar(0.01).add(v); m.applyBoneTransform(i, v); m.applyBoneTransform(i, w); v.applyMatrix4(m.matrixWorld); w.applyMatrix4(m.matrixWorld).sub(v).normalize(); v.z -= 0.05; v.toArray(p, i * 3); w.toArray(q, i * 3); }
-      const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(p, 3)); g.setAttribute("normal", new THREE.BufferAttribute(q, 3)); if (s.attributes.uv) g.setAttribute("uv", s.attributes.uv); g.setIndex(s.index); parts.push([g, m.material]); });
-    return { lady, parts };
+      const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(p, 3)); g.setAttribute("normal", new THREE.BufferAttribute(q, 3)); if (s.attributes.uv) g.setAttribute("uv", s.attributes.uv); g.setIndex(s.index); parts.push([g, m.material, m]); });
+    // druhá póza s rukou ve vzduchu, mezi kterou a klidem se plynule přechází
+    const nk = new V3(); B.Bip01_Neck.getWorldPosition(nk); if (full) {
+      point(root, B.Bip01_R_UpperArm, B.Bip01_R_Forearm, d3(-0.42, -0.62, 0.66)); point(root, B.Bip01_R_Forearm, B.Bip01_R_Hand, d3(0.12, 0.72, 0.68)); root.updateMatrixWorld(true);
+      parts.forEach(([g, , m]) => { const s = m.geometry.attributes.position, p = new Float32Array(s.count * 3), v = new V3(); for (let i = 0; i < s.count; i++) { v.fromBufferAttribute(s, i); m.applyBoneTransform(i, v); v.applyMatrix4(m.matrixWorld); v.z -= 0.05; v.toArray(p, i * 3); } g.setAttribute("position2", new THREE.BufferAttribute(p, 3)); });
+    }
+    return { lady, parts, nk: [nk.y, nk.z - 0.05] };
   };
   const sit = looks.map((L, li) => bake(L, li, false)), fine = looks.map((L, li) => bake(L, li, true));
+  const sitT = { value: 0 }, ziv = new Map();
+  function zive(m0, s) {
+    const key = m0.uuid + s.nk[0].toFixed(3); if (ziv.has(key)) return ziv.get(key); const old = m0.onBeforeCompile, mt = m0.clone(), nk = { value: new THREE.Vector2(...s.nk) }, ck = m0.customProgramCacheKey();
+    mt.onBeforeCompile = (q, r) => { old.call(m0, q, r); q.uniforms.uSt = sitT; q.uniforms.uNk = nk;
+      q.vertexShader = "attribute vec3 position2; attribute vec4 aL; uniform float uSt; uniform vec2 uNk; float gA; vec3 rY(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(c * p.x + s * p.z, p.y, c * p.z - s * p.x); }\n" + q.vertexShader.replace("#include <beginnormal_vertex>", "#include <beginnormal_vertex>\n gA = aL.x * (0.8 * smoothstep(uNk.x - 0.04, uNk.x + 0.05, position.y) + 0.2 * smoothstep(0.62, uNk.x, position.y)); objectNormal = rY(objectNormal, gA);").replace("#include <begin_vertex>", "#include <begin_vertex>\n transformed = mix(position, position2, aL.y); { vec3 gP = vec3(0.0, 0.0, uNk.y); transformed = rY(transformed - gP, gA) + gP; float gW = smoothstep(0.55, uNk.x + 0.1, position.y) * aL.w; transformed.x += gW * 0.016 * sin(uSt * 0.43 + aL.z); transformed.z += gW * (0.018 * sin(uSt * 0.31 + aL.z * 2.0) + 0.0035 * sin(uSt * 1.6 + aL.z)); }"); };
+    mt.customProgramCacheKey = () => "ziv" + ck; ziv.set(key, mt); return mt;
+  }
   /* BLÍZCÍ */
   const NMAX = o.LO ? 14 : 28, DD = new THREE.Object3D(), ZR = new THREE.Matrix4().makeScale(0, 0, 0); let guests = [], close = [], big = null, sigN = "";
   const mtx = (q) => { DD.position.set(q.x, q.y, q.z); DD.rotation.set(0, q.ry, 0); DD.scale.setScalar(q.s); DD.updateMatrix(); return DD.matrix; };
   const far = () => { close.forEach((q) => q.v.meshes.forEach(([m, i]) => { m.setMatrixAt(i, mtx(q)); m.instanceMatrix.needsUpdate = true; })); close = []; sigN = ""; if (big) big.flat().forEach((m) => { m.count = 0; }); };
+  const rnd = Math.random;
+  // kdo zrovna mluví, kam se kdo dívá a jestli si všiml hráče
+  function live(dt, cam, me) {
+    if (!big || !close.length) return; sitT.value += dt; const q2 = (v) => 1 - Math.exp(-dt * v);
+    for (const q of close) {
+      const a = q.A || (q.A = { look: 0, tl: 0, mix: 0, n: rnd() * 2, talk: 0, att: 0, cd: 0, ph: rnd() * 6.3, t: rnd() * 9 }); a.t += dt; a.n -= dt; a.att -= dt; a.cd -= dt;
+      if (a.n < 0) { a.n = 1.8 + rnd() * 4.2; a.talk = 0; let b = null, bd = 2.3; for (const p of close) if (p !== q && p.A && p.A.talk && Math.abs(p.y - q.y) < 0.5) { const d = Math.hypot(p.x - q.x, p.z - q.z); if (d < bd) { bd = d; b = p; } }
+        if (b && rnd() < 0.75) a.tl = lim(angle(Math.atan2(b.x - q.x, b.z - q.z) - q.ry), 0.85); else { a.tl = (rnd() - 0.5) * 1.3; if (!b && rnd() < 0.5) { a.talk = 1; a.n += 1.5; } } a.up = !a.talk && rnd() < 0.12 ? 0.9 : 0; }
+      let to = a.tl; if (me) { const dx = me.x - q.x, dz = me.z - q.z, d = Math.hypot(dx, dz); if (Math.abs(me.y - q.y) < 1 && a.cd < 0 && (d < 1.9 || (me.v > 2.6 && d < 3.2))) { a.att = 1.5 + rnd() * 1.8; a.cd = a.att + 5 + rnd() * 7; } if (a.att > 0) { const w = angle(Math.atan2(dx, dz) - q.ry); if (Math.abs(w) < 2.2) to = lim(w, 0.95); } }
+      a.look += (to - a.look) * q2(a.att > 0 ? 4.2 : 2.6); const gm = a.talk ? 0.34 + 0.24 * Math.sin(a.t * 2.3) + 0.14 * Math.sin(a.t * 5.1) : a.up; a.mix += (gm - a.mix) * q2(3);
+      const dc = Math.hypot(q.x - cam.x, q.y + 1 - cam.y, q.z - cam.z), fd = Math.max(0, Math.min(1, (5.4 - dc) / 1.1)); big[q.li].forEach((m) => m.geometry.attributes.aL.setXYZW(q.sl, a.look * fd, Math.max(0, a.mix) * fd, a.ph, fd));
+    }
+    big.forEach((l) => l.forEach((m) => { if (m.count) m.geometry.attributes.aL.needsUpdate = true; }));
+  }
   return {
-    far,
+    live, far,
     near(cam, skip) {
       if (!big) return; const l = []; guests.forEach((q, i) => { if (q.v === skip) return; const d = Math.hypot(q.x - cam.x, q.y + 1 - cam.y, q.z - cam.z); if (d < 5.5) l.push([d, i]); });
       l.sort((a, b) => a[0] - b[0]); const pick = l.slice(0, NMAX).map((q) => q[1]).sort((a, b) => a - b), g = pick.join(); if (g === sigN) return;
       far(); sigN = g; close = pick.map((i) => guests[i]); const c = looks.map(() => 0);
-      close.forEach((q) => { const k = mtx(q); big[q.li].forEach((m) => { m.setMatrixAt(c[q.li], k); }); c[q.li]++; q.v.meshes.forEach(([m, i]) => { m.setMatrixAt(i, ZR); m.instanceMatrix.needsUpdate = true; }); });
+      close.forEach((q) => { const k = mtx(q); big[q.li].forEach((m) => { m.setMatrixAt(c[q.li], k); }); q.sl = c[q.li]++; q.v.meshes.forEach(([m, i]) => { m.setMatrixAt(i, ZR); m.instanceMatrix.needsUpdate = true; }); });
       big.forEach((a, li) => a.forEach((m) => { m.count = c[li]; m.instanceMatrix.needsUpdate = true; }));
     },
     spawn, men, women, gowns, all, looks,
@@ -230,7 +270,7 @@ export async function nacti(o) {
       const by = looks.map(() => []), out = []; list.forEach((q, i) => { const s = q.lady ? women : men, li = s[(i * 7 + (i >> 3) * 3 + (i >> 5)) % s.length]; q.li = li; q.ix = by[li].length; by[li].push(q); });
       const ms = sit.map((s, li) => by[li].length ? s.parts.map(([g, m]) => { const im = inst(g, m, by[li].map((q) => ({ x: q.x, y: q.y, z: q.z, ry: q.ry, s: q.s })), { cast, to }); out.push(im); return im; }) : []);
       list.forEach((q) => { q.v.meshes = ms[q.li].map((m) => [m, q.ix]); }); guests = list; close = []; sigN = "";
-      big = fine.map((s) => s.parts.map(([g, m]) => { const im = new THREE.InstancedMesh(g, m, NMAX); im.count = 0; im.frustumCulled = false; im.receiveShadow = !o.LOWQ; to.add(im); out.push(im); return im; })); return out;
+      big = fine.map((s) => s.parts.map(([g, m]) => { g.setAttribute("aL", new THREE.InstancedBufferAttribute(new Float32Array(NMAX * 4), 4)); const im = new THREE.InstancedMesh(g, zive(m, s), NMAX); im.count = 0; im.frustumCulled = false; im.receiveShadow = !o.LOWQ; to.add(im); out.push(im); return im; })); return out;
     }
   };
 }
