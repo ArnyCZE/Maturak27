@@ -1,0 +1,148 @@
+/* LIDÉ VE HŘE v22: skutečné 3D postavy s oblečením, vlasy a pohybem.
+   Postavy a pohyby: Microsoft Rocketbox (MIT), převod github.com/ch-bas/rocketbox-threejs. Plesové sukně, šerpy a taneční držení jsou doplněné tady. */
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { clone as klon } from "three/addons/utils/SkeletonUtils.js";
+
+const V3 = THREE.Vector3, sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const fial = (h, s) => h > 280 && h < 335 && s > 0.3, zel = (h, s) => h > 85 && h < 175 && s > 0.2, bila = (h, s, v) => v > 0.42 && (s < 0.17 || (h > 150 && h < 215));
+// [postava, žena, barva šatů, podle čeho se přebarví vršek, světlost originálu]
+const LOOKS = [
+  ["Business_Male_02", 0], ["Female_Adult_03", 1, 0x7d1430, fial, 0.62], ["Business_Male_01", 0], ["Female_Adult_17", 1, 0x0d5a44, zel, 0.66],
+  ["Business_Male_03", 0], ["Female_Party_01", 1, 0xb98d3e, bila, 0.86], ["Female_Party_02", 1, 0x16131a], ["Business_Female_03", 1],
+  ["Business_Male_05", 0], ["Business_Male_06", 0], ["Female_Adult_03", 1, 0x1d2f6e, fial, 0.62], ["Female_Adult_17", 1, 0x8fa3bd, zel, 0.66], ["Business_Male_04", 0], ["Female_Adult_15", 1, 0x1b2140], ["Female_Party_01", 1, 0x5b2a63, bila, 0.86], ["Business_Female_01", 1]
+];
+
+export async function nacti(o) {
+  const base = new URL("./lide/", import.meta.url).href, ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder);
+  const looks = LOOKS.slice(0, o.LO ? 8 : 16), names = [...new Set(looks.map((l) => l[0]))], F = {};
+  const get = async (n) => { F[n] = await ld.loadAsync(base + n + ".glb?v=2"); };
+  await Promise.all([...names.flatMap((n) => [n, n + "-dav"]), "pohyb-muz", "pohyb-zena"].map(get));
+  const PELV = [0.8952, 0.9194], mats = new Map();
+
+  function recolor(tex, c, test, ref) {
+    const im = tex.image, w = im.width, h = im.height, cv = document.createElement("canvas"); cv.width = w; cv.height = h; const g = cv.getContext("2d"); g.drawImage(im, 0, 0);
+    const d = g.getImageData(0, 0, w, h), p = d.data, t = [c >> 16, c >> 8 & 255, c & 255];
+    for (let i = 0; i < p.length; i += 4) {
+      const r = p[i], G = p[i + 1], b = p[i + 2], mx = Math.max(r, G, b), mn = Math.min(r, G, b), s = mx ? (mx - mn) / mx : 0; let H = 0;
+      if (mx !== mn) { H = mx === r ? (G - b) / (mx - mn) : mx === G ? 2 + (b - r) / (mx - mn) : 4 + (r - G) / (mx - mn); H = (H * 60 + 360) % 360; }
+      if (!test(H, s, mx / 255)) continue;
+      const k = mx / 255 / ref; for (let q = 0; q < 3; q++) p[i + q] = Math.min(255, t[q] * k + Math.max(0, k - 1) * 60);
+    }
+    g.putImageData(d, 0, 0); const n = new THREE.CanvasTexture(cv); n.flipY = tex.flipY; n.colorSpace = tex.colorSpace; n.wrapS = tex.wrapS; n.wrapT = tex.wrapT; n.channel = tex.channel; n.anisotropy = 4; return n;
+  }
+  function material(m, look, id) {
+    const body = /_body/.test(m.name), key = m.uuid + (body ? id : ""); if (mats.has(key)) return mats.get(key);
+    const hair = /_opacity/.test(m.name), map = body && look[3] ? recolor(m.map, look[2], look[3], look[4]) : m.map; if (map) map.anisotropy = 4;
+    let n; if (o.LOWQ) n = new THREE.MeshLambertMaterial({ map }); else { n = m.clone(); n.map = map; n.envMap = o.envTex; n.envMapIntensity = body ? 0.5 : hair ? 0.35 : 0.22; n.metalness = 0; }
+    n.name = m.name; n.transparent = false; n.depthWrite = true; n.alphaTest = hair ? 0.38 : 0; n.side = hair ? THREE.DoubleSide : THREE.FrontSide; mats.set(key, n); return n;
+  }
+  const silk = (c) => { const k = "s" + c; if (!mats.has(k)) mats.set(k, o.LOWQ ? new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ color: c, roughness: 0.34, metalness: 0.08, envMap: o.envTex, envMapIntensity: 0.75, side: THREE.DoubleSide })); return mats.get(k); };
+
+  // tělo v základním postoji: body pro střih sukně a šerpy
+  function measure(root) {
+    const out = [], v = new V3();
+    root.traverse((m) => { if (!m.isSkinnedMesh) return; const si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight;
+      for (let i = 0; i < si.count; i++) { let b = 0, w = -1; for (let k = 0; k < 4; k++) { const q = sw.getComponent(i, k); if (q > w) { w = q; b = si.getComponent(i, k); } } const n = m.skeleton.bones[b].name; if (/Pelvis|Spine|Thigh|Calf|Foot|Toe/.test(n)) { m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld); out.push([v.x, v.y, v.z]); } } });
+    return out;
+  }
+  const support = (pts, y, h, a) => { const c = Math.cos(a), s = Math.sin(a); let r = 0; for (const p of pts) if (Math.abs(p[1] - y) < h) { const q = p[0] * c + p[2] * s; if (q > r) r = q; } return r; };
+  function skinned(root, geo, mat, bones) {
+    const m = new THREE.SkinnedMesh(geo, mat); root.add(m); m.updateMatrixWorld(true); m.bind(new THREE.Skeleton(bones), m.matrixWorld.clone()); return m;
+  }
+  function grid(n, rows, pos, wgt, closed) {
+    const p = [], si = [], sw = [], ix = [];
+    for (let j = 0; j < rows; j++) for (let i = 0; i < n; i++) { const q = pos(i, j), w = wgt(q); p.push(...q); si.push(...w[0]); sw.push(...w[1]); }
+    for (let j = 0; j < rows - 1; j++) for (let i = 0; i < n; i++) { const a = j * n + i, b = j * n + (i + 1) % n; ix.push(a, b, a + n, b, b + n, a + n); }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); g.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute("skinWeight", new THREE.Float32BufferAttribute(sw, 4)); g.setIndex(ix); g.computeVertexNormals(); return g;
+  }
+  function skirt(root, B, pts, color, dav) {
+    const hip = new V3(), knee = new V3(); B.Bip01_L_Thigh.getWorldPosition(hip); B.Bip01_L_Calf.getWorldPosition(knee);
+    const top = hip.y + 0.17, n = dav ? 20 : 54, rows = dav ? 8 : 18, ys = Array.from({ length: rows }, (_, j) => top + (0.025 - top) * Math.pow(j / (rows - 1), 0.85)), R = [];
+    for (let j = 0; j < rows; j++) { R.push([]); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, y = ys[j]; let r = support(pts, y, 0.045, a) + (j ? 0.014 : 0.007); if (j) r = Math.max(r, R[j - 1][i] + (ys[j - 1] - y) * (y > hip.y ? 0.02 : 0.2)); R[j].push(Math.max(0.07, r)); } }
+    const g = grid(n, rows, (i, j) => { const a = i / n * Math.PI * 2, k = 1 + (dav ? 0.05 : 0.075) * sm(top - 0.1, 0.1, ys[j]) * Math.cos(a * (dav ? 5 : 9) + Math.sin(a * 2) * 0.8); return [Math.cos(a) * R[j][i] * k, ys[j], Math.sin(a) * R[j][i] * k]; },
+      () => [[0, 0, 0, 0], [1, 0, 0, 0]]);
+    // druhá sada kostí (lýtka) se vejde do čtyř vah: nejslabší se vypustí
+    const si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+    for (let i = 0; i < si.count; i++) { const y = g.attributes.position.getY(i), x = g.attributes.position.getX(i), t = sm(hip.y + 0.03, hip.y - 0.3, y), c = sm(knee.y + 0.1, knee.y - 0.12, y) * (dav ? 1 : 0.55), l = sm(-0.13, 0.13, x);
+      const w = [[0, 1 - t], [1, t * l * (1 - c)], [2, t * (1 - l) * (1 - c)], [3, t * l * c], [4, t * (1 - l) * c]].sort((a, b) => b[1] - a[1]).slice(0, 4), s = w.reduce((a, b) => a + b[1], 0); si.setXYZW(i, ...w.map((q) => q[0])); sw.setXYZW(i, ...w.map((q) => q[1] / s)); }
+    return skinned(root, g, silk(color), [B.Bip01_Pelvis, B.Bip01_L_Thigh, B.Bip01_R_Thigh, B.Bip01_L_Calf, B.Bip01_R_Calf]);
+  }
+  function sash(root, B, pts) {
+    const a0 = new V3(), a1 = new V3(); B.Bip01_L_UpperArm.getWorldPosition(a0); B.Bip01_Pelvis.getWorldPosition(a1); const hi = a0.y + 0.035, lo = a1.y + 0.04, n = 40, yc = (hi + lo) / 2, yh = (hi - lo) / 2;
+    const up = pts.filter((p) => p[1] > lo - 0.1), R = Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2, c = Math.cos(a); return Math.min(0.2, support(up, yc + yh * c * 0.94, 0.05, a) + 0.012); });
+    for (let k = 0; k < 2; k++) for (let i = 0; i < n; i++) R[i] = Math.max(R[i], (R[(i + 1) % n] + R[(i + n - 1) % n]) / 2);
+    const g = grid(n, 2, (i, j) => { const a = i / n * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), d = (j - 0.5) * 0.085; return [c * R[i] - (c > 0.8 ? 0.03 : 0) - d * 0.35 * Math.abs(s), yc + yh * c + (j ? -0.04 : 0.04) * (0.45 + 0.55 * Math.abs(s)), s * R[i]]; },
+      (q) => { const t = sm(lo + 0.05, hi - 0.1, q[1]); return [[0, 1, 0, 0], [1 - t, t, 0, 0]]; });
+    const m = skinned(root, g, o.sashM2, [B.Bip01_Spine, B.Bip01_Spine2]); m.name = "serpa"; return m;
+  }
+
+  // převod pohybů na konkrétní postavu: výška boků, chůze na místě
+  function retarget(clip, root, B, lady) {
+    const rest = new V3(); B.Bip01_Pelvis.getWorldPosition(rest); const k = rest.y / PELV[lady], v = new V3();
+    const tracks = clip.tracks.filter((t) => root.getObjectByName(t.name.split(".")[0])).map((t) => {
+      if (!/\.position$/.test(t.name)) return t; const c = t.clone(), P = root.getObjectByName(t.name.split(".")[0]).parent, inv = P.matrixWorld.clone().invert();
+      c.values = Float32Array.from(c.values); for (let i = 0; i < c.values.length; i += 3) { v.fromArray(c.values, i).applyMatrix4(P.matrixWorld); v.set(rest.x, v.y * k, rest.z).applyMatrix4(inv).toArray(c.values, i); } return c;
+    });
+    return new THREE.AnimationClip(clip.name, clip.duration, tracks);
+  }
+  const d3 = (x, y, z) => new V3(x, y, z).normalize(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), pa = new V3(), pb = new V3();
+  function point(root, bone, child, dir) { root.updateMatrixWorld(true); bone.getWorldPosition(pa); child.getWorldPosition(pb); qa.setFromUnitVectors(pb.sub(pa).normalize(), dir); bone.getWorldQuaternion(qb); qa.multiply(qb); bone.parent.getWorldQuaternion(qb).invert(); bone.quaternion.copy(qb.multiply(qa)); }
+  // klíče: [čas 0..1, pravá paže, pravé předloktí, levá paže, levé předloktí]
+  function pose(name, from, keys, root, B) {
+    const mx = new THREE.AnimationMixer(root), ac = mx.clipAction(from); ac.play(); const arms = ["R_UpperArm", "R_Forearm", "L_UpperArm", "L_Forearm"].map((n) => "Bip01_" + n), val = arms.map(() => []), times = keys.map((k) => k[0] * from.duration);
+    keys.forEach((k) => { mx.setTime(Math.min(k[0] * from.duration, from.duration - 0.001)); [["R", 1], ["L", 3]].forEach(([s, q]) => { point(root, B["Bip01_" + s + "_UpperArm"], B["Bip01_" + s + "_Forearm"], d3(...k[q])); point(root, B["Bip01_" + s + "_Forearm"], B["Bip01_" + s + "_Hand"], d3(...k[q + 1])); }); arms.forEach((n, i) => val[i].push(...B[n].quaternion.toArray())); });
+    ac.stop(); mx.uncacheRoot(root);
+    return new THREE.AnimationClip(name, from.duration, from.tracks.filter((t) => !arms.includes(t.name.split(".")[0])).concat(arms.map((n, i) => new THREE.QuaternionKeyframeTrack(n + ".quaternion", times, val[i]))));
+  }
+  const upA = [[-0.35, 0.85, 0.35], [0.1, 0.95, 0.3]], upB = [[-0.6, 0.15, 0.75], [-0.1, 0.9, 0.4]], mir = (v) => [-v[0], v[1], v[2]];
+  const POSES = (lady) => ({
+    valcik: ["stroll", [lady ? [0, [-0.8, -0.3, 0.55], [-0.45, 0.35, 0.8], [0.45, -0.25, 0.85], [-0.15, 0.3, 0.95]] : [0, [-0.55, -0.55, 0.62], [0.5, 0, 0.87], [0.8, -0.3, 0.55], [0.45, 0.35, 0.8]]]],
+    disko: ["stroll", [[0, ...upA, ...upB.map(mir)], [0.25, ...upB, ...upA.map(mir)], [0.5, ...upA, ...upB.map(mir)], [0.75, ...upB, ...upA.map(mir)], [1, ...upA, ...upB.map(mir)]]],
+    sleva: ["idle", [[0, [-0.3, 0.95, 0.1], [0.05, 1, 0.1], [0.3, 0.95, 0.1], [-0.05, 1, 0.1]]]],
+    kytara: ["idle", [[0, [-0.45, -0.85, 0], [0.7, 0.05, 0.7], [0.55, -0.7, 0.35], [0.45, 0.35, 0.8]], [0.5, [-0.45, -0.85, 0.02], [0.72, -0.12, 0.68], [0.55, -0.7, 0.35], [0.5, 0.3, 0.8]], [1, [-0.45, -0.85, 0], [0.7, 0.05, 0.7], [0.55, -0.7, 0.35], [0.45, 0.35, 0.8]]]],
+    mikrofon: ["talk", [[0, [-0.35, -0.75, 0.5], [0.4, 0.75, 0.45], [0.5, -0.8, 0.25], [0.3, -0.25, 0.9]], [0.5, [-0.35, -0.72, 0.52], [0.4, 0.75, 0.45], [0.75, -0.45, 0.45], [0.5, 0.3, 0.8]], [1, [-0.35, -0.75, 0.5], [0.4, 0.75, 0.45], [0.5, -0.8, 0.25], [0.3, -0.25, 0.9]]]],
+    fotak: ["idle", [[0, [-0.35, -0.45, 0.8], [0.45, 0.75, 0.5], [0.35, -0.45, 0.8], [-0.45, 0.75, 0.5]]]],
+    podava: ["idle", [[0, [-0.25, -0.85, 0.4], [0.1, 0.1, 1], [0.25, -0.85, 0.4], [-0.1, 0.1, 1]]]]
+  });
+
+  const CACHE = {};
+  function template(li) {
+    if (CACHE[li]) return CACHE[li]; const L = looks[li], lady = L[1], root = new THREE.Group(); root.add(klon(F[L[0]].scene)); root.updateMatrixWorld(true);
+    const B = {}, rest = []; root.traverse((n) => { if (n.isBone || /^Bip01/.test(n.name)) { B[n.name] = n; rest.push([n, n.position.clone(), n.quaternion.clone()]); } });
+    const back = () => { rest.forEach(([n, p, q]) => { n.position.copy(p); n.quaternion.copy(q); }); root.updateMatrixWorld(true); };
+    const pts = measure(root); root.traverse((m) => { if (m.isMesh) m.material = material(m.material, L, li); });
+    if (lady && L[2] !== undefined) skirt(root, B, pts, L[2], false); sash(root, B, pts);
+    root.traverse((m) => { if (m.isSkinnedMesh) { m.boundingSphere = new THREE.Sphere(new V3(0, 0.95, 0), 1.25).applyMatrix4(m.matrixWorld.clone().invert()); m.castShadow = false; m.receiveShadow = !o.LO; } });
+    const src = F[lady ? "pohyb-zena" : "pohyb-muz"].animations, clips = {}; src.forEach((c) => { clips[c.name] = retarget(c, root, B, lady); });
+    Object.entries(POSES(lady)).forEach(([n, p]) => { clips[n] = pose(n, clips[p[0]], p[1], root, B); back(); });
+    return CACHE[li] = { root, clips, lady };
+  }
+  const SPEED = [{ walk: 1.012, stroll: 0.693 }, { walk: 1.214, stroll: 0.926 }], all = [];
+  function spawn(li) {
+    const T = template(li), root = klon(T.root), mx = new THREE.AnimationMixer(root), ac = {}, f = { root, mx, lady: T.lady, cur: null, wait: 0, n: all.length, serpa: root.getObjectByName("serpa") };
+    f.play = (name, ts = 1, now) => { const c = T.clips[name] ? name : "idle"; if (!ac[c]) { ac[c] = mx.clipAction(T.clips[c]); ac[c].time = Math.random() * T.clips[c].duration; } ac[c].timeScale = ts; if (f.cur === c) return; const p = f.cur && ac[f.cur]; ac[c].enabled = true; ac[c].setEffectiveWeight(1); ac[c].play(); if (p && !now) { p.fadeOut(0.28); ac[c].fadeIn(0.28); } else if (p) p.stop(); f.cur = c; };
+    f.speed = SPEED[T.lady]; all.push(f); return f;
+  }
+  const men = looks.map((l, i) => i).filter((i) => !looks[i][1]), women = looks.map((l, i) => i).filter((i) => looks[i][1]), gowns = women.filter((i) => looks[i][2] !== undefined);
+
+  // sedící hosté: jedna zmrazená póza na postavu, kreslí se hromadně
+  const sit = looks.map((L, li) => {
+    const lady = L[1], root = new THREE.Group(); root.add(klon(F[L[0] + "-dav"].scene)); root.updateMatrixWorld(true); const B = {}; root.traverse((n) => { if (/^Bip01/.test(n.name)) B[n.name] = n; });
+    const pts = measure(root); root.traverse((m) => { if (m.isMesh) m.material = material(m.material, L, "d" + li); }); if (lady && L[2] !== undefined) skirt(root, B, pts, L[2], true);
+    const c = retarget(F[lady ? "pohyb-zena" : "pohyb-muz"].animations.find((a) => a.name === "sit_chair_idle"), root, B, lady), mx = new THREE.AnimationMixer(root); mx.clipAction(c).play(); mx.setTime(c.duration * ((li * 0.37 + 0.1) % 1)); root.updateMatrixWorld(true);
+    const parts = []; root.traverse((m) => { if (!m.isSkinnedMesh) return; m.skeleton.update(); const s = m.geometry, n = s.attributes.position.count, p = new Float32Array(n * 3), q = new Float32Array(n * 3), v = new V3(), w = new V3(), nn = s.attributes.normal;
+      for (let i = 0; i < n; i++) { v.fromBufferAttribute(s.attributes.position, i); w.fromBufferAttribute(nn, i).multiplyScalar(0.01).add(v); m.applyBoneTransform(i, v); m.applyBoneTransform(i, w); v.applyMatrix4(m.matrixWorld); w.applyMatrix4(m.matrixWorld).sub(v).normalize(); v.z -= 0.05; v.toArray(p, i * 3); w.toArray(q, i * 3); }
+      const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(p, 3)); g.setAttribute("normal", new THREE.BufferAttribute(q, 3)); if (s.attributes.uv) g.setAttribute("uv", s.attributes.uv); g.setIndex(s.index); parts.push([g, m.material]); });
+    return { lady, parts };
+  });
+  return {
+    spawn, men, women, gowns, all, looks,
+    seats(list, inst, to, cast) {
+      const by = looks.map(() => []), out = []; list.forEach((q, i) => { const s = q.lady ? women : men, li = s[(i * 7 + (i >> 3) * 3 + (i >> 5)) % s.length]; q.li = li; q.ix = by[li].length; by[li].push(q); });
+      const ms = sit.map((s, li) => by[li].length ? s.parts.map(([g, m]) => { const im = inst(g, m, by[li].map((q) => ({ x: q.x, y: q.y, z: q.z, ry: q.ry, s: q.s })), { cast, to }); out.push(im); return im; }) : []);
+      list.forEach((q) => { q.v.meshes = ms[q.li].map((m) => [m, q.ix]); }); return out;
+    }
+  };
+}

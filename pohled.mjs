@@ -22,7 +22,7 @@ const SOFT = (() => { try { const g = document.createElement("canvas").getContex
 /* DOLADĚNÍ 4 */
 const KV = Q.get("kvalita"), LOWQ = (SOFT && KV !== "vysoka") || KV === "nizka", LO = MOBILE || LOWQ;
 const STD = (o) => {
-  if (!LO) return new THREE.MeshStandardMaterial(o);
+  if (!LOWQ) return new THREE.MeshStandardMaterial(o);
   const c = Object.assign({}, o); ["roughness", "metalness", "envMap", "envMapIntensity"].forEach((k) => delete c[k]);
   return new THREE.MeshLambertMaterial(c);
 };
@@ -62,7 +62,7 @@ if (still) ratio = Math.min(1, ratio);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0a0907);
-const envTex = LO ? null : new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const envTex = LOWQ ? null : new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 const camera = new THREE.PerspectiveCamera(45, 1, 0.05, 220);
 
 const matCache = {};
@@ -123,7 +123,8 @@ const T = await (async () => {
     L.load(url(n, k), (t) => { clearTimeout(to); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = MOBILE ? 4 : 8; if (color) t.colorSpace = THREE.SRGBColorSpace; out[key] = t; ok(); }, undefined, () => { clearTimeout(to); ok(); });
   });
   const l = [["parquet", "herringbone_parquet", "diff", 1], ["carpet", "dirty_carpet", "diff", 1], ["oak", "oak_veneer_01", "diff", 1]];
-  if (!LO) l.push(["parquetN", "herringbone_parquet", "nor_gl"], ["parquetR", "herringbone_parquet", "rough"], ["carpetN", "dirty_carpet", "nor_gl"], ["wallN", "beige_wall_001", "nor_gl"], ["fabricN", "book_pattern", "nor_gl"]);
+  if (MOBILE && !LOWQ) l.push(["parquetN", "herringbone_parquet", "nor_gl"], ["parquetR", "herringbone_parquet", "rough"], ["fabricN", "book_pattern", "nor_gl"]);
+  else if (!LO) l.push(["parquetN", "herringbone_parquet", "nor_gl"], ["parquetR", "herringbone_parquet", "rough"], ["carpetN", "dirty_carpet", "nor_gl"], ["wallN", "beige_wall_001", "nor_gl"], ["fabricN", "book_pattern", "nor_gl"]);
   await Promise.all(l.map((q) => one(...q)));
   const ready = Object.assign({}, out);
   if (ready.carpet) try {                 // koberec: méně žluté, světlejší, ať sedí k Ideonu
@@ -434,7 +435,7 @@ const SKIN = [0xe9bd9c, 0xd9a582, 0xf0cdb2, 0xc18e68], HAIR = [0x1b130d, 0x3a241
 const weave = T.fabricN ? { normalMap: txr(T.fabricN, 6, 6) } : {}, silkMat = STD({ roughness: 0.36, envMap: envTex, envMapIntensity: 0.55 });      // šaty se lesknou, saka jsou matná
 const clothMat = STD(Object.assign({ roughness: 0.65 }, weave)), skinMat = STD({ roughness: 0.6 }), hairMat = STD({ roughness: 0.75 });
 const folk = new THREE.Group(); scene.add(folk);
-let seatedMeshes = [], chairMesh = null, seatIndex = {};
+let LIDE = null, seatedMeshes = [], chairMesh = null, seatIndex = {};
 function buildSeats() {
   seatedMeshes.concat(chairMesh ? [chairMesh] : []).forEach((m) => { m.parent.remove(m); m.dispose(); });
   const chairs = [], body = [], skin = [], hs = [], hl = []; seatIndex = {}; seed = 91;
@@ -444,12 +445,13 @@ function buildSeats() {
       const p = seatPos(t, n), lady = R() < 0.52, s = 0.96 + R() * 0.08, ry = p.ry + (R() - 0.5) * 0.3;
       chairs.push({ x: p.x, y: t.base, z: p.z, ry: p.ry });
       const q = { x: p.x, y: t.base, z: p.z, ry, s }, h = lady ? hl : hs;
-      seatIndex[id + "#" + n] = [body.length, h, h.length, q];
+      seatIndex[id + "#" + n] = [body.length, h, h.length, q]; q.lady = lady; q.v = seatIndex[id + "#" + n];
       body.push(Object.assign({ c: pick(lady ? DRESS : SUIT) }, q)); skin.push(Object.assign({ c: pick(SKIN) }, q));
       h.push(Object.assign({}, q, { y: t.base + 1.215 * s, c: pick(HAIR) }));
     }
   });
   chairMesh = inst(chairG, chairM, chairs, { cast: true });
+  if (LIDE) { seatedMeshes = LIDE.seats(Object.values(seatIndex).map((v) => v[3]), inst, folk, !LO); renderer.shadowMap.needsUpdate = true; return; }
   const mb = inst(sitBody, clothMat, body, { cast: !LO, to: folk }), ms = inst(sitSkin, skinMat, skin, { to: folk }), a = inst(hairShort, hairMat, hs, { to: folk }), b = inst(hairLong, hairMat, hl, { to: folk });
   const me = inst(sitEyes, eyeM, skin.map((q) => ({ x: q.x, y: q.y, z: q.z, ry: q.ry, s: q.s })), { to: folk, recv: false });
   seatedMeshes = [mb, ms, a, b, me];
@@ -1526,13 +1528,13 @@ let dust = null;
 if (SHOWY && HI) { const l = []; for (let i = 0; i < 520; i++) l.push({ x: xL + Math.random() * W, y: 0.5 + Math.random() * 6.5, z: zN + Math.random() * (zS - zN) }); dust = halo(l, 0.04, 0xffdcae, 0.26, inside); }
 // zrcadlení v naleštěném parketu
 let mirror = null, frameId = 0;
-if (SHOWY && HI && T.parquetN) {
-  mirror = new Reflector(new THREE.PlaneGeometry(68 * S, 70 * S), { textureWidth: 1024, textureHeight: 640, clipBias: 0.003, shader: { name: "parket",
+if (SHOWY && !LOWQ && T.parquetN) {
+  mirror = new Reflector(new THREE.PlaneGeometry(68 * S, 70 * S), { textureWidth: MOBILE ? 512 : 1024, textureHeight: MOBILE ? 320 : 640, clipBias: 0.003, shader: { name: "parket",
     uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, tN: { value: null } },
     vertexShader: "uniform mat4 textureMatrix; varying vec4 vU; varying vec3 vW; void main(){ vU = textureMatrix * vec4(position, 1.0); vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
     fragmentShader: "uniform sampler2D tDiffuse; uniform sampler2D tN; varying vec4 vU; varying vec3 vW; void main(){ vec2 u = vU.xy / vU.w; vec2 n = texture2D(tN, vec2(vW.x, -vW.z) / 3.4).xy * 2.0 - 1.0; u += n * 0.014; vec3 c = vec3(0.0); float s = 0.0; for (int i = -3; i <= 3; i++) { for (int j = -1; j <= 1; j++) { float w = 1.0 / (1.0 + float(i * i) * 0.35 + float(j * j)); c += min(texture2D(tDiffuse, u + vec2(float(j) * 0.0022, float(i) * 0.0046)).rgb, vec3(4.0)) * w; s += w; } } vec3 V = normalize(cameraPosition - vW); float f = 0.1 + 0.62 * pow(1.0 - clamp(V.y, 0.0, 1.0), 3.0); gl_FragColor = vec4(c / s, f);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}" } });
   mirror.material.transparent = true; mirror.material.depthWrite = false; mirror.material.uniforms.tN.value = T.parquetN; mirror.rotation.x = -Math.PI / 2; mirror.position.set(X(590), 0.036, Z(386)); mirror.visible = false; scene.add(mirror);
-  const ob = mirror.onBeforeRender; let last = -1; mirror.onBeforeRender = (r, sc, cam) => { if (last === frameId) return; last = frameId; const d = dots.visible; ob.call(mirror, r, sc, cam); dots.visible = d; };
+  const ob = mirror.onBeforeRender; let last = -1; mirror.onBeforeRender = (r, sc, cam) => { if (last === frameId) return; last = frameId; const d = dots.visible, h = MOBILE ? seatedMeshes.concat(chairMesh) : []; h.forEach((m) => { m.visible = false; }); ob.call(mirror, r, sc, cam); h.forEach((m) => { m.visible = true; }); dots.visible = d; };
 }
 // živé stíny: každý snímek se obnoví jedno světlo, hlavní stín sálu zůstává nehybný
 const DYN = { on: HI && SHOWY, i: 0, m: [], cast: false, me: null };
@@ -1559,8 +1561,8 @@ function stepReal(t) {
 }
 // odrazy v kovu, skle a laku se vyfotí přímo ze sálu
 function captureEnv() {
-  if (LO) return; const m0 = marks.visible; marks.visible = false; inside.visible = true; if (dots) dots.visible = false;
-  const rt = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), c = new THREE.CubeCamera(0.1, 90, rt); c.position.set(X(612), 2.6, Z(392)); scene.add(c); c.update(renderer, scene); scene.remove(c);
+  if (LOWQ) return; const m0 = marks.visible; marks.visible = false; inside.visible = true; if (dots) dots.visible = false;
+  const rt = new THREE.WebGLCubeRenderTarget(MOBILE ? 128 : 256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), c = new THREE.CubeCamera(0.1, 90, rt); c.position.set(X(612), 2.6, Z(392)); scene.add(c); c.update(renderer, scene); scene.remove(c);
   const env = new THREE.PMREMGenerator(renderer).fromCubemap(rt.texture).texture; rt.dispose();
   const seen1 = new Set(), set = (m) => { if (!m || seen1.has(m)) return; seen1.add(m); if (m.envMap === envTex) { m.envMap = env; m.envMapIntensity *= 1.7; m.needsUpdate = true; } };
   scene.traverse((o) => { if (o.material) [].concat(o.material).forEach(set); }); Object.values(matCache).forEach(set); set(silkMat);
@@ -1573,7 +1575,7 @@ let composer = null;
 if (!MOBILE && (!still || KV === "vysoka")) {
   composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }));
   composer.addPass(new RenderPass(scene, camera));
-  if (SHOWY && Q.get("ao") !== "0") {                  // jemné ztmavení v koutech a pod nábytkem
+  if (SHOWY && Q.get("ao") === "1") {                  // jemné ztmavení v koutech a pod nábytkem
     const ao = GFX.ao = new GTAOPass(scene, camera, 4, 4); ao.output = GTAOPass.OUTPUT.Default; ao.blendIntensity = 0.85;
     ao.updateGtaoMaterial({ radius: 0.45, distanceExponent: 1.4, thickness: 1, scale: 1.1, samples: 12, distanceFallOff: 1, screenSpaceRadius: false });
     const hid = []; ao.overrideVisibility = () => { hid.length = 0; scene.traverse((o) => { if (o.visible && (o.isPoints || o.isSprite || (o.isMesh && o.material.transparent && !o.children.length))) { hid.push(o); o.visible = false; } }); }; ao.restoreVisibility = () => { hid.forEach((o) => { o.visible = true; }); };
@@ -1604,6 +1606,7 @@ function loop() {
   }
   if (ring.visible) { ring.material.opacity = 0.45 + Math.sin(t * 3) * 0.12; }
   loop.last = now;
+  if (LIDE) stepPeople(still ? 0 : Math.min(0.1, clockP.getDelta()), t);
   flashes.forEach((q) => { const on = !still && folk.visible && (t + q.ph) % 6.5 < 0.13; q.fl.visible = on; if (q.li) q.li.intensity = on ? 60 : 0; });
   danceL.forEach((l, i) => l.target.position.set(X(FX) + Math.sin(t * 0.5 + i * 2.1) * 4, 0, Z(SY) + Math.cos(t * 0.42 + i * 2.1) * 3.6));
   beams.children.forEach((b, i) => { b.rotation.z = 1.22 + Math.sin(t * 0.6 + i) * 0.1; });
@@ -1637,6 +1640,44 @@ async function load(first) {
   paint(); card();
 }
 
+/* LIDÉ v22 */
+const clockP = new THREE.Clock(), figs = [];
+async function peopleIn() {
+  const M = await import("./lide.mjs?v=22");
+  const L = await M.nacti({ LO, LOWQ, MOBILE, envTex, sashM2: LOWQ ? new THREE.MeshLambertMaterial({ color: 0xd9b65c, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ color: 0xd9b65c, roughness: 0.32, metalness: 0.45, envMap: envTex, envMapIntensity: 0.9, side: THREE.DoubleSide }) });
+  const cnt = [0, 0], nx = (lady) => { const a = lady ? L.women : L.men; return a[cnt[lady ? 1 : 0]++ % a.length]; }, gown = (() => { let i = 0; return () => L.gowns[i++ % L.gowns.length]; })();
+  // starého panáčka schovat (zůstává jako neviditelné vodítko pohybu), novou postavu připojit na stejné místo
+  const on = (g, lady, li, drive) => {
+    const pers = g.children[1] && (g.children[1].geometry === armUp || g.children[1].geometry === armDn), old = g.children.find((c) => c.geometry === sashG && c !== gift);
+    g.children.slice().forEach((c, i) => { if (c.geometry === blobG || c === gift || (pers && i > 4 && c.geometry !== sashG)) return; c.traverse((q) => q.layers.set(5)); });
+    const f = L.spawn(li); f.root.scale.setScalar((0.98 + Math.random() * 0.05) / g.scale.x); f.g = g; f.old = old; f.drive = drive; f.px = null; f.sp = 0; g.add(f.root); drive(f, 0); figs.push(f);
+    if (DYN.on) f.root.traverse((o) => { if (o.isMesh) { DYN.m.push(o); o.castShadow = DYN.cast; } }); return f;
+  };
+  const calm = ["talk", "listen", "idle", "idle_breathe"], loopOf = (n) => (f) => f.play(n);
+  const is = (g) => g.children[0].geometry === gownG;
+  movers.forEach((m) => { on(m.g.children[0], false, nx(0), (f) => { f.play("valcik", 0.62 + m.sp * 0.25); f.root.position.y = -m.g.position.y + 0.03; }); on(m.g.children[1], true, gown(), (f) => { f.play("valcik", 0.62 + m.sp * 0.25); f.root.position.y = -m.g.position.y + 0.03; }); });
+  band.forEach((g, i) => on(g, is(g), is(g) ? gown() : L.men[(i + 2) % L.men.length], loopOf(i === 1 ? "mikrofon" : "kytara")));
+  walkers.forEach((w, i) => on(w.g, w.lady, nx(w.lady), (f) => { if (w.v > 0) f.play("walk", w.v / f.speed.walk); else f.play(calm[i % 4]); }));
+  avatars.forEach((a, i) => on(a.g, !!a.lady, [L.men[0], L.gowns[0], L.men[1], L.gowns[1]][i], (f) => {
+    if (SHOW.on && (SHOW.i === 0 || SHOW.i === 2)) return f.play("valcik", 1); if (SHOW.on && SHOW.i === 3) return f.play("disko", 1.25);
+    if (a.arms[0].rotation.x < -1.9) return f.play(SHOW.on ? "sleva" : "disko", 1.2); if (f.sp > 0.3) f.play("walk", Math.min(2.2, f.sp / f.speed.walk)); else f.play("idle");
+  }));
+  talkers.forEach((g, i) => on(g, is(g), nx(is(g)), loopOf(g.children[1].geometry === armUp ? "wave" : calm[i % 3])));
+  folk.children.filter((g) => g.isGroup && g.children[1] && (g.children[1].geometry === armUp || g.children[1].geometry === armDn) && !figs.some((f) => f.g === g)).forEach((g, i) => on(g, is(g), nx(is(g)), loopOf(g.children[1].geometry === armUp ? "fotak" : calm[i % 3])));
+  grads.forEach((g, i) => on(g, is(g), is(g) ? gown() : nx(0), (f) => f.play(SHOW.i === 3 ? "disko" : "idle", SHOW.i === 3 ? 1.25 : 1)));
+  on(teacher, true, L.women[L.women.length - 1], loopOf("podava")); parents.forEach((g) => on(g, is(g), is(g) ? L.gowns[2 % L.gowns.length] : L.men[2], (f) => f.play("valcik", 1)));
+  LIDE = L;
+}
+const seenF = new THREE.Vector3();
+function stepPeople(dt, t) {
+  for (const f of figs) {
+    let p = f.g, vis = true; while (p) { if (!p.visible) { vis = false; break; } p = p.parent; } if (!vis) { f.px = null; continue; }
+    f.g.getWorldPosition(seenF); if (f.px) { if (dt > 0) f.sp += (Math.hypot(seenF.x - f.px.x, seenF.z - f.px.z) / dt - f.sp) * Math.min(1, dt * 10); f.px.copy(seenF); } else { f.px = seenF.clone(); f.sp = 0; }
+    f.serpa.visible = !!f.old && f.old.visible; f.drive(f, t); f.wait += dt;
+    const d = seenF.distanceTo(camera.position), n = d < 7 ? 1 : d < 14 ? 2 : d < 25 ? 4 : 8; if (still || !f.ok || (frameId + f.n) % n === 0) { f.mx.update(f.ok ? f.wait : 0.001); f.wait = 0; f.ok = 1; }
+  }
+}
+if (!SEL && Q.get("lide") !== "0") try { await Promise.race([peopleIn(), new Promise((a, b) => setTimeout(() => b(new Error("pomalé připojení")), 45000))]); } catch (e) { console.warn("postavy se nenačetly", e); window.LIDE_ERR = String(e && e.stack || e); if (Q.get("lide") === "test") document.title = "LIDE " + e; }
 buildSeats(); captureEnv(); setMode("over"); orbit.enabled = true; paint(); card();
 renderer.shadowMap.needsUpdate = true;
 fetch("vyhledy/seznam.json?t=" + Date.now()).then((r) => r.ok ? r.json() : []).then((l) => { photos = l; card(); if (mode === "seat" && !flying) photoShow(); }).catch(() => {});
