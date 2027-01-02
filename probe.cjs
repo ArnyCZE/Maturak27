@@ -21,3 +21,5 @@ out.push("dav: dosazene cile "+W.reduce((a,w)=>a+w.got,0)+", min na hosta "+Math
 let sl=0,all=0; T.slice(0,60).forEach((id)=>{const t=tables[id],tx=t.x/S+631,ty=t.z/S+422; for(let a=0;a<12;a++){const g=a*Math.PI/6; let x=tx+Math.cos(g)*12,y=ty+Math.sin(g)*12; if(canStand(x,y,t.base,PR,true)===null)continue; const dir=g+Math.PI+0.5,x0=x,y0=y; let st=0; for(let i=0;i<60;i++){pushOut(x+Math.cos(dir)*0.45,y+Math.sin(dir)*0.45,t.base,PR,true); if(canStand(OUT[0],OUT[1],t.base,PR*0.94,true)===null){st++;continue;} if(Math.hypot(OUT[0]-x,OUT[1]-y)<0.05)st++; x=OUT[0];y=OUT[1];} all++; if(st>25)sl++;}});
 out.push("klouzani: uvizlo "+sl+" z "+all); return out;`;
 new Function("plan", src)(plan).forEach((l) => console.log("SIM", l));
+
+if (fs.existsSync("show-svetla.cjs")) require("./show-svetla.cjs");
