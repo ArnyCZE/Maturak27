@@ -63,8 +63,8 @@ if (!SEL) {
     float lmX = 860.0 + clamp( ( lmQ.y - 600.0 ) / 200.0, 0.006, 0.994 ) * 282.0;
     vec3 lmA = texture2D( uLM, vec2( lmU, mix( lmV, lmX, lmO ) / 1142.0 ) ).rgb, lmB = texture2D( uLM, vec2( lmU, mix( lmV + 430.0, lmX, lmO ) / 1142.0 ) ).rgb; vec3 lmC = mix( lmA, lmB, lmT );
     float lmH = lmP.y - ( lmO > 0.5 ? -3.6 : lmT > 0.5 ? 3.5 : 0.0 );
-    lmC = lmC * lmC * 3.2 * uLk * ( 0.62 + 0.38 * lmN.y ) * mix( 0.6, 1.0, smoothstep( 0.05, 0.7, lmH ) ) * mix( 1.0, 0.45, smoothstep( 2.2, 4.4, lmH ) );
-    reflectedLight.directDiffuse += lmC * BRDF_Lambert( material.diffuseColor ); }
+    lmC = lmC * lmC * 3.2 * uLk * ( 0.62 + 0.38 * lmN.y ) * mix( 0.95, 1.1, smoothstep( 0.05, 0.7, lmH ) ) * mix( 1.0, 0.45, smoothstep( 2.2, 4.4, lmH ) );
+    reflectedLight.directDiffuse += lmC * BRDF_Lambert( material.diffuseColor + 0.022 ); } /* v32 */
 `;
   Object.defineProperty(THREE.Material.prototype, "onBeforeCompile", { configurable: true, get() { return this.__obc || base; }, set(f) { this.__obc = function (q, r) { f.call(this, q, r); add(q); }; } });
 }
@@ -1807,7 +1807,7 @@ const MC = { a: new THREE.Color(0xffd9b0), b: new THREE.Color(0x7f9ce0), c: new 
 function stepMood(t) {
   if (SEL) return; const over = mode === "over", z = camera.position.z / S + 422, k = over ? 0 : Math.max(0, Math.min(1, (z - 560) / 50)), ev = 1.45 - GFX.eve * 0.9, hz = GFX.haze * 2;
   hemi.color.lerpColors(MC.a, MC.b, k); hemi.groundColor.lerpColors(MC.c, MC.d, k); key.color.lerpColors(MC.e, MC.f, k); scene.fog.color.lerpColors(MC.g, MC.h, k);
-  hemi.intensity = (over ? 0.62 : 0.24 + 0.14 * k) * ev; key.intensity = (over ? 0.5 : 0.13 + 0.16 * k) * ev; VOL.k.value = over ? 0.85 : 1; scene.fog.density = over ? 0 : (0.02 + 0.003 * k) * Math.sqrt(hz);
+  hemi.intensity = (over ? 0.62 : 0.34 + 0.16 * k) * ev; key.intensity = (over ? 0.5 : 0.13 + 0.16 * k) * ev; VOL.k.value = over ? 0.85 : 1; scene.fog.density = over ? 0 : (0.02 + 0.003 * k) * Math.sqrt(hz);
   VOL.tm.value = t; VOL.op.value = hz; VOL.px.value = host.clientHeight * ratio * 0.5;
 }
 
