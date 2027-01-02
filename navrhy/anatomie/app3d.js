@@ -133,7 +133,7 @@ function fitTo(box, viewIdx, animate = true, dir) {
   const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
   const R = Math.max(s.length() / 2, 0.01);
   const vf = camera.fov * Math.PI / 180, hf = 2 * Math.atan(Math.tan(vf / 2) * camera.aspect);
-  const dist = R / Math.sin(Math.min(vf, hf) / 2) * 0.82;
+  const dist = R / Math.sin(Math.min(vf, hf) / 2) * (camera.aspect > 1 ? 1 : 0.84);
   const d = (dir || viewDir(viewIdx == null ? S.view : viewIdx)).clone();
   const to = c.clone().add(d.multiplyScalar(dist));
   camera.near = dist / 100; camera.far = dist * 20; camera.updateProjectionMatrix();

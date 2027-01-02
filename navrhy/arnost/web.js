@@ -1,5 +1,5 @@
 (function () {
-  "use strict";
+  "use strict"; if (location.search === "?nahled") document.querySelector(".navrh").hidden = true;
   var $ = function (i) { return document.getElementById(i); }, mk = function (t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
   /* klaviatura */
   var K = $("klavir"), small = matchMedia("(max-width: 800px)").matches, WN = small ? 8 : 15, SC = [0, 2, 4, 5, 7, 9, 11], NM = ["C", "D", "E", "F", "G", "A", "H"], ctx = null, map = {}, L = "asdfghjk";

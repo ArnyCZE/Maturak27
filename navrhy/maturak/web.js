@@ -1,5 +1,5 @@
 (function () {
-  "use strict";
+  "use strict"; if (location.search === "?nahled") document.querySelector(".navrh").hidden = true;
   var $ = function (i) { return document.getElementById(i); }, NS = "http://www.w3.org/2000/svg", calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   function el(t, a, p, txt) { var e = document.createElementNS(NS, t); for (var k in a) e.setAttribute(k, a[k]); if (txt !== undefined) e.textContent = txt; if (p) p.appendChild(e); return e; }
   function put(node, v) { v = String(v); if (node.textContent === v) return; node.textContent = ""; var s = document.createElement("span"); s.className = "pop"; s.textContent = v; node.appendChild(s); }
@@ -21,7 +21,7 @@
     var small = mq.matches, mob = small && PLAN.mobile[floor], f = mob || PLAN.floors[floor], turn = small && !mob, W = turn ? f.h : f.w, H = turn ? f.w : f.h;
     var B = function (x, y, w, h) { return turn ? [f.h - y - h, x, h, w] : [x, y, w, h]; }, svg = el("svg", { viewBox: "0 0 " + W + " " + H, role: "group", "aria-label": "Plánek stolů" });
     f.rooms.forEach(function (r) { var b = B(r.x, r.y, r.w, r.h); el("rect", { x: b[0], y: b[1], width: b[2], height: b[3], class: "room", rx: 1 }, svg); });
-    f.zones.forEach(function (z) { if (/void|nowall|door|faded/.test(z.cls || "") || !z.t) return; var b = B(z.x, z.y, z.w, z.h); el("rect", { x: b[0], y: b[1], width: b[2], height: b[3], class: "zone", rx: .8 }, svg); var t = (b[2] < 16 || small) && z.s ? z.s : z.t, fit = t.length * (small ? 1.35 : 1.02) < b[2]; el("text", { x: b[0] + b[2] / 2, y: b[1] + b[3] / 2, class: "zt", transform: fit ? "" : "rotate(-90 " + (b[0] + b[2] / 2) + " " + (b[1] + b[3] / 2) + ")" }, svg, t); });
+    f.zones.forEach(function (z) { if (/void|nowall|door|faded/.test(z.cls || "") || !z.t) return; var b = B(z.x, z.y, z.w, z.h); el("rect", { x: b[0], y: b[1], width: b[2], height: b[3], class: "zone", rx: .8 }, svg); var t = (b[2] < 16 || small) && z.s ? z.s : z.t, fit = t.length * (small ? 1.35 : 1.02) < b[2]; t = t.replace(/\s*[↑↓]/g, ""); el("text", { x: b[0] + b[2] / 2, y: b[1] + b[3] / 2, class: "zt", transform: fit ? "" : "rotate(-90 " + (b[0] + b[2] / 2) + " " + (b[1] + b[3] / 2) + ")" }, svg, t); });
     f.tables.forEach(function (t) {
       var w = t[3] === "v" ? f.vw : t[3] === "h" ? f.hw : f.d * 1.15, h = t[3] === "v" ? f.vh : t[3] === "h" ? f.hh : f.d * .7; if (turn && f.mob) { if (t[3] === "v") w = f.mob.vw; if (t[3] === "h") h = f.mob.hh; }
       var b = B(t[1] - w / 2, t[2] - h / 2, w, h), s = state(t[0]), g = el("g", { class: "tb " + (!taken ? "" : s.free === 0 ? "n" : s.free < 3 ? "p" : "") + (sel === t[0] ? " on" : ""), tabindex: 0, role: "button", "aria-label": "Stůl " + t[0] + (taken ? ", " + s.free + " " + word(s.free) : "") }, svg);
