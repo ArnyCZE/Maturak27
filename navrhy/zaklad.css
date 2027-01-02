@@ -1,0 +1,26 @@
+/* Společný základ návrhů: mřížka 8 px, písmo 14 / 16 / 20 / 32 / velký titulek, jeden akcent na web */
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:88px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/24px var(--text);overflow-x:clip}
+h1,h2,h3,p,ul,ol,dl,dd,figure{margin:0;padding:0}ul,ol{list-style:none}
+img,svg{display:block;max-width:100%}button,input{font:inherit;color:inherit}button{cursor:pointer}a{color:inherit}
+h2{font:var(--h2);letter-spacing:var(--h2s,0);text-wrap:balance}h3{font-size:20px;line-height:28px;font-weight:600}
+.wrap{width:min(1120px,100% - 48px);margin-inline:auto}section{padding-block:96px}
+.mut{color:var(--mut)}.sm{font-size:14px;line-height:20px}.num{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:4px}
+.skip{position:absolute;left:16px;top:-64px;background:var(--acc);color:var(--on);padding:12px 16px;border-radius:8px;z-index:50;font-weight:600}.skip:focus{top:16px}
+.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 24px;border-radius:var(--r,10px);border:1px solid var(--line);background:transparent;font-weight:600;text-decoration:none;transition:background-color .18s,border-color .18s,color .18s,transform .18s}
+.btn:hover{border-color:var(--ink)}.btn:active{transform:translateY(1px)}.btn.main{background:var(--acc);border-color:var(--acc);color:var(--on)}.btn.main:hover{background:var(--acc2);border-color:var(--acc2)}
+.btns{display:flex;flex-wrap:wrap;gap:16px;align-items:center}.link{text-underline-offset:4px;text-decoration-thickness:1px;text-decoration-color:var(--mut)}.link:hover{text-decoration-color:currentColor}
+/* text se při načtení jemně vynoří po řádcích */
+.ln{display:block;overflow:clip;overflow-clip-margin:.18em}.ln>span{display:block;animation:ln .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*90ms)}@keyframes ln{from{transform:translateY(105%)}}
+/* číslice při změně vyskočí */
+.pop{display:inline-block;animation:pop .32s cubic-bezier(.2,.9,.3,1.2)}@keyframes pop{from{opacity:0;transform:translateY(.35em);filter:blur(3px)}}
+/* kostra, která se rozostřeně prolne do obsahu */
+.sk{background:linear-gradient(100deg,var(--sk1) 30%,var(--sk2) 50%,var(--sk1) 70%) 0 0/240% 100%;animation:sk 1.5s linear infinite;border-radius:8px}@keyframes sk{from{background-position:120% 0}to{background-position:-120% 0}}
+.unblur{animation:ub .5s ease both}@keyframes ub{from{opacity:0;filter:blur(8px)}}
+/* štítek návrhu */
+.navrh{position:fixed;left:16px;bottom:16px;z-index:40;display:flex;gap:12px;align-items:center;padding:8px 16px;border-radius:999px;font:500 14px/20px var(--text);background:var(--navrh,#fff);color:var(--navrhi,#111);box-shadow:0 4px 24px rgba(0,0,0,.28)}.navrh a{text-underline-offset:3px}
+@media(max-width:700px){section{padding-block:64px}.wrap{width:calc(100% - 32px)}.btns .btn{flex:1 1 100%}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
