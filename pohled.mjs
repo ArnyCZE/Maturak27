@@ -535,8 +535,8 @@ Object.assign(key.shadow.camera, { left: -28, right: 28, top: 20, bottom: -20, n
 key.shadow.mapSize.set(MOBILE ? 1024 : 2048, MOBILE ? 1024 : 2048); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.03;
 scene.add(key);
 const pl = (c, i, d, x, y, z) => { const l = new THREE.PointLight(c, SEL ? i : i * 1.25, d, SEL ? 1.6 : 2); l.position.set(x, y, z); scene.add(l); return l; };
-[[490, 478], [545, 505], [715, 482], [772, 505]].forEach((q) => pl(0xffa869, 13, 14, X(q[0]), 2.6, Z(q[1])));
-pl(0xffb870, 12, 12, X(748), 2.6, Z(340)); if (!LO) pl(0x6fb2ff, 14, 14, X(630), 2.7, Z(412));
+[[490, 478], [545, 505], [715, 482], [772, 505]].forEach((q) => pl(0xffa869, 13, 14, X(q[0]), SEL ? 2.6 : 1.9, Z(q[1])));
+pl(0xffb870, SEL ? 12 : 9, 12, X(748), SEL ? 2.6 : 1.8, Z(340)); /* v33 */ if (!LO) pl(0x6fb2ff, 14, 14, X(630), 2.7, Z(412));
 const stageL = new THREE.SpotLight(0xffc27a, SEL ? 170 : 270, 24, 0.5, 0.6, SEL ? 1.7 : 2); stageL.position.set(X(588), 7, Z(SY)); stageL.target.position.set(X(538), 1.4, Z(SY)); scene.add(stageL, stageL.target);
 const danceL = [[0xff6f91, 575, 366], [0x6aa8ff, 606, 405], [0xffc46b, 590, 386]].slice(0, LO ? 1 : 3).map(([c, x, y]) => { const l = new THREE.SpotLight(c, SEL ? 70 : 135, 16, 0.5, 0.8, SEL ? 1.6 : 2); l.position.set(X(x), 7.3, Z(y)); scene.add(l, l.target); return l; });
 if (!LO) { pl(0xffc48a, 26, 17, X(655), 5.6, Z(372)); pl(0xffb070, 16, 13, X(520), 5.8, Z(372)); pl(0xffc48c, 9, 13, X(560), 2.5, Z(437)); pl(0xffc48c, 9, 13, X(668), 2.5, Z(437)); }
