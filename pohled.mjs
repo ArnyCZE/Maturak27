@@ -512,13 +512,14 @@ const pl = (c, i, d, x, y, z) => { const l = new THREE.PointLight(c, i, d, 1.6);
 pl(0xffb870, 12, 12, X(748), 2.6, Z(340)); if (!LO) pl(0x6fb2ff, 14, 14, X(630), 2.7, Z(412));
 const stageL = new THREE.SpotLight(0xffc27a, 170, 24, 0.5, 0.6, 1.7); stageL.position.set(X(588), 7, Z(SY)); stageL.target.position.set(X(538), 1.4, Z(SY)); scene.add(stageL, stageL.target);
 const danceL = [[0xff6f91, 575, 366], [0x6aa8ff, 606, 405], [0xffc46b, 590, 386]].slice(0, LO ? 1 : 3).map(([c, x, y]) => { const l = new THREE.SpotLight(c, 70, 14, 0.5, 0.8, 1.6); l.position.set(X(x), 7.3, Z(y)); scene.add(l, l.target); return l; });
-if (!LO) { pl(0xffc48a, 26, 17, X(655), 5.6, Z(372)); pl(0xffb070, 16, 13, X(520), 5.8, Z(372)); }
+if (!LO) { pl(0xffc48a, 26, 17, X(655), 5.6, Z(372)); pl(0xffb070, 16, 13, X(520), 5.8, Z(372)); pl(0xffc48c, 9, 13, X(560), 2.5, Z(437)); pl(0xffc48c, 9, 13, X(668), 2.5, Z(437)); }
 // svítidla a řetězy – vidět jen zevnitř
 const inside = new THREE.Group(); scene.add(inside);
 const lampM = glow(0xfff0d2); if (!LO) lampM.color.multiplyScalar(1.9);
 const lamp = new THREE.CylinderGeometry(0.2, 0.2, 0.03, 20), lamps = [];
 for (let i = 0; i < 13; i++) [316, 408].forEach((y) => lamps.push({ x: X(505 + i * 21), y: 7.5, z: Z(y) }));
 [[465, 565], [700, 800]].forEach((r) => { for (let i = 0; i < 5; i++) [482, 516].forEach((y) => lamps.push({ x: X(r[0] + (r[1] - r[0]) * i / 4), y: HS - 0.03, z: Z(y) })); });
+for (let i = 0; i < 9; i++) lamps.push({ x: X(520 + i * 27), y: G0 - 0.02, z: Z(430) }); [[506, 340], [506, 385], [742, 340], [742, 385]].forEach((q) => lamps.push({ x: X(q[0]), y: G0 - 0.02, z: Z(q[1]) }));      // svítidla i pod galerií
 inst(lamp, lampM, lamps, { recv: false, to: inside });
 const bulbs = [];
 for (let s = 0; s < 7; s++) for (let i = 0; i <= 34; i++) { const t = i / 34; bulbs.push({ x: X(556 + s * 26), y: 7.1 - 3.4 * t * (1 - t), z: Z(314 + (RAIL_S - 316) * t) }); }
@@ -555,7 +556,7 @@ const E = new THREE.Euler(0, 0, 0, "YXZ");
 const aim = (from, to) => { const d = new THREE.Vector3().subVectors(to, from); return [Math.atan2(-d.x, -d.z), Math.atan2(d.y, Math.hypot(d.x, d.z))]; };
 function setMode(m) {
   mode = m; const over = m === "over"; arrive.visible = !over; document.body.classList.toggle("free", m === "free"); avatarShow(m === "free"); if (m !== "free") { canvas.style.filter = ""; barfStop(); if (SHOW.on) showEnd(); }
-  scene.fog.density = over || SEL ? 0 : 0.011; hemi.intensity = LO ? 1 : over ? 0.85 : 0.46;
+  scene.fog.density = over || SEL ? 0 : 0.011; hemi.intensity = LO ? 1 : over ? 0.85 : 0.6;
   inside.visible = !over; marks.visible = over; beams.visible = true; ring.visible = over && !!sel && !SEL; if (SEL) { folk.visible = !over; marks.visible = false; renderer.shadowMap.needsUpdate = true; } if (m === "seat") photoShow(); else photoHide();
   slabM.transparent = over; slabM.opacity = over ? 0.35 : 1; slabM.depthWrite = !over; slabM.needsUpdate = true;
   orbit.enabled = over && !flying;
@@ -746,6 +747,14 @@ addEventListener("blur", () => Object.keys(keys).forEach((k) => { keys[k] = 0; }
   j.addEventListener("pointerup", end); j.addEventListener("pointercancel", end);
 })();
 
+/* ---------- OVLÁDÁNÍ v20 ---------- */
+const IC = (() => { const i = (d) => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + d + "</svg>"; return {
+  eye: i('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/>'), user: i('<circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c.8-4 3.8-6 7.500-6s6.700 2 7.500 6"/>'),
+  map: i('<path d="M3.500 6.500 9 4l6 2.500L20.500 4v13.500L15 20l-6-2.500L3.500 20Z"/><path d="M9 4v13.500M15 6.500V20"/>'), star: i('<path d="m12 3.500 2.600 5.400 5.900.8-4.300 4.100 1 5.900L12 16.900l-5.200 2.800 1-5.900L3.500 9.700l5.900-.8Z"/>'),
+  note: i('<path d="M9 18V5.500l10.500-2V16"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17" cy="16" r="2.500"/>'), mute: i('<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500ZM16 9.500l5 5M21 9.500l-5 5"/>'), people: i('<circle cx="9" cy="8.500" r="3.200"/><path d="M2.800 19.500c.6-3.500 3-5.200 6.200-5.200s5.600 1.700 6.200 5.200M15.500 5.700a3.200 3.200 0 0 1 0 5.600M18 14.800c1.800.8 2.900 2.400 3.200 4.700"/>'),
+  left: i('<path d="m14.500 5.500-6.500 6.500 6.500 6.500"/>'), right: i('<path d="m9.500 5.500 6.500 6.500-6.500 6.500"/>'), drop: i('<path d="M12 3.500s6 6.300 6 10.700a6 6 0 0 1-12 0C6 9.800 12 3.500 12 3.500Z"/>') }; })();
+const tool = (a, ic, t) => '<button class="tool" data-a="' + a + '">' + IC[ic] + "<span>" + t + "</span></button>";
+
 /* ---------- panel ---------- */
 let dataState = "load";
 const word = (k) => k >= 0.7 ? ["ok", "vidíš dobře"] : k >= 0.2 ? ["mid", "vidíš jen část"] : ["no", "nevidíš"];
@@ -755,8 +764,8 @@ function card() {
   const c = $("card"), t = sel && tables[sel];
   if (place === "free") {
     const n = FR.near && tables[FR.near];
-    c.innerHTML = "<h2>" + (n ? "Stůl " + FR.near : FR.zone) + "</h2><p>" + (n ? freeTxt(n) : FR.zone === "Bar" ? barTxt() : MOBILE ? "Kolečkem jdeš a zatáčíš, tažením po obrazu se rozhlížíš." : "Chodíš klávesami W A S D nebo šipkami, tažením myši se rozhlížíš. Shift = běh, V = pohled, C = postava, E = sednout.") + '</p><div class="rowb" style="margin-top:10px">' +
-      (n ? '<button class="btn main" data-a="sitnear">Sednout si</button>' : FR.zone === "Bar" ? '<button class="btn main" data-a="drink">Dát si drink</button><button class="btn" data-a="water">Voda</button>' : "") + (DR.lvl >= 2.5 ? '<button class="btn" data-a="barf">Vyblít se</button>' : "") + '<button class="btn" data-a="view">' + (tpv ? "Pohled z očí" : "Pohled zezadu") + '</button><button class="btn" data-a="ava">Postava</button><button class="btn" data-a="plan">Plánek</button><button class="btn" data-a="show">Večer maturanta</button></div>';
+    c.innerHTML = "<h2>" + (n ? "Stůl " + FR.near : FR.zone) + "</h2><p>" + (n ? freeTxt(n) : FR.zone === "Bar" ? barTxt() : MOBILE ? "Kolečkem jdeš a zatáčíš, tažením po obrazu se rozhlížíš." : "<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> chůze, <kbd>Shift</kbd> běh, myší se rozhlížíš") + '</p><div class="rowb acts1">' +
+      (n ? '<button class="btn main" data-a="sitnear">Sednout si</button>' : FR.zone === "Bar" ? '<button class="btn main" data-a="drink">Dát si drink</button><button class="btn" data-a="water">Voda</button>' : "") + (DR.lvl >= 2.5 ? '<button class="btn" data-a="barf">Vyblít se</button>' : "") + '</div><div class="tools">' + tool("view", "eye", tpv ? "Z očí" : "Zezadu") + tool("ava", "user", "Postava") + tool("plan", "map", "Plánek") + tool("show", "star", "Večer") + "</div>";
     return;
   }
   if (place) {
@@ -779,7 +788,7 @@ function card() {
   if (inSeat() && info) {
     const li = (n, k) => { const w = word(info.v[k]); return "<li><span>" + n + ", asi " + Math.round(info.d[k]) + ' m</span><b class="' + w[0] + '">' + w[1] + "</b></li>"; };
     h += '<ul class="see">' + li("Pódium", "stage") + li("Parket", "floor") + li("Plátno", "screen") + "</ul>" +
-      '<div class="rowb"><button class="btn" data-a="prev" aria-label="Předchozí místo">◀</button><button class="btn" style="flex:3" data-a="none" disabled>Místo ' + seat + (t.seats.indexOf(seat) !== -1 ? " (obsazené)" : "") + '</button><button class="btn" data-a="next" aria-label="Další místo">▶</button></div>' +
+      '<div class="rowb"><button class="btn" data-a="prev" aria-label="Předchozí místo">' + IC.left + '</button><button class="btn" style="flex:3" data-a="none" disabled>Místo ' + seat + (t.seats.indexOf(seat) !== -1 ? " (obsazené)" : "") + '</button><button class="btn" data-a="next" aria-label="Další místo">' + IC.right + '</button></div>' +
       (photoFor() ? '<div class="rowb" style="margin-top:8px"><button class="btn" data-a="real">' + (photoOn ? "Rozhlédnout se ve 3D" : "Realistický obrázek") + "</button></div>" : "") +
       '<div class="rowb" style="margin-top:8px"><button class="btn" data-a="stand">' + (standing ? "Sednout si" : "Postavit se") + '</button><button class="btn" data-a="free">Jít dál</button><button class="btn main" data-a="home">Celý sál</button></div>';
   } else {
@@ -1012,9 +1021,9 @@ function freeCam(dt, moving) {
 const MISSIONS = [["Zajdi k baru", 751, 332, 0, 13], ["Zapózuj ve fotokoutku", 488, 440, 0, 13], ["Roztoč to na parketu", 590, 386, 0, 22], ["Najdi nejlepší výhled na galerii", 620, 422, 3.5, 12], ["Sedni si k libovolnému stolu", 0, 0, 0, 0]];
 const MIS = { i: 0 };
 const marker = new THREE.Group(); marker.visible = false; scene.add(marker);
-const mkM = new THREE.MeshBasicMaterial({ color: 0xff4f9a, map: beamT, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
+const mkM = new THREE.MeshBasicMaterial({ color: 0xe8c272, map: beamT, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
 const mkC = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 1.5, 32, 1, true), mkM); mkC.rotation.x = Math.PI; mkC.position.y = 0.77; marker.add(mkC);
-const mkA = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.32, 4), glow(0xff4f9a)); mkA.rotation.x = Math.PI; mkA.position.y = 2.35; marker.add(mkA);
+const mkA = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.32, 4), glow(0xe8c272)); mkA.rotation.x = Math.PI; mkA.position.y = 2.35; marker.add(mkA);
 function missionShow() { const m = MISSIONS[MIS.i]; marker.visible = mode === "free" && !!m && m[1] > 0; if (m && m[1]) marker.position.set(X(m[1]), m[3], Z(m[2])); $("mis").innerHTML = m ? "<small>Mise " + (MIS.i + 1) + " z " + MISSIONS.length + "</small>" + m[0] : "<small>Hotovo</small>Ples je tvůj"; }
 let banT = 0;
 function missionDone() { const m = MISSIONS[MIS.i]; if (!m) return; sfx("win"); MIS.i++; $("ban").innerHTML = "<b>Mise splněna</b><span>" + (MIS.i < MISSIONS.length ? m[0] : "Máš hotové všechny mise. Uvidíme se 30. 1. v Ideonu.") + "</span>"; $("ban").classList.add("on"); clearTimeout(banT); banT = setTimeout(() => $("ban").classList.remove("on"), 3400); missionShow(); }
@@ -1029,10 +1038,10 @@ function flashZone(z) { const e = $("zone"); e.textContent = z; e.classList.add(
 
 /* minimapa */
 const mapOf = (up) => { const c = document.createElement("canvas"); c.width = 1100; c.height = 1390; const g = c.getContext("2d"), r = (b, f) => { g.fillStyle = f; g.fillRect((b[0] - 450) * 3, (b[1] - 300) * 3, (b[2] - b[0]) * 3, (b[3] - b[1]) * 3); };
-  FLOORS.forEach((f) => { if (up === f[4] > 3) r(f, f[4] < -1 ? "#3a3346" : "#4b4560"); });
-  if (!up) { r(STAIR, "#6a6180"); r([556, 351, 624, 421], "#a8683a"); r([519, 360, 552, 412], "#1d1a26"); BOOTHS.forEach((b) => r([Math.min(b.x, b.x + b.d * 11), b.y - 11, Math.max(b.x, b.x + b.d * 11), b.y + 11], "#8c2440")); r([756, 320, 760, 358], "#e0523a"); }
-  [[534, 315, 565, 326], [696, 315, 727, 326]].forEach((q) => r(q, "#8b81a8"));
-  BLOCK.forEach((b) => { if (b[5] - b[4] > 2 && (up ? b[4] > 3 : b[4] < 1 && b[5] > 0)) r(b, "#d8d2ea"); });
+  FLOORS.forEach((f) => { if (up === f[4] > 3) r(f, f[4] < -1 ? "#2b2926" : "#3b3834"); });
+  if (!up) { r(STAIR, "#57524b"); r([556, 351, 624, 421], "#8a5d38"); r([519, 360, 552, 412], "#171513"); BOOTHS.forEach((b) => r([Math.min(b.x, b.x + b.d * 11), b.y - 11, Math.max(b.x, b.x + b.d * 11), b.y + 11], "#57524b")); r([756, 320, 760, 358], "#b9a27a"); }
+  [[534, 315, 565, 326], [696, 315, 727, 326]].forEach((q) => r(q, "#6b655c"));
+  BLOCK.forEach((b) => { if (b[5] - b[4] > 2 && (up ? b[4] > 3 : b[4] < 1 && b[5] > 0)) r(b, "#8f897f"); });
   ids.forEach((id) => { const t = tables[id]; if ((t.base > 3) !== up) return; const x = t.x / S + 631, y = t.z / S + 422, a = 7.9, b = 2.8; r(t.v ? [x - b, y - a, x + b, y + a] : [x - a, y - b, x + a, y + b], "#efe6d2"); });
   return c; };
 const cars = [[578, 648, 0xd01f5b], [578, 694, 0x1c2f55], [684, 640, 0xe0a030], [684, 688, 0x1f7f86]];
@@ -1040,13 +1049,13 @@ cars.forEach((c) => BLOCK.push([c[0] - 6.4, c[1] - 14.5, c[0] + 6.4, c[1] + 14.5
 const maps = [mapOf(false), mapOf(true)], mg = $("mini").getContext("2d"); let miniT = 0;
 function drawMini(now) {
   if (now - miniT < 60) return; miniT = now; const k = 2.3, c = Math.cos(yaw), q = Math.sin(yaw);
-  mg.setTransform(1, 0, 0, 1, 0, 0); mg.fillStyle = "#17131f"; mg.fillRect(0, 0, 360, 360);
+  mg.setTransform(1, 0, 0, 1, 0, 0); mg.fillStyle = "#151311"; mg.fillRect(0, 0, 360, 360);
   mg.translate(180, 205); mg.rotate(yaw); mg.scale(k / 3, k / 3); mg.drawImage(maps[FR.h > 1.75 ? 1 : 0], -(FR.x - 450) * 3, -(FR.y - 300) * 3); mg.setTransform(1, 0, 0, 1, 180, 205);
   const pos = (x, y) => { const a = (x - FR.x) * k, b = (y - FR.y) * k; return [a * c - b * q, a * q + b * c]; };
   const dot = (p, r, col) => { mg.fillStyle = col; mg.beginPath(); mg.arc(p[0], p[1], r, 0, 7); mg.fill(); };
-  if (folk.visible) walkers.forEach((w) => { if (Math.abs(w.h - FR.h) < 1.5) dot(pos(w.x, w.y), 3.5, "#9fd0ff"); });
-  const m = MISSIONS[MIS.i]; if (m && m[1]) { const p = pos(m[1], m[2]), cx0 = p[0], cy0 = p[1] + 25, n = Math.hypot(cx0, cy0), r = n > 158 ? 158 / n : 1; const e = [cx0 * r, cy0 * r - 25]; dot(e, 13, "#fff"); dot(e, 10, "#ff4f9a"); }
-  mg.rotate(Math.PI - (FR.face - yaw)); mg.fillStyle = "#fff"; mg.strokeStyle = "#17131f"; mg.lineWidth = 3; mg.beginPath(); mg.moveTo(0, -15); mg.lineTo(10, 12); mg.lineTo(0, 6); mg.lineTo(-10, 12); mg.closePath(); mg.stroke(); mg.fill();
+  if (folk.visible) walkers.forEach((w) => { if (Math.abs(w.h - FR.h) < 1.5) dot(pos(w.x, w.y), 3.5, "#a9a39a"); });
+  const m = MISSIONS[MIS.i]; if (m && m[1]) { const p = pos(m[1], m[2]), cx0 = p[0], cy0 = p[1] + 25, n = Math.hypot(cx0, cy0), r = n > 158 ? 158 / n : 1; const e = [cx0 * r, cy0 * r - 25]; dot(e, 13, "#fff"); dot(e, 10, "#e8c272"); }
+  mg.rotate(Math.PI - (FR.face - yaw)); mg.fillStyle = "#fff"; mg.strokeStyle = "#151311"; mg.lineWidth = 3; mg.beginPath(); mg.moveTo(0, -15); mg.lineTo(10, 12); mg.lineTo(0, 6); mg.lineTo(-10, 12); mg.closePath(); mg.stroke(); mg.fill();
 }
 
 /* venek: západ slunce, město, lampy a auta */
@@ -1172,9 +1181,9 @@ function auTick() {
   AU.clp.frequency.setTargetAtTime(Math.max(350, cl), c.currentTime, 0.4);
   AU.mus.gain.setTargetAtTime(v, c.currentTime, 0.25); AU.lp.frequency.setTargetAtTime(Math.max(300, f), c.currentTime, 0.25); AU.crowd.gain.setTargetAtTime(p, c.currentTime, 0.4);
 }
-function songLabel() { $("bSound").textContent = "♪ " + SONGS[AU.song]; $("bSound").classList.toggle("on", AU.song !== 2); }
+function songLabel() { $("bSound").innerHTML = (AU.song === 2 ? IC.mute : IC.note) + "<span>" + SONGS[AU.song] + "</span>"; $("bSound").classList.toggle("on", AU.song !== 2); }
 function nextSong() { AU.song = (AU.song + 1) % 3; AU.step = 0; if (AU.song === 2) { ambPlay(false); if (AU.ctx) AU.ctx.suspend(); } else { auStart(); if (AU.ctx) AU.next = AU.ctx.currentTime + 0.12; } songLabel(); }
-songLabel(); $("bSound").addEventListener("click", nextSong);
+$("bPeople").innerHTML = IC.people + "<span>Hosté</span>"; songLabel(); $("bSound").addEventListener("click", nextSong);
 ["pointerup", "click", "keydown"].forEach((n) => addEventListener(n, (e) => { if (!(e.target.closest && e.target.closest("#bSound"))) auStart(); }, { passive: true }));
 document.addEventListener("visibilitychange", () => { if (!AU.ctx) return; if (document.hidden) { ambPlay(false); AU.ctx.suspend(); } else auStart(); });
 setInterval(auTick, 90);
@@ -1384,7 +1393,7 @@ function drawNotes(now) {
   const c = $("rytC"), g = c.getContext("2d"), w = c.width, h = c.height, tx = 90; g.clearRect(0, 0, w, h);
   g.fillStyle = "rgba(10,7,16,.8)"; g.fillRect(0, 0, w, h); g.textAlign = "center"; g.textBaseline = "middle";
   g.strokeStyle = "#ffcf6b"; g.lineWidth = 6; g.beginPath(); g.arc(tx, h / 2, 42, 0, 7); g.stroke();
-  SHOW.notes.forEach((n) => { const x = tx + (n.t - now) * 0.3; if (n.r > 0 || x < -40 || x > w + 40) return; g.fillStyle = n.r < 0 ? "#6b5560" : ["#ff7fb0", "#ffcf6b", "#7fc4ff", "#8fe3a8"][n.k]; g.beginPath(); g.arc(x, h / 2, 34, 0, 7); g.fill(); g.fillStyle = "#140d18"; g.font = "700 40px Montserrat, Arial, sans-serif"; g.fillText(KEYSYM[n.k], x, h / 2 + 2); });
+  SHOW.notes.forEach((n) => { const x = tx + (n.t - now) * 0.3; if (n.r > 0 || x < -40 || x > w + 40) return; g.fillStyle = n.r < 0 ? "#6b5560" : "#f3ead6"; g.beginPath(); g.arc(x, h / 2, 34, 0, 7); g.fill(); g.fillStyle = "#140d18"; g.font = "700 40px Montserrat, Arial, sans-serif"; g.fillText(KEYSYM[n.k], x, h / 2 + 2); });
   $("rytT").textContent = now < SHOW.sayT ? SHOW.say : ""; $("rytP").textContent = SHOW.pts + " b.";
 }
 // scéna tance: moje dvojice uprostřed, ostatní v kruhu nebo v řadách
@@ -1471,6 +1480,8 @@ if (SHOWY) {
   for (let i = 0; i < BAYS; i++) { if (Math.abs(xL + (i + 0.5) * bw - SCR.x) < 3.6) continue; plane(bw - 0.7, 4.6, upM(i % 2 ? 0xff9a4a : 0xffb765, 0.3), xL + (i + 0.5) * bw, 5.1, zN + 0.06, 0, { recv: false }); }
   for (let i = 1; i < BAYS; i++) plane(0.58, 5.4, upM(0xffb765, 0.42), xL + i * bw, 2.9, zN + 0.665, 0, { recv: false });
 }
+const galC = new THREE.Group(); scene.add(galC);
+if (T.carpet) [[H.x0, H.y0, RAIL_W, RAIL_S], [RAIL_E, H.y0, H.x1, RAIL_S], [H.x0, RAIL_S, H.x1, 457]].forEach((r) => slab(r[0], r[1], r[2], r[3], FG - 0.02, FG + 0.005, carpet, { to: galC }));
 // měkký stín pod každým stolem
 (() => {
   const t = canvasTex(128, 64, (g) => { g.clearRect(0, 0, 128, 64); g.filter = "none"; for (let i = 0; i < 16; i++) { g.fillStyle = "rgba(0,0,0,.055)"; g.beginPath(); g.ellipse(64, 32, 62 - i * 1.9, 31 - i * 1.1, 0, 0, 7); g.fill(); } });
@@ -1512,7 +1523,7 @@ function stepDots(t) {
 }
 // prach ve světle
 let dust = null;
-if (SHOWY && HI) { const l = []; for (let i = 0; i < 520; i++) l.push({ x: xL + Math.random() * W, y: 0.5 + Math.random() * 6.5, z: zN + Math.random() * (zS - zN) }); dust = halo(l, 0.05, 0xffdcae, 0.5, inside); }
+if (SHOWY && HI) { const l = []; for (let i = 0; i < 520; i++) l.push({ x: xL + Math.random() * W, y: 0.5 + Math.random() * 6.5, z: zN + Math.random() * (zS - zN) }); dust = halo(l, 0.04, 0xffdcae, 0.26, inside); }
 // zrcadlení v naleštěném parketu
 let mirror = null, frameId = 0;
 if (SHOWY && HI && T.parquetN) {
@@ -1530,7 +1541,7 @@ if (DYN.on) {
   people.forEach((g) => g.traverse((o) => { if (o.isMesh && !o.material.transparent && o.material !== eyeM) DYN.m.push(o); }));
   DYN.me = new THREE.SpotLight(0xffe0b8, 0, 7, 0.78, 0.85, 1.5); scene.add(DYN.me, DYN.me.target);
   [[stageL, 1024], [danceL[2], 1024], [DYN.me, 512]].forEach(([l, n]) => { l.castShadow = true; l.shadow.mapSize.set(n, n); l.shadow.bias = -0.0008; l.shadow.normalBias = 0.025; l.shadow.radius = 3; l.shadow.camera.near = 0.3; l.shadow.autoUpdate = false; l.shadow.needsUpdate = true; });
-  danceL[2].intensity = 120; danceL[2].angle = 0.62; key.shadow.autoUpdate = false; key.shadow.needsUpdate = true;
+  danceL[2].intensity = 62; danceL[2].angle = 0.66; danceL[2].position.set(X(606), 7.2, Z(374)); key.shadow.autoUpdate = false; key.shadow.needsUpdate = true;
 }
 function dynCast(on) { if (DYN.cast !== on) { DYN.cast = on; DYN.m.forEach((o) => { o.castShadow = on; }); } }
 function stepReal(t) {
@@ -1538,6 +1549,7 @@ function stepReal(t) {
   if (dust) dust.position.set(Math.sin(t * 0.11) * 0.5, Math.sin(t * 0.17) * 0.25, Math.cos(t * 0.09) * 0.5);
   const px = camera.position.x / S + 631, py = camera.position.z / S + 422;
   if (mirror) mirror.visible = GFX.mirror && mode !== "over" && camera.position.y > 0.1 && px > 494 && px < 768 && py > 309 && py < 457;
+  galC.visible = mode !== "over";
   if (!DYN.on) return;
   const fr = mode === "free" && avatars.some((a) => a.g.visible); DYN.me.intensity = fr ? 15 : 0;
   if (fr) { const a = avatars[avaI].g.position; DYN.me.position.set(a.x + 0.75, a.y + 2.9, a.z + 0.45); DYN.me.target.position.set(a.x, a.y, a.z); }
