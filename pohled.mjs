@@ -738,7 +738,7 @@ function startFree(x, y, h, yw) {
   let ok = canStand(x, y, h);
   for (let r = 1; ok === null && r < 60; r++) for (let i = 0; i < 24 && ok === null; i++) { const a = i * Math.PI / 12, X1 = x + Math.cos(a) * r, Y1 = y + Math.sin(a) * r, f = canStand(X1, Y1, h); if (f !== null) { x = X1; y = Y1; ok = f; } }
   if (ok === null) { x = 631; y = 520; ok = 0; }
-  Object.assign(FR, { x, y, h: ok, last: performance.now(), near: null, zone: "", jx: 0, jy: 0, snap: true, dir: yaw + Math.PI, face: yaw + Math.PI });
+  Object.assign(FR, { x, y, h: ok, last: performance.now(), near: null, zone: "", jx: 0, jy: 0, wx: 0, wy: 0, v: 0, rest: 9, dk: 0, snap: true, dir: yaw + Math.PI, face: yaw + Math.PI });
   Object.keys(keys).forEach((k) => { keys[k] = 0; }); HALLS.forEach((q) => { been[q[0]] = 1; });
   fov = innerWidth < innerHeight ? 78 : 66; camera.fov = fov; camera.updateProjectionMatrix();
   camera.position.set(X(x), ok + EY, Z(y)); setMode("free"); place = "free"; missionShow(); stepFree(performance.now()); card(); dirty = 4;
@@ -754,10 +754,10 @@ function bump(p, nx, ny, run) {
   const k = p.w || p.m || p.f, n = performance.now(); if (!LIDE || n - (k.bt || 0) < (run ? 800 : 500)) return; k.bt = n;
   figs.forEach((f) => { if (p.w ? f.g === p.w.g : p.m ? f.g.parent === p.m.g : f === p.f) f.push(nx, ny, run ? 3.6 + Math.random() * 1.2 : 0.7); else if (run && f.g === avatars[avaI].g) f.push(-nx, -ny, 1.7); });
   if (!run) return; if (p.w) { p.w.kx = nx * 2.1; p.w.ky = ny * 2.1; } if (p.m) { p.m.ovx = (p.m.ovx || 0) + nx * 1.5; p.m.ovz = (p.m.ovz || 0) + ny * 1.5; }
-  FR.vf = (FR.vf || 0) * 0.45; FR.vr = (FR.vr || 0) * 0.45; if (!CALM) CAM.shake = 0.9;
+  FR.wx *= 0.4; FR.wy *= 0.4; if (!CALM) CAM.shake = 0.9;
 }
 function tryMove(dx, dy) {
-  let x = FR.x + dx, y = FR.y + dy; const run = !!keys.run;
+  let x = FR.x + dx, y = FR.y + dy; const run = !!keys.run && FR.v > 2.2;
   const one = (p) => {
     if (Math.abs(p.h - FR.h) > 1) return; const a = x - p.x, b = y - p.y, d = Math.hypot(a, b), q = p.r + PR; if (d >= q || d < 1e-4) return;
     const nx = a / d, ny = b / d, soft = p.w ? 0.55 : p.m ? 0.85 : 1; x += nx * (q - d) * soft; y += ny * (q - d) * soft; if (dx * nx + dy * ny < 0) bump(p, -nx, -ny, run);
@@ -768,7 +768,7 @@ function tryMove(dx, dy) {
   FR.x = OUT[0]; FR.y = OUT[1]; FR.h = f; return true;
 }
 function stepFree(now) {
-  if (SHOW.on && showStep(now)) return;
+  if (SHOW.on && showStep(now)) return; if (HYB && Q.get("jdi")) keys.f = 1;
   const dt = Math.min(0.25, Math.max(0, (now - FR.last) / 1000)); FR.last = now;
   const turn = (keys.l || 0) - (keys.r || 0); if (turn) { yaw += turn * 1.9 * Math.max(dt, FR.pulse); dirty = Math.max(dirty, 2); }
   // joystick do strany otáčí pohled (jemně u středu, rychleji u kraje), úkrok jen malý
@@ -777,16 +777,20 @@ function stepFree(now) {
   if (Math.abs(FR.turn) > 0.004) { yaw -= FR.turn * 1.75 * dt; dirty = Math.max(dirty, 2); }
   let f = (keys.f || 0) - (keys.b || 0) - FR.jy, r = (keys.d || 0) - (keys.a || 0) + FR.jx * 0.3; if (DR.barf > 0) f = r = 0;
   if (DR.lvl > 0.8 && (f || r)) { const q = Math.min(1, DR.lvl / 4.5); r += (Math.sin(now / 610) + 0.6 * Math.sin(now / 370)) * 0.5 * q; yaw += Math.sin(now / 830) * 0.55 * q * dt; }
-  if (!still && !FR.pulse) { const k = 1 - Math.exp(-dt * (f || r ? 7.5 : 10)); f = FR.vf = (FR.vf || 0) + (f - (FR.vf || 0)) * k; r = FR.vr = (FR.vr || 0) + (r - (FR.vr || 0)) * k; }
-  const n = Math.hypot(f, r);
-  if (n > 0.08) {
-    fillPeople(); if (n > 1) { f /= n; r /= n; }
-    const d = (keys.run ? 4.2 : Math.hypot(FR.jx, FR.jy) > 0.95 ? 3 : 2.1) * Math.max(dt, FR.pulse) / S, dx = (-Math.sin(yaw) * f + Math.cos(yaw) * r) * d, dy = (-Math.cos(yaw) * f - Math.sin(yaw) * r) * d, k = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 0.8));
-    for (let i = 0; i < k; i++) if (!tryMove(dx / k, dy / k)) { tryMove(dx / k, 0); tryMove(0, dy / k); }
-    FR.ph += dt * (keys.run ? 13 : 9); FR.dir = Math.atan2(dx, dy); if (Math.floor(FR.ph / Math.PI) !== FR.st) { FR.st = Math.floor(FR.ph / Math.PI); sfx("step"); } dirty = Math.max(dirty, 3);
+  /* CHŮZE v34 */
+  {
+    const n = Math.hypot(f, r), go = n > 0.08; if (n > 1) { f /= n; r /= n; }
+    const joy = Math.hypot(FR.jx, FR.jy), vm = keys.run ? 3.8 : 1.75 + 0.85 * Math.max(0, Math.min(1, (joy - 0.6) / 0.4)), tx = go ? (-Math.sin(yaw) * f + Math.cos(yaw) * r) * vm : 0, ty = go ? (-Math.cos(yaw) * f - Math.sin(yaw) * r) * vm : 0;
+    const k = still ? 1 : 1 - Math.exp(-dt * (go ? 6.5 : 5.5)); FR.wx = (FR.wx || 0) + (tx - (FR.wx || 0)) * k; FR.wy = (FR.wy || 0) + (ty - (FR.wy || 0)) * k;
+    FR.v = Math.hypot(FR.wx, FR.wy); if (!go && FR.v < 0.04) FR.wx = FR.wy = FR.v = 0; if (go) FR.dir = Math.atan2(tx, ty); FR.rest = FR.v > 0.12 ? 0 : (FR.rest || 0) + dt;
+    if (FR.v > 0) {
+      fillPeople(); const d = Math.max(dt, FR.pulse) / S, dx = FR.wx * d, dy = FR.wy * d, q = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 0.8));
+      for (let i = 0; i < q; i++) if (!tryMove(dx / q, dy / q)) { tryMove(dx / q, 0); tryMove(0, dy / q); }
+      FR.ph += dt * Math.PI * 1.667 * (FR.cad || 1); if (Math.floor(FR.ph / Math.PI) !== FR.st) { FR.st = Math.floor(FR.ph / Math.PI); if (FR.v > 0.4) sfx("step"); } dirty = Math.max(dirty, 3);
+    }
   }
   if (FR.pulse) { FR.pulse = 0; ["f", "b", "a", "d", "l", "r"].forEach((q) => { if (keys[q + "Up"]) { keys[q] = 0; keys[q + "Up"] = 0; } }); }
-  freeCam(dt, n > 0.08);
+  freeCam(dt, FR.v > 0.12);
   const o = Math.max(0, Math.min(1, (Z(600) + 8 - Z(FR.y)) / 5)); doorL.position.x = -o * 2.2; doorR.position.x = o * 2.2; if ((o > 0.1) !== !!FR.door) { FR.door = o > 0.1; if (FR.y > 560) sfx("door"); }
   let near = null, nd = 2.1; ids.forEach((id) => { const t = tables[id]; if (!usable(t) || Math.abs(t.base - FR.h) > 0.6) return; const q = Math.hypot(t.x - X(FR.x), t.z - Z(FR.y)); if (q < nd) { nd = q; near = id; } });
   const z = zoneOf(); if (z === "Bar") near = null; if (z !== FR.zone) flashZone(z);
@@ -798,7 +802,7 @@ const KEYS = { KeyW: "f", ArrowUp: "f", KeyS: "b", ArrowDown: "b", KeyA: "a", Ke
 const keyOf = (e) => KEYS[e.code] || KEYS[e.key];
 addEventListener("keydown", (e) => { if (mode !== "free" || flying || /SELECT|INPUT/.test(e.target.tagName) || e.ctrlKey || e.metaKey) return; if (e.key === "Escape") return home();
   if (!e.repeat) { const c = e.code || "Key" + e.key.toUpperCase(); if (c === "KeyV") return setView(); if (c === "KeyC") return nextAvatar(); if (c === "KeyM") return nextSong(); if (c === "KeyB" && FR.zone === "Bar") return drink(); if (c === "KeyG") return barf(); if (c === "KeyE" && FR.near) { missionSit(); return go(FR.near, firstFree(tables[FR.near])); } }
-  const k = keyOf(e); if (!k) return; e.preventDefault(); if (!e.repeat) { FR.pulse = 0.12; keys[k + "Up"] = 0; } keys[k] = 1; });
+  const k = keyOf(e); if (!k) return; e.preventDefault(); if (!e.repeat) { FR.pulse = still || HYB ? 0.12 : 0; keys[k + "Up"] = 0; } keys[k] = 1; });
 addEventListener("keyup", (e) => { const k = keyOf(e); if (!k) return; if (FR.pulse && k !== "run") keys[k + "Up"] = 1; else keys[k] = 0; });
 addEventListener("blur", () => Object.keys(keys).forEach((k) => { keys[k] = 0; }));
 (() => {
@@ -1074,7 +1078,7 @@ function freeCam(dt, moving) {
   if (!snap && !CALM) { const w = dt > 0 ? Math.max(-3, Math.min(3, Math.atan2(Math.sin(yaw - CAM.yaw), Math.cos(yaw - CAM.yaw)) / dt)) : 0; CAM.roll += ((moving ? w * 0.011 : 0) - CAM.roll) * (1 - Math.exp(-dt * 5)); CAM.shake *= Math.exp(-dt * 6); camera.rotateZ(CAM.roll + Math.sin(dt2 * 47) * 0.006 * CAM.shake); camera.rotateX(Math.sin(dt2 * 39) * 0.008 * CAM.shake); } CAM.yaw = yaw;
   const far1 = Math.hypot(hx - CAM.x, hz - CAM.z) > 1.1; if (snap || CALM || far1) { CAM.x = hx; CAM.z = hz; CAM.vx = CAM.vz = 0; } else { const n = Math.ceil(dt / 0.012) || 1, q = dt / n; for (let i = 0; i < n; i++) { CAM.vx += ((hx - CAM.x) * 190 - CAM.vx * 25) * q; CAM.vz += ((hz - CAM.z) * 190 - CAM.vz * 25) * q; CAM.x += CAM.vx * q; CAM.z += CAM.vz * q; } }
   const av = avatars[avaI];
-  if (!tpv) camera.position.set(hx, FR.cy + EY + (moving && !CALM ? Math.sin(FR.ph) * 0.018 : 0), hz);
+  if (!tpv) camera.position.set(hx, FR.cy + EY + (CALM ? 0 : Math.sin(FR.ph) * 0.018 * Math.min(1, FR.v / 1.5)), hz);
   else {
     const want = innerWidth < innerHeight ? 3.2 : 2.7; cf.set(0, 0, -1).applyQuaternion(camera.quaternion);
     const ox = Math.cos(yaw) * 0.32, oz = -Math.sin(yaw) * 0.32, side = camOk(FR.x + ox / S, FR.y + oz / S, FR.cy + 1.6) ? 1 : 0;
@@ -1085,9 +1089,9 @@ function freeCam(dt, moving) {
     camera.position.copy(cp).addScaledVector(cb, FR.cd); camera.position.y = Math.max(FR.cy + 0.3, Math.min(FR.cy + 2.85, camera.position.y + 0.12));
     av.g.visible = FR.cd > 0.75;
   }
-  let a = FR.dir - FR.face; a = Math.atan2(Math.sin(a), Math.cos(a)); FR.face += a * (snap ? 1 : 1 - Math.exp(-dt * 11));
-  const t = performance.now() / 1000, dance = !SHOW.on && !moving && FR.h < 0.3 && FR.x > 556 && FR.x < 624 && FR.y > 351 && FR.y < 421, k = moving ? Math.sin(FR.ph) : 0, run = keys.run ? 1.5 : 1;
-  av.g.position.set(hx, FR.cy + (LIDE ? 0 : Math.abs(k) * 0.025) + (dance ? Math.abs(Math.sin(t * 5)) * 0.04 : 0), hz); av.g.rotation.set(moving && keys.run ? 0.1 : 0, FR.face + (dance ? Math.sin(t * 2.5) * 0.5 : 0), dance ? Math.sin(t * 5) * 0.05 : 0);
+  let a = FR.dir - FR.face; a = Math.atan2(Math.sin(a), Math.cos(a)); FR.face += a * (snap ? 1 : 1 - Math.exp(-dt * 7));
+  const t = performance.now() / 1000, dance = !SHOW.on && !moving && (still || FR.rest > 1.4) && FR.h < 0.3 && FR.x > 556 && FR.x < 624 && FR.y > 351 && FR.y < 421, k = moving ? Math.sin(FR.ph) : 0, run = keys.run ? 1.5 : 1;
+  FR.dn = dance; FR.dk = still ? +dance : (FR.dk || 0) + (dance - (FR.dk || 0)) * (1 - Math.exp(-dt * 4)); av.g.position.set(hx, FR.cy + (LIDE ? 0 : Math.abs(k) * 0.025) + Math.abs(Math.sin(t * 5)) * 0.04 * FR.dk, hz); av.g.rotation.set(!LIDE && moving && keys.run ? 0.1 : 0, FR.face + Math.sin(t * 2.5) * 0.5 * FR.dk, Math.sin(t * 5) * 0.05 * FR.dk);
   if (DR.lvl > 0.8) av.g.rotation.z += Math.sin(t * 2.1) * 0.032 * DR.lvl;
   av.arms[0].rotation.set(dance ? -2.2 + Math.sin(t * 5) * 0.5 : k * 0.55 * run, 0, -0.12); av.arms[1].rotation.set(dance ? -2.2 - Math.sin(t * 5) * 0.5 : -k * 0.55 * run, 0, 0.12);
   if (av.legs[0]) { av.legs[0].rotation.x = -k * 0.5 * run; av.legs[1].rotation.x = k * 0.5 * run; }
@@ -1652,7 +1656,7 @@ function stepReal(t) {
   if (mirror) mirror.visible = GFX.mirror && mode !== "over" && camera.position.y > 0.1 && px > 494 && px < 768 && py > 309 && py < 457;
   galC.visible = mode !== "over";
   if (!DYN.on) return;
-  const fr = mode === "free" && avatars.some((a) => a.g.visible); DYN.me.intensity = fr ? 20 : 0;
+  const fr = mode === "free" && avatars.some((a) => a.g.visible); DYN.me.intensity = fr ? 12 : 0;
   if (fr) { const a = avatars[avaI].g.position; DYN.me.position.set(a.x + 0.75, a.y + 2.9, a.z + 0.45); DYN.me.target.position.set(a.x, a.y, a.z); }
   if (renderer.shadowMap.needsUpdate) { dynCast(false); key.shadow.needsUpdate = true; return; }
   if (mode === "over" && still) return;
@@ -1685,7 +1689,7 @@ if (!MOBILE && (!still || KV === "vysoka")) {
 function resize() { dirty = 3; const w = host.clientWidth, h = host.clientHeight; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); if (composer) { composer.setPixelRatio(ratio); composer.setSize(w, h); } camera.aspect = w / h; camera.updateProjectionMatrix(); }
 addEventListener("resize", resize); resize();
 /* ZKOUŠKA v30 */
-const HYB = Q.get("hybat") === "1"; if (HYB) { addEventListener("error", (e) => { document.title = "CHYBA " + e.message + " @" + e.lineno; }); setInterval(() => { if (!/^CHYBA/.test(document.title)) { const w = figs.filter((f) => f.kind === "walk"); document.title = "snimek " + frameId + " | hrac " + FR.x.toFixed(1) + "," + FR.y.toFixed(1) + " | jde " + w.filter((f) => f.cur === "walk").length + "/" + w.length + " | vrstva " + figs.filter((f) => f.lon).length + " | vravora " + figs.filter((f) => f.sg).length + " | NaN " + figs.filter((f) => f.lb && f.lb.some && f.lb.some((b) => b && isNaN(b.quaternion.x))).length; } }, 1000); }
+const HYB = Q.get("hybat") === "1"; if (HYB) { addEventListener("error", (e) => { document.title = "CHYBA " + e.message + " @" + e.lineno; }); setInterval(() => { if (!/^CHYBA/.test(document.title)) { const w = figs.filter((f) => f.kind === "walk"); document.title = "snimek " + frameId + " | hrac " + FR.x.toFixed(1) + "," + FR.y.toFixed(1) + " | jde " + w.filter((f) => f.wk > 0.5).length + "/" + w.length + " | vrstva " + figs.filter((f) => f.lon).length + " | vravora " + figs.filter((f) => f.sg).length + " | v " + (FR.v || 0).toFixed(2) + " krok " + figs.filter((f) => f.g === avatars[avaI].g).map((f) => (f.wk || 0).toFixed(2) + "x" + (f.lts || 0).toFixed(2)).join() + " | NaN " + figs.filter((f) => f.lb && f.lb.some && f.lb.some((b) => b && isNaN(b.quaternion.x))).length; } }, 1000); }
 const clock = new THREE.Clock(); let frames = 0, tF = 0, slow = 0;
 function loop() {
   requestAnimationFrame(loop); if (document.hidden) { tF = 0; return; }
@@ -1814,8 +1818,8 @@ function stepMood(t) {
 /* LIDÉ v22 */
 const clockP = new THREE.Clock(), figs = [];
 async function peopleIn() {
-  const M = await import("./lide.mjs?v=29");
-  const L = await M.nacti({ LO, LOWQ, MOBILE, envTex, sashM2: LOWQ ? new THREE.MeshLambertMaterial({ color: 0xd9b65c, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ color: 0xd9b65c, roughness: 0.32, metalness: 0.45, envMap: envTex, envMapIntensity: 0.9, side: THREE.DoubleSide }) });
+  const M = await import("./lide.mjs?v=34");
+  const L = await M.nacti({ LO, LOWQ, MOBILE, envTex, sashM2: LOWQ ? new THREE.MeshLambertMaterial({ color: 0xb0913f, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ color: 0xb0913f, roughness: 0.68, metalness: 0, envMap: envTex, envMapIntensity: 0.22, side: THREE.DoubleSide }) });
   const cnt = [0, 0], nx = (lady) => { const a = lady ? L.women : L.men; return a[cnt[lady ? 1 : 0]++ % a.length]; }, gown = (() => { let i = 0; return () => L.gowns[i++ % L.gowns.length]; })();
   // starého panáčka schovat (zůstává jako neviditelné vodítko pohybu), novou postavu připojit na stejné místo
   const on = (g, lady, li, drive) => {
@@ -1828,11 +1832,11 @@ async function peopleIn() {
   const is = (g) => g.children[0].geometry === gownG;
   movers.forEach((m) => { on(m.g.children[0], false, nx(0), (f) => { f.play("valcik", 0.62 + m.sp * 0.25); f.root.position.y = -m.g.position.y + 0.03; }); on(m.g.children[1], true, gown(), (f) => { f.play("valcik", 0.62 + m.sp * 0.25); f.root.position.y = -m.g.position.y + 0.03; }); });
   band.forEach((g, i) => on(g, is(g), is(g) ? gown() : L.men[(i + 2) % L.men.length], loopOf(i === 1 ? "mikrofon" : "kytara")));
-  walkers.forEach((w, i) => on(w.g, w.lady, nx(w.lady), (f) => { if (w.v > 0.24) f.play("walk", Math.max(0.6, w.v / f.speed.walk)); else f.play(calm[i % 4]); }));
+  walkers.forEach((w, i) => on(w.g, w.lady, nx(w.lady), (f) => { f.loco(calm[i % 4], w.v); }));
   figs.slice(-walkers.length).forEach((f) => { f.lean = true; f.kind = "walk"; });
   avatars.forEach((a, i) => on(a.g, !!a.lady, [L.men[0], L.gowns[0], L.men[1], L.gowns[1]][i], (f) => {
     if (SHOW.on && (SHOW.i === 0 || SHOW.i === 2)) return f.play("valcik", 1); if (SHOW.on && SHOW.i === 3) return f.play("disko", 1.25);
-    if (a.arms[0].rotation.x < -1.9) return f.play(SHOW.on ? "sleva" : "disko", 1.2); if (f.sp > 0.3) f.play("walk", Math.min(2.2, f.sp / f.speed.walk)); else f.play("idle");
+    if (SHOW.on ? a.arms[0].rotation.x < -1.9 : FR.dn) return f.play(SHOW.on ? "sleva" : "disko", 1.2); f.loco("idle", f.sp); FR.cad = f.lts;
   }));
   figs.slice(-avatars.length).forEach((f) => { f.lean = true; f.kind = "me"; });
   talkers.forEach((g, i) => on(g, is(g), nx(is(g)), g.children[1].geometry === armUp ? loopOf("wave") : (f, t) => { const k = (Math.floor(((t || 0) + i * 3.7) / 9) + i) % 3; f.play(k === 0 ? "talk" : k === 1 ? "listen" : "idle"); }));
@@ -1842,8 +1846,8 @@ async function peopleIn() {
   grads.forEach((g, i) => on(g, is(g), is(g) ? gown() : nx(0), (f) => f.play(SHOW.i === 3 ? "disko" : "idle", SHOW.i === 3 ? 1.25 : 1)));
   on(teacher, true, L.women[L.women.length - 1], loopOf("podava")); parents.forEach((g) => on(g, is(g), is(g) ? L.gowns[2 % L.gowns.length] : L.men[2], (f) => f.play("valcik", 1)));
   // měkký stín přímo pod nohama
-  blobM.map = softT; blobM.opacity = 1; blobM.needsUpdate = true;
-  figs.forEach((f) => { let b = f.g.children.find((c) => c.geometry === blobG); if (!b) { blob(f.g); b = f.g.children[f.g.children.length - 1]; } b.scale.setScalar(f.lady ? 2 : 1.7); b.position.y = 0.014; });
+  blobM.map = canvasTex(128, 128, (g) => { const l = g.createRadialGradient(64, 64, 0, 64, 64, 64); [[0, 0.92], [0.28, 0.74], [0.55, 0.36], [0.8, 0.1], [1, 0]].forEach((q) => l.addColorStop(q[0], "rgba(255,255,255," + q[1] + ")")); g.fillStyle = l; g.fillRect(0, 0, 128, 128); }); blobM.opacity = 0.85; blobM.needsUpdate = true;
+  figs.forEach((f) => { let b = f.g.children.find((c) => c.geometry === blobG); if (!b) { blob(f.g); b = f.g.children[f.g.children.length - 1]; } b.scale.setScalar(f.lady ? 1.75 : 1.4); b.position.y = 0.014; });
   figs.forEach((f) => { f.hned = still; });
   LIDE = L;
 }
@@ -1851,7 +1855,7 @@ const seenF = new THREE.Vector3(), lookP = new THREE.Vector3(), WW = { l: 0, r: 
 // co má tělo vnímat: překážky po stranách, kam se dívat, jestli jde nebo běží
 function sense(f, d) {
   const me = f.kind === "me", ry = Math.atan2(f.g.matrixWorld.elements[8], f.g.matrixWorld.elements[10]), c = Math.cos(ry), q = Math.sin(ry), cx = seenF.x / S + 631, cy = seenF.z / S + 422, fy = seenF.y;
-  WW.l = WW.r = 0; WW.look = null; WW.walk = f.cur === "walk" ? Math.min(1, f.sp / 0.9) : 0; WW.run = me && f.cur === "walk" ? Math.max(0, Math.min(1, (f.sp - 2.5) / 1.3)) : 0; WW.idle = /talk|listen|idle/.test(f.cur);
+  WW.l = WW.r = 0; WW.look = null; WW.walk = Math.min(1, (f.wk || 0) * 1.5); WW.run = me && f.wk > 0.5 ? Math.max(0, Math.min(1, (f.sp - 2.4) / 1.2)) : 0; WW.idle = /talk|listen|idle/.test(f.cur) && !(f.wk > 0.4);
   const side = (a, b) => { const l = Math.hypot(a, b); if (l > 0.66) return; const lat = a * c - b * q, fw = a * q + b * c; if (Math.abs(lat) < Math.abs(fw) * 0.6) return; const k = Math.min(1, (0.66 - l) / 0.34); if (lat > 0) WW.l = Math.max(WW.l, k); else WW.r = Math.max(WW.r, k); };
   let bd = 2.6, bp = null;
   if (me || f.kind === "walk") {
@@ -1867,8 +1871,10 @@ function stepPeople(dt, t) {
   if (still || (nearT -= dt) < 0) { nearT = 0.3; if (mode === "over" || flying) LIDE.far(); else LIDE.near(camera.position, ghost ? LIDE.skip : null); }
   for (const f of figs) {
     let p = f.g, vis = true; while (p) { if (!p.visible) { vis = false; break; } p = p.parent; } if (!vis) { f.px = null; continue; }
-    f.g.getWorldPosition(seenF); if (f.px) { if (dt > 0) f.sp += (Math.hypot(seenF.x - f.px.x, seenF.z - f.px.z) / dt - f.sp) * Math.min(1, dt * 10); f.px.copy(seenF); } else { f.px = seenF.clone(); f.sp = 0; }
-    f.serpa.visible = !!f.old && f.old.visible; f.drive(f, t); f.wait += dt;
+    f.g.getWorldPosition(seenF); if (f.px) { if (dt > 0) f.sp += (Math.hypot(seenF.x - f.px.x, seenF.z - f.px.z) / dt - f.sp) * Math.min(1, dt * 14); f.px.copy(seenF); } else { f.px = seenF.clone(); f.sp = 0; }
+    f.serpa.visible = !!f.old && f.old.visible; f.lt = 0; f.drive(f, t); f.blend(dt); f.wait += dt;
+    if (f.par === undefined) { f.par = movers.some((q) => q.g === f.g.parent); f.bl = f.g.children.find((c) => c.geometry === blobG); }
+    if (!f.par) { const cx = seenF.x / S + 631, cy = seenF.z / S + 422, up = cx > 556 && cx < 624 && cy > 351 && cy < 421 && seenF.y > -0.1 && seenF.y < 0.1; f.root.position.y = (up ? Math.max(0, 0.032 - seenF.y) : 0) - (f.drop || 0); if (f.bl) f.bl.position.y = up ? Math.max(0.014, 0.043 - seenF.y) : 0.014; }
     if (!still) { const er = f.g.matrixWorld.elements; f.step(dt, seenF.x, seenF.z, Math.atan2(er[8], er[10])); }
     const d = seenF.distanceTo(camera.position), n = d < 7 ? 1 : d < 14 ? 2 : d < 25 ? 4 : 8; if (still || !f.ok || (frameId + f.n) % n === 0) { const ww = f.ok ? f.wait : 0.001; f.relax(); f.mx.update(ww); f.wait = 0; f.ok = 1; if (!still && d < 12 && mode !== "over") f.layer(Math.min(0.1, ww), sense(f, d)); }
   }

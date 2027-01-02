@@ -35,12 +35,13 @@ export async function nacti(o) {
   function material(m, look, id) {
     const body = /_body/.test(m.name), key = m.uuid + (body ? id : ""); if (mats.has(key)) return mats.get(key);
     const hair = /_opacity/.test(m.name), map = body && look[3] ? recolor(m.map, look[2], look[3], look[4]) : m.map; if (map) map.anisotropy = 4;
-    let n; if (o.LOWQ) n = new THREE.MeshLambertMaterial({ map }); else { n = m.clone(); n.map = map; n.envMap = o.envTex; n.envMapIntensity = body ? 0.5 : hair ? 0.35 : 0.22; n.metalness = 0; if (n.normalMap) n.normalScale.multiplyScalar(body ? 1.7 : 1.2); rim(n, hair ? "0.9" : "0.6"); }
+    let n; if (o.LOWQ) n = new THREE.MeshLambertMaterial({ map }); else { n = m.clone(); n.map = map; n.envMap = o.envTex; n.envMapIntensity = body ? 0.2 : 0.18; n.metalness = 0; n.metalnessMap = null; n.roughnessMap = null; n.roughness = body ? 0.86 : hair ? 0.74 : 0.62; n.fog = true; if (n.normalMap) n.normalScale.multiplyScalar(body ? 1.7 : 1.2); rim(n, hair ? "0.3" : "0.2"); }
+    n.color.setScalar(body ? 0.7 : hair ? 0.66 : 0.72);
     n.name = m.name; n.transparent = false; n.depthWrite = true; n.alphaTest = hair ? 0.38 : 0; n.side = hair ? THREE.DoubleSide : THREE.FrontSide; mats.set(key, n); return n;
   }
   // tenké světlo na hranách těla, jako když svítí reflektory zezadu
-  const rim = (n, k) => { n.onBeforeCompile = (q) => { q.fragmentShader = q.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n float rimK = pow( 1.0 - saturate( dot( normalize( vViewPosition ), normal ) ), 3.0 ) * " + k + "; totalEmissiveRadiance += vec3( 1.0, 0.74, 0.46 ) * rimK * ( diffuseColor.rgb * 0.9 + 0.035 );"); }; n.customProgramCacheKey = () => "rim" + k; };
-  const silk = (c) => { const k = "s" + c; if (!mats.has(k)) mats.set(k, o.LOWQ ? new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ color: c, roughness: 0.43, metalness: 0.05, envMap: o.envTex, envMapIntensity: 0.55, side: THREE.DoubleSide })); return mats.get(k); };
+  const rim = (n, k) => { n.onBeforeCompile = (q) => { q.fragmentShader = q.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n float rimK = pow( 1.0 - saturate( dot( normalize( vViewPosition ), normal ) ), 3.0 ) * " + k + "; totalEmissiveRadiance += vec3( 1.0, 0.74, 0.46 ) * rimK * ( diffuseColor.rgb * 0.9 + 0.012 );").replace("#include <map_fragment>", "#include <map_fragment>\n { float lumP = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ); diffuseColor.rgb = mix( vec3( lumP ), diffuseColor.rgb, 0.85 ) * ( 1.0 - 0.28 * smoothstep( 0.32, 0.7, lumP ) ); }"); }; n.customProgramCacheKey = () => "rim" + k; };
+  const silk = (c0) => { const k = "s" + c0, c = new THREE.Color(c0); { const l = c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722; c.lerp(new THREE.Color().setRGB(l, l, l), 0.15).multiplyScalar(0.7); } if (!mats.has(k)) mats.set(k, o.LOWQ ? new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ color: c, roughness: 0.76, metalness: 0, envMap: o.envTex, envMapIntensity: 0.22, side: THREE.DoubleSide })); return mats.get(k); };
 
   // tělo v základním postoji: body pro střih sukně a šerpy
   function measure(root) {
@@ -117,19 +118,23 @@ export async function nacti(o) {
     if (f.lean) { const g = loc(ax, az); f.root.rotation.x = Math.max(-0.16, Math.min(0.16, g[1] * 0.095)); f.root.rotation.z = Math.max(-0.13, Math.min(0.13, -p.om * sp * 0.032)); }
   }
   /* TĚLO v29: kroucení trupu, švih paží, uhnutí ramenem, vrávorání, dech a pohled */
-  const NB = ["Spine1", "Spine2", "Head", "L_UpperArm", "L_Forearm", "R_UpperArm", "R_Forearm"].map((n) => "Bip01_" + n), AX = new V3(), AZ = new V3(), TA = new V3(), lim = (v, a) => Math.max(-a, Math.min(a, v));
+  const NB = ["Spine1", "Spine2", "Head", "L_UpperArm", "L_Forearm", "R_UpperArm", "R_Forearm", "L_Thigh", "R_Thigh"].map((n) => "Bip01_" + n), AX = new V3(), AZ = new V3(), TA = new V3(), lim = (v, a) => Math.max(-a, Math.min(a, v));
   function turn(b, axis, a) { if (Math.abs(a) < 0.0015) return; b.parent.getWorldQuaternion(hb); hr.setFromAxisAngle(axis, a).multiply(hb); b.quaternion.premultiply(hb.invert().multiply(hr)); }
-  function relax(f) { if (!f.lon) return; f.lon = false; f.lb.forEach((b, i) => b.quaternion.copy(f.base[i])); }
+  function relax(f) { f.drop = 0; if (!f.lon) return; f.lon = false; f.lb.forEach((b, i) => b.quaternion.copy(f.base[i])); }
   function layer(f, dt, w) {
     if (!f.lb) { f.lb = NB.map((n) => f.root.getObjectByName(n)); f.ft = [f.root.getObjectByName("Bip01_L_Foot"), f.root.getObjectByName("Bip01_R_Foot")]; f.bad = f.lb.concat(f.ft).some((b) => !b); f.base = NB.map(() => new THREE.Quaternion()); f.ls = { l: 0, r: 0, look: 0, run: 0, walk: 0, t: f.n * 1.7 }; }
-    if (f.bad) return; const s = f.ls, k = (v) => 1 - Math.exp(-dt * v), [s1, s2, hd, la, lf, ra, rf] = f.lb; f.lb.forEach((b, i) => f.base[i].copy(b.quaternion)); f.lon = true; s.t += dt;
+    if (f.bad) return; const s = f.ls, k = (v) => 1 - Math.exp(-dt * v), [s1, s2, hd, la, lf, ra, rf, lt, rt] = f.lb; f.lb.forEach((b, i) => f.base[i].copy(b.quaternion)); f.lon = true; s.t += dt;
     s.l += (w.l - s.l) * k(8); s.r += (w.r - s.r) * k(8); s.run += (w.run - s.run) * k(6); s.walk += (w.walk - s.walk) * k(8);
     f.root.updateWorldMatrix(true, false); const e = f.root.matrixWorld.elements; AX.set(e[0], 0, e[2]).normalize(); AZ.set(e[8], 0, e[10]).normalize();
     f.ft[0].getWorldPosition(pa); f.ft[1].getWorldPosition(pb); const st = lim(pa.sub(pb).dot(AZ) / 0.55, 1) * s.walk;      // +1 = levá noha vpředu
+    const ex = (f.gn - 1) * 0.39 * s.walk; if (ex > 0.003) { turn(lt, AX, -st * ex); turn(rt, AX, st * ex); f.drop = 0.8 * (Math.cos(0.39) - Math.cos(0.39 + ex)) * Math.abs(st); }
+    // boky se otočí první, hrudník a hlava je dohánějí
+    const ry = Math.atan2(e[8], e[10]), calm = w.idle || w.walk > 0 ? 1 : 0; if (s.yb === undefined) { s.yb = s.yh = ry; s.ib = 0; s.gt = 0; } s.gt += (calm - s.gt) * k(5); s.ib += ((w.idle ? 1 : 0) - s.ib) * k(3);
+    s.yb += angle(ry - s.yb) * k(7.5); s.yh += angle(s.yb - s.yh) * k(11); const lagB = lim(angle(s.yb - ry), 0.55) * s.gt, lagH = lim(angle(s.yh - s.yb), 0.3) * s.gt * (w.look ? 0.3 : 1);
     const g = f.sg; let tx = 0, tz = 0, mag = 0;
     if (g) { const n = Math.ceil(dt / 0.016), q = dt / n; for (let i = 0; i < n; i++) { g.vx += (-g.x * 58 - g.vx * 6.2) * q; g.vz += (-g.z * 58 - g.vz * 6.2) * q; g.x += g.vx * q; g.z += g.vz * q; } tx = lim(g.x, 0.5); tz = lim(g.z, 0.5); mag = Math.hypot(tx, tz); if (mag < 0.002 && Math.hypot(g.vx, g.vz) < 0.01) f.sg = null; }
-    const squeeze = s.l - s.r, tw = st * (0.09 + 0.1 * s.run) + squeeze * 0.34; turn(s1, YY, tw * 0.45); turn(s2, YY, tw * 0.55);
-    turn(s2, AZ, st * 0.028); turn(s1, AX, 0.1 * s.run + (w.idle ? Math.sin(s.t * 1.5) * 0.012 : 0)); if (w.idle) { const sh = Math.sin(s.t * 0.47); turn(s1, AZ, sh * 0.03); turn(hd, AZ, -sh * 0.024); }
+    const squeeze = s.l - s.r, tw = st * (0.09 + 0.1 * s.run) + squeeze * 0.34; turn(s1, YY, tw * 0.45 + lagB * 0.45); turn(s2, YY, tw * 0.55 + lagB * 0.55);
+    turn(s2, AZ, st * 0.028); turn(s1, AX, 0.15 * s.run + Math.sin(s.t * 1.5) * 0.016 * s.ib); if (s.ib > 0.01) { const sh = Math.sin(s.t * 0.47) * s.ib; turn(s1, AZ, sh * 0.034); turn(hd, AZ, -sh * 0.027); }
     if (mag > 0.002) { TA.set(tz, 0, -tx).normalize(); turn(s1, TA, mag * 0.6); turn(s2, TA, mag * 0.5); turn(hd, TA, -mag * 0.45); }
     if (w.walk || w.idle || s.l > 0.02 || s.r > 0.02) {
       const free = (v) => 1 - v, sw = 0.1 + 0.42 * s.run;
@@ -137,7 +142,7 @@ export async function nacti(o) {
     }
     if (mag > 0.01) { const a = Math.min(1, mag * 2.6), wv = Math.sin(s.t * 13) * 0.16 * a; turn(la, AZ, a * 0.95 + wv); turn(ra, AZ, -a * 0.95 + wv); turn(la, AX, -a * 0.25); turn(ra, AX, -a * 0.25); turn(lf, AX, -a * 0.5); turn(rf, AX, -a * 0.5); }
     // hlava: nejdřív oči, potom tělo
-    let to = 0; if (w.look) { f.root.getWorldPosition(pa); const a = angle(Math.atan2(w.look.x - pa.x, w.look.z - pa.z) - Math.atan2(e[8], e[10])); if (Math.abs(a) < 2.1) to = lim(a * 0.75, 0.9); } s.look += (to - s.look) * k(4.5); turn(hd, YY, s.look - tw * 0.8);
+    let to = 0; if (w.look) { f.root.getWorldPosition(pa); const a = angle(Math.atan2(w.look.x - pa.x, w.look.z - pa.z) - Math.atan2(e[8], e[10])); if (Math.abs(a) < 2.1) to = lim(a * 0.75, 0.9); } s.look += (to - s.look) * k(4.5); turn(hd, YY, s.look - tw * 0.8 + lagH);
   }
   const shove = (f, x, z, v) => { if (!f.sg) f.sg = { x: 0, z: 0, vx: 0, vz: 0 }; f.sg.vx += x * v; f.sg.vz += z * v; };
   // převod pohybů na konkrétní postavu: výška boků, chůze na místě
@@ -176,7 +181,7 @@ export async function nacti(o) {
     const back = () => { rest.forEach(([n, p, q]) => { n.position.copy(p); n.quaternion.copy(q); }); root.updateMatrixWorld(true); };
     const pts = measure(root); root.traverse((m) => { if (m.isMesh) m.material = material(m.material, L, li); });
     if (lady && L[2] !== undefined) { noLegs(root); skirt(root, B, pts, L[2], false); } sash(root, B, pts);
-    root.traverse((m) => { if (m.isSkinnedMesh) { m.boundingSphere = new THREE.Sphere(new V3(0, 0.95, 0), 1.25).applyMatrix4(m.matrixWorld.clone().invert()); m.castShadow = false; m.receiveShadow = !o.LO; } });
+    root.traverse((m) => { if (m.isSkinnedMesh) { m.boundingSphere = new THREE.Sphere(new V3(0, 0.95, 0), 1.25).applyMatrix4(m.matrixWorld.clone().invert()); m.castShadow = false; m.receiveShadow = !o.LOWQ; } });
     const src = F[lady ? "pohyb-zena" : "pohyb-muz"].animations, clips = {}; src.forEach((c) => { clips[c.name] = retarget(c, root, B, lady); });
     Object.entries(POSES(lady)).forEach(([n, p]) => { clips[n] = pose(n, clips[p[0]], p[1], root, B); back(); });
     return CACHE[li] = { root, clips, lady };
@@ -185,7 +190,14 @@ export async function nacti(o) {
   function spawn(li) {
     const T = template(li), root = klon(T.root), mx = new THREE.AnimationMixer(root), ac = {}, f = { root, mx, lady: T.lady, cur: null, wait: 0, n: all.length, serpa: root.getObjectByName("serpa") };
     f.play = (name, ts = 1, now) => { const c = T.clips[name] ? name : "idle"; if (!ac[c]) { ac[c] = mx.clipAction(T.clips[c]); ac[c].time = Math.random() * T.clips[c].duration; } ac[c].timeScale = ts; if (f.cur === c) return; const p = f.cur && ac[f.cur]; ac[c].enabled = true; ac[c].setEffectiveWeight(1); ac[c].play(); if (p && !now && !f.hned) { p.fadeOut(0.28); ac[c].fadeIn(0.28); } else if (p) p.stop(); f.cur = c; };
-    f.speed = SPEED[T.lady]; if (!o.LOWQ || o.fyzika) { cloth(f); hair(f); } f.relax = () => relax(f); f.layer = (dt, w) => layer(f, dt, w); f.push = (x, z, v) => shove(f, x, z, v); f.step = (dt, x, z, ry) => physics(f, dt, x, z, ry); all.push(f); return f;
+    f.speed = SPEED[T.lady]; if (!o.LOWQ || o.fyzika) { cloth(f); hair(f); } // prolnutí stoje a chůze: délka kroku roste s rychlostí, rytmus drží krok s podlahou
+    f.wk = 0; f.lt = 0; f.lts = 0.8; f.gn = 1;
+    f.loco = (idle, sp) => { f.play(idle); const v0 = f.speed.walk; f.lt = Math.min(1, sp / (0.8 * v0)); f.gn = 1 + 0.7 * Math.pow(Math.max(0, Math.min(1, (sp - 0.9) / 2.7)), 0.7); f.lts = Math.max(0.7, Math.min(2.1, sp / (v0 * Math.max(0.05, f.lt) * f.gn))); };
+    f.blend = (dt) => {
+      f.wk += (f.lt - f.wk) * (dt > 0 ? 1 - Math.exp(-dt * 12) : 1); if (f.wk < 0.004 && !f.lt) f.wk = 0; if (!ac.walk) { if (!f.wk) return; ac.walk = mx.clipAction(T.clips.walk); ac.walk.time = Math.random() * T.clips.walk.duration; ac.walk.play(); }
+      for (const n in ac) if (n !== "walk") ac[n].weight = 1 - f.wk; ac.walk.enabled = true; ac.walk.weight = f.wk; ac.walk.timeScale = f.lts;
+    };
+    f.relax = () => relax(f); f.layer = (dt, w) => layer(f, dt, w); f.push = (x, z, v) => shove(f, x, z, v); f.step = (dt, x, z, ry) => physics(f, dt, x, z, ry); all.push(f); return f;
   }
   const men = looks.map((l, i) => i).filter((i) => !looks[i][1]), women = looks.map((l, i) => i).filter((i) => looks[i][1]), gowns = women.filter((i) => looks[i][2] !== undefined);
 
@@ -218,7 +230,7 @@ export async function nacti(o) {
       const by = looks.map(() => []), out = []; list.forEach((q, i) => { const s = q.lady ? women : men, li = s[(i * 7 + (i >> 3) * 3 + (i >> 5)) % s.length]; q.li = li; q.ix = by[li].length; by[li].push(q); });
       const ms = sit.map((s, li) => by[li].length ? s.parts.map(([g, m]) => { const im = inst(g, m, by[li].map((q) => ({ x: q.x, y: q.y, z: q.z, ry: q.ry, s: q.s })), { cast, to }); out.push(im); return im; }) : []);
       list.forEach((q) => { q.v.meshes = ms[q.li].map((m) => [m, q.ix]); }); guests = list; close = []; sigN = "";
-      big = fine.map((s) => s.parts.map(([g, m]) => { const im = new THREE.InstancedMesh(g, m, NMAX); im.count = 0; im.frustumCulled = false; im.receiveShadow = !o.LO; to.add(im); out.push(im); return im; })); return out;
+      big = fine.map((s) => s.parts.map(([g, m]) => { const im = new THREE.InstancedMesh(g, m, NMAX); im.count = 0; im.frustumCulled = false; im.receiveShadow = !o.LOWQ; to.add(im); out.push(im); return im; })); return out;
     }
   };
 }
